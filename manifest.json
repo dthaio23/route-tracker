@@ -1,0 +1,19 @@
+{
+  "name": "Chạy Bộ & Điều Hướng Lộ Trình",
+  "short_name": "RunTracker",
+  "description": "Ứng dụng điều hướng lộ trình chạy bộ và cảnh báo rung khi lệch tuyến",
+  "start_url": "./client.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
