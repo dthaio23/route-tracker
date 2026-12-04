@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Web Client - Chạy Bộ & Điều Hướng Lộ Trình</title>
+  <title>Web Client - Điều Hướng Lộ Trình</title>
 
   <!-- Cấu hình PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -100,12 +100,12 @@
 
     @media (max-width: 768px) {
       .main-layout { flex-direction: column-reverse; }
-      #left-panel { width: 100%; height: 55%; border-right: none; border-top: 1px solid #cbd5e1; }
-      #map-wrapper { height: 45%; }
+      #left-panel { width: 100%; height: 50%; border-right: none; border-top: 1px solid #cbd5e1; }
+      #map-wrapper { height: 50%; }
     }
 
     .section-title { font-size: 14px; font-weight: 700; color: #1e293b; border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-bottom: 6px; }
-    .route-list { list-style: none; max-height: 135px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .route-list { list-style: none; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
     .route-list li {
       padding: 9px 10px; border-bottom: 1px solid #e2e8f0; cursor: pointer; font-size: 13px;
       display: flex; justify-content: space-between; align-items: center;
@@ -133,7 +133,7 @@
     }
     .preview-stops-list {
       list-style: none;
-      max-height: 125px;
+      max-height: 150px;
       overflow-y: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
@@ -164,17 +164,6 @@
       font-weight: 600;
     }
 
-    /* Bảng thông số chạy */
-    .metrics-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    }
-    .metric-card {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 9px; text-align: center;
-    }
-    .metric-label { font-size: 11px; color: #64748b; text-transform: uppercase; }
-    .metric-value { font-size: 18px; font-weight: 700; color: #0f172a; margin-top: 2px; }
-
     .nav-banner {
       background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px;
       border-radius: 6px; font-size: 13px; line-height: 1.45; transition: 0.2s;
@@ -188,14 +177,13 @@
 
     .controls-row { display: flex; gap: 8px; }
     .btn {
-      flex: 1; padding: 12px 10px; border: none; border-radius: 6px;
-      font-weight: 700; font-size: 13.5px; cursor: pointer; color: #fff; transition: 0.2s;
+      flex: 1; padding: 13px 12px; border: none; border-radius: 6px;
+      font-weight: 700; font-size: 14.5px; cursor: pointer; color: #fff; transition: 0.2s;
     }
-    .btn-start { background: #16a34a; font-size: 14px; }
+    .btn-start { background: #16a34a; }
     .btn-start:hover { background: #15803d; }
-    .btn-pause { background: #d97706; }
-    .btn-resume { background: #2563eb; }
     .btn-finish { background: #dc2626; }
+    .btn-finish:hover { background: #b91c1c; }
     .btn-finish.arrived-highlight {
       background: #15803d;
       box-shadow: 0 0 0 3px #86efac;
@@ -220,7 +208,7 @@
   <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
   <div id="auth-screen">
     <div class="auth-card">
-      <h2 style="text-align:center; margin-bottom:14px;">Hệ Thống Chạy Bộ Client</h2>
+      <h2 style="text-align:center; margin-bottom:14px;">Hệ Thống Điều Hướng Client</h2>
       <div class="auth-tabs">
         <button id="tab-login" class="active">Đăng nhập</button>
         <button id="tab-register">Đăng ký</button>
@@ -243,15 +231,15 @@
 
     <div class="main-layout">
       <div id="left-panel">
-        <!-- Mục Lộ trình của tôi / Lộ trình có sẵn -->
+        <!-- Danh sách lộ trình nhận từ Admin -->
         <div>
           <div class="section-title">Lộ trình của tôi (Nhận từ Admin)</div>
           <ul id="my-routes-list" class="route-list">
-            <li style="color:#64748b;">Đang tải dữ liệu...</li>
+            <li style="color:#64748b; cursor:default;">Đang tải dữ liệu...</li>
           </ul>
         </div>
 
-        <!-- Khung Xem trước thông tin lộ trình, điểm dừng & Điều khiển chạy -->
+        <!-- Khung Xem trước thông tin lộ trình, điểm dừng & Nút Bắt đầu / Kết thúc -->
         <div id="route-active-panel" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
           <div class="preview-card">
             <div style="font-size:13px; font-weight:700; color:#0f172a;">📋 Xem trước thông tin lộ trình</div>
@@ -266,42 +254,13 @@
           </div>
 
           <div id="nav-instruction" class="nav-banner">
-            Kiểm tra lộ trình và các điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu chạy</strong>.
+            Kiểm tra lộ trình và các điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu</strong>.
           </div>
 
-          <!-- Thông số chạy thực tế (hiển thị khi bắt đầu chạy) -->
-          <div id="running-metrics-box" class="metrics-grid hidden">
-            <div class="metric-card">
-              <div class="metric-label">Pace tức thì</div>
-              <div class="metric-value" id="metric-instant-pace">--'--"</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-label">Pace trung bình</div>
-              <div class="metric-value" id="metric-avg-pace">--'--"</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-label">Thời gian</div>
-              <div class="metric-value" id="metric-time">00:00:00</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-label">Quãng đường đã đi</div>
-              <div class="metric-value" id="metric-distance">0.00 km</div>
-            </div>
-          </div>
-
-          <!-- Các nút điều khiển: Bắt đầu chạy / Tạm dừng / Tiếp tục / Kết thúc -->
           <div class="controls-row">
-            <button id="btn-start-run" class="btn btn-start">▶ Bắt đầu chạy</button>
-            <button id="btn-pause-run" class="btn btn-pause hidden">⏸ Tạm dừng</button>
-            <button id="btn-resume-run" class="btn btn-resume hidden">▶ Tiếp tục</button>
+            <button id="btn-start-run" class="btn btn-start">▶ Bắt đầu</button>
             <button id="btn-finish-run" class="btn btn-finish hidden">🏁 Kết thúc</button>
           </div>
-        </div>
-
-        <!-- Lịch sử chạy -->
-        <div>
-          <div class="section-title">Lịch sử chạy</div>
-          <ul id="history-list" class="route-list" style="max-height:115px;"></ul>
         </div>
       </div>
 
@@ -317,7 +276,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, getDoc, setDoc, addDoc, query, where, onSnapshot, serverTimestamp
+      getFirestore, collection, doc, getDoc, setDoc, query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -365,20 +324,6 @@
       btnInstallPwa.classList.add('hidden');
       deferredInstallPrompt = null;
     });
-
-    // Web Worker đếm giờ chống trình duyệt bóp băng thông khi chạy ngầm
-    const timerWorkerBlob = new Blob([`
-      let timerId = null;
-      self.onmessage = function(e) {
-        if (e.data === 'START') {
-          if (!timerId) timerId = setInterval(() => self.postMessage('TICK'), 1000);
-        } else if (e.data === 'STOP') {
-          clearInterval(timerId);
-          timerId = null;
-        }
-      };
-    `], { type: 'application/javascript' });
-    const timerWorker = new Worker(URL.createObjectURL(timerWorkerBlob));
 
     // --- ĐĂNG NHẬP / ĐĂNG KÝ FIREBASE ---
     let isRegisterMode = false;
@@ -449,7 +394,7 @@
       location.reload();
     });
 
-    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© & LOGIC CHẠY ---
+    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© & ĐIỀU HƯỚNG ---
     let map = null;
     let selectedRoute = null;
     let cumulativeDistances = [];
@@ -460,11 +405,8 @@
     let runTrackPolyline = null;
     let runTrackCoords = [];
 
-    let runState = 'IDLE'; // IDLE | RUNNING | PAUSED
-    let elapsedSeconds = 0;
-    let coveredDistanceMeters = 0;
+    let runState = 'IDLE'; // IDLE | RUNNING
     let lastValidRunPos = null;
-    let recentSamples = [];
     let watchId = null;
     let wakeLock = null;
     let activeBgNotification = null;
@@ -493,12 +435,12 @@
         lastOffRouteAlertTime = now;
         const roundedMeters = Math.round(deviationMeters);
 
-        // 1. Cảnh báo rung trên thiết bị
+        // 1. Cảnh báo rung trên điện thoại
         if ('vibrate' in navigator) {
           navigator.vibrate([400, 150, 400, 150, 600]);
         }
 
-        // Gửi tín hiệu rung thông báo qua Service Worker nếu ứng dụng đang chạy ngầm
+        // Hỗ trợ rung qua thông báo Service Worker nếu đang chạy ngầm
         if (document.visibilityState === 'hidden' && swRegistration && swRegistration.active) {
           swRegistration.active.postMessage({
             type: 'OFF_ROUTE_VIBRATE',
@@ -554,7 +496,6 @@
       setTimeout(() => map.invalidateSize(), 100);
 
       subscribeMyRoutes(username);
-      subscribeRunHistory(username);
     }
 
     if (currentUser) {
@@ -604,10 +545,9 @@
           routesData.push({ id: docSnap.id, ...docSnap.data() });
         });
 
-        // Sắp xếp lộ trình mới nhất lên đầu
         routesData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-        // Nếu chưa chọn lộ trình nào và đang rảnh -> tự động mở xem trước lộ trình mới nhất nhận từ Admin
+        // Tự động mở xem trước lộ trình mới nhất nhận từ Admin
         if (runState === 'IDLE' && (!selectedRoute || !routesData.some(r => r.id === selectedRoute.id))) {
           loadRoutePreview(routesData[0]);
         }
@@ -623,7 +563,7 @@
           `;
           li.addEventListener('click', () => {
             if (runState !== 'IDLE') {
-              alert('Hãy nhấn Kết thúc buổi chạy hiện tại trước khi xem lộ trình khác!');
+              alert('Hãy nhấn Kết thúc lộ trình hiện tại trước khi chuyển sang lộ trình khác!');
               return;
             }
             document.querySelectorAll('#my-routes-list li').forEach(el => el.classList.remove('selected'));
@@ -631,28 +571,6 @@
             loadRoutePreview(data);
           });
           listEl.appendChild(li);
-        });
-      });
-    }
-
-    function subscribeRunHistory(username) {
-      const q = query(collection(db, 'run_history'), where('username', '==', username));
-      onSnapshot(q, (snapshot) => {
-        const histEl = document.getElementById('history-list');
-        histEl.innerHTML = '';
-        if (snapshot.empty) {
-          histEl.innerHTML = '<li style="color:#64748b; cursor:default;">Chưa có lịch sử chạy.</li>';
-          return;
-        }
-        snapshot.forEach(docSnap => {
-          const h = docSnap.data();
-          const statusTag = h.status ? ` • ${h.status}` : '';
-          const li = document.createElement('li');
-          li.innerHTML = `
-            <span><strong>${h.routeName}</strong> (${(h.distance / 1000).toFixed(2)} km)</span>
-            <small>${formatTime(h.durationSec)} • Pace ${h.avgPace}${statusTag}</small>
-          `;
-          histEl.appendChild(li);
         });
       });
     }
@@ -699,7 +617,7 @@
       return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
     }
 
-    // Hiển thị xem trước lộ trình, điểm dừng và nút Bắt đầu chạy
+    // Hiển thị xem trước thông tin lộ trình, điểm dừng và nút Bắt đầu
     function loadRoutePreview(routeData) {
       routeLayers.forEach(l => map.removeLayer(l));
       routeLayers = [];
@@ -750,17 +668,14 @@
       });
 
       document.getElementById('route-active-panel').classList.remove('hidden');
-      document.getElementById('running-metrics-box').classList.add('hidden');
       document.getElementById('btn-start-run').classList.remove('hidden');
-      document.getElementById('btn-pause-run').classList.add('hidden');
-      document.getElementById('btn-resume-run').classList.add('hidden');
       document.getElementById('btn-finish-run').classList.add('hidden');
       document.getElementById('btn-finish-run').classList.remove('arrived-highlight');
       document.getElementById('btn-finish-run').textContent = '🏁 Kết thúc';
 
       const navEl = document.getElementById('nav-instruction');
       navEl.className = 'nav-banner';
-      navEl.innerHTML = `Kiểm tra thông tin lộ trình và danh sách điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu chạy</strong>.`;
+      navEl.innerHTML = `Kiểm tra thông tin lộ trình và danh sách điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu</strong>.`;
 
       const adminInfo = selectedRoute.createdByAdmin ? ` • <strong>Admin:</strong> ${selectedRoute.createdByAdmin}` : '';
       document.getElementById('selected-route-details').innerHTML = `
@@ -796,36 +711,6 @@
       });
     }
 
-    function formatTime(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    function formatPace(secondsPerKm) {
-      if (!isFinite(secondsPerKm) || secondsPerKm <= 0 || secondsPerKm > 3600) return `--'--"`;
-      const mins = Math.floor(secondsPerKm / 60);
-      const secs = Math.round(secondsPerKm % 60);
-      return `${mins}'${String(secs).padStart(2, '0')}"`;
-    }
-
-    timerWorker.onmessage = () => {
-      if (runState === 'RUNNING') {
-        elapsedSeconds++;
-        document.getElementById('metric-time').textContent = formatTime(elapsedSeconds);
-        updatePaceUI();
-      }
-    };
-
-    function updatePaceUI() {
-      document.getElementById('metric-distance').textContent = `${(coveredDistanceMeters / 1000).toFixed(2)} km`;
-      if (coveredDistanceMeters >= 10) {
-        const avgSecPerKm = elapsedSeconds / (coveredDistanceMeters / 1000);
-        document.getElementById('metric-avg-pace').textContent = formatPace(avgSecPerKm);
-      }
-    }
-
     const ON_LINE_TOLERANCE_METERS = 30;
     const FINISH_ARRIVAL_RADIUS_METERS = 25;
 
@@ -838,32 +723,19 @@
       if (lastValidRunPos) {
         const stepDist = haversine(lastValidRunPos, currPt);
         if (stepDist >= 1.5 && stepDist < 100) {
-          coveredDistanceMeters += stepDist;
           runTrackCoords.push([currPt.lat, currPt.lng]);
           runTrackPolyline.setLatLngs(runTrackCoords);
-
-          const now = Date.now();
-          recentSamples.push({ time: now, dist: coveredDistanceMeters });
-          recentSamples = recentSamples.filter(s => now - s.time <= 12000);
-          if (recentSamples.length >= 2) {
-            const dtSec = (recentSamples[recentSamples.length - 1].time - recentSamples[0].time) / 1000;
-            const ddKm = (recentSamples[recentSamples.length - 1].dist - recentSamples[0].dist) / 1000;
-            if (dtSec > 0 && ddKm > 0.002) {
-              document.getElementById('metric-instant-pace').textContent = formatPace(dtSec / ddKm);
-            }
-          }
         }
       } else {
         runTrackCoords.push([currPt.lat, currPt.lng]);
         runTrackPolyline.setLatLngs(runTrackCoords);
       }
       lastValidRunPos = currPt;
-      updatePaceUI();
 
       const proj = projectPointOntoRoute(currPt, selectedRoute.points, cumulativeDistances);
       const navEl = document.getElementById('nav-instruction');
 
-      // 1. Kiểm tra lệch khỏi lộ trình -> Cảnh báo bằng RUNG và GIỌNG NÓI
+      // 1. Lệch khỏi lộ trình -> Cảnh báo bằng RUNG và GIỌNG NÓI
       if (proj.perpDist > ON_LINE_TOLERANCE_METERS) {
         triggerOffRouteAlert(proj.perpDist);
         navEl.className = 'nav-banner off-route-alert';
@@ -891,7 +763,7 @@
 
       if (lineDistToB <= FINISH_ARRIVAL_RADIUS_METERS || directDistToB <= FINISH_ARRIVAL_RADIUS_METERS) {
         navEl.className = 'nav-banner arrived-banner';
-        navEl.innerHTML = `<strong>🎉 ĐÃ VỀ ĐÍCH (B):</strong> Bạn đã hoàn thành lộ trình! Nhấn nút <strong>Kết thúc</strong> để lưu lịch sử.`;
+        navEl.innerHTML = `<strong>🎉 ĐÃ VỀ ĐÍCH (B):</strong> Bạn đã hoàn thành lộ trình! Nhấn nút <strong>Kết thúc</strong>.`;
         const finishBtn = document.getElementById('btn-finish-run');
         finishBtn.classList.add('arrived-highlight');
         finishBtn.textContent = '🏁 Kết thúc (Đã về đích)';
@@ -901,7 +773,7 @@
           if ('vibrate' in navigator) {
             navigator.vibrate([250, 100, 250, 100, 500]);
           }
-          speakVietnamese('Bạn đã về đích. Nhấn nút kết thúc để lưu kết quả.');
+          speakVietnamese('Bạn đã về đích. Nhấn nút kết thúc.');
         }
         return;
       }
@@ -928,7 +800,7 @@
       }
     }
 
-    // --- NÚT BẮT ĐẦU CHẠY ---
+    // --- NÚT BẮT ĐẦU ---
     document.getElementById('btn-start-run').addEventListener('click', () => {
       if (!selectedRoute) return;
       if (!navigator.geolocation) {
@@ -936,11 +808,10 @@
         return;
       }
 
-      // Mở khóa quyền rung & giọng nói trên trình duyệt di động ngay tại thao tác chạm
+      // Mở khóa quyền rung & thông báo trên thiết bị di động ngay tại thao tác chạm
       if ('vibrate' in navigator) {
         navigator.vibrate(120);
       }
-
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
       }
@@ -963,10 +834,7 @@
           isOffRoute = false;
           lastOffRouteAlertTime = 0;
           hasAnnouncedFinish = false;
-          elapsedSeconds = 0;
-          coveredDistanceMeters = 0;
           lastValidRunPos = startPt;
-          recentSamples = [{ time: Date.now(), dist: 0 }];
           runTrackCoords = [[startPt.lat, startPt.lng]];
           selectedRoute.stops.forEach(s => {
             s.announced = false;
@@ -979,13 +847,6 @@
           if (runTrackPolyline) map.removeLayer(runTrackPolyline);
           runTrackPolyline = L.polyline(runTrackCoords, { color: '#ef4444', weight: 6 }).addTo(map);
 
-          document.getElementById('running-metrics-box').classList.remove('hidden');
-          document.getElementById('metric-time').textContent = '00:00:00';
-          document.getElementById('metric-distance').textContent = '0.00 km';
-          document.getElementById('metric-instant-pace').textContent = `--'--"`;
-          document.getElementById('metric-avg-pace').textContent = `--'--"`;
-
-          timerWorker.postMessage('START');
           watchId = navigator.geolocation.watchPosition(
             handleRunningPosition,
             (err) => console.warn(err),
@@ -993,7 +854,6 @@
           );
 
           document.getElementById('btn-start-run').classList.add('hidden');
-          document.getElementById('btn-pause-run').classList.remove('hidden');
           document.getElementById('btn-finish-run').classList.remove('hidden');
           handleRunningPosition(pos);
         },
@@ -1002,34 +862,15 @@
       );
     });
 
-    // --- NÚT TẠM DỪNG ---
-    document.getElementById('btn-pause-run').addEventListener('click', () => {
-      runState = 'PAUSED';
-      clearOffRouteState();
-      timerWorker.postMessage('STOP');
-      lastValidRunPos = null;
-      document.getElementById('btn-pause-run').classList.add('hidden');
-      document.getElementById('btn-resume-run').classList.remove('hidden');
-    });
-
-    // --- NÚT TIẾP TỤC ---
-    document.getElementById('btn-resume-run').addEventListener('click', () => {
-      runState = 'RUNNING';
-      timerWorker.postMessage('START');
-      document.getElementById('btn-resume-run').classList.add('hidden');
-      document.getElementById('btn-pause-run').classList.remove('hidden');
-    });
-
     // --- NÚT KẾT THÚC (KHI VỀ ĐÍCH HOẶC CHỦ ĐỘNG DỪNG) ---
-    document.getElementById('btn-finish-run').addEventListener('click', async () => {
+    document.getElementById('btn-finish-run').addEventListener('click', () => {
       if (!hasAnnouncedFinish) {
-        const ok = confirm('Bạn chưa tới điểm đích B. Bạn có chắc muốn chủ động kết thúc buổi chạy và lưu lịch sử không?');
+        const ok = confirm('Bạn chưa tới điểm đích B. Bạn có chắc muốn chủ động kết thúc lộ trình không?');
         if (!ok) return;
       }
 
       runState = 'IDLE';
       clearOffRouteState();
-      timerWorker.postMessage('STOP');
       if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
         watchId = null;
@@ -1039,29 +880,8 @@
         wakeLock = null;
       }
 
-      const avgPaceStr = coveredDistanceMeters >= 10
-        ? formatPace(elapsedSeconds / (coveredDistanceMeters / 1000))
-        : `--'--"`;
-      const runStatus = hasAnnouncedFinish ? 'Về đích' : 'Kết thúc chủ động';
+      speakVietnamese(hasAnnouncedFinish ? 'Đã hoàn thành lộ trình.' : 'Đã kết thúc dẫn đường.');
 
-      try {
-        await addDoc(collection(db, 'run_history'), {
-          username: currentUser,
-          routeId: selectedRoute.id,
-          routeName: selectedRoute.routeName,
-          distance: coveredDistanceMeters,
-          durationSec: elapsedSeconds,
-          avgPace: avgPaceStr,
-          status: runStatus,
-          finishedAt: serverTimestamp()
-        });
-        alert(`Đã kết thúc (${runStatus}) và lưu kết quả vào lịch sử chạy!`);
-      } catch (err) {
-        alert('Lỗi lưu lịch sử: ' + err.message);
-      }
-
-      document.getElementById('btn-pause-run').classList.add('hidden');
-      document.getElementById('btn-resume-run').classList.add('hidden');
       document.getElementById('btn-finish-run').classList.add('hidden');
       document.getElementById('btn-finish-run').classList.remove('arrived-highlight');
       document.getElementById('btn-finish-run').textContent = '🏁 Kết thúc';
@@ -1069,12 +889,14 @@
 
       const navEl = document.getElementById('nav-instruction');
       navEl.className = 'nav-banner';
-      navEl.innerHTML = `Buổi chạy đã kết thúc. Nhấn <strong>Bắt đầu chạy</strong> nếu muốn chạy lại tuyến này.`;
+      navEl.innerHTML = hasAnnouncedFinish
+        ? `🎉 Đã hoàn thành lộ trình. Nhấn <strong>Bắt đầu</strong> nếu muốn đi lại tuyến này.`
+        : `Đã chủ động kết thúc. Nhấn <strong>Bắt đầu</strong> nếu muốn tiếp tục đi tuyến này.`;
     });
 
     // --- CHẠY NGẦM & THÔNG BÁO KHI THOÁT RA MÀN HÌNH CHÍNH ---
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && (runState === 'RUNNING' || runState === 'PAUSED')) {
+      if (document.visibilityState === 'hidden' && runState === 'RUNNING') {
         if ('Notification' in window && Notification.permission === 'granted') {
           if (swRegistration && swRegistration.showNotification) {
             swRegistration.showNotification('Hệ thống đang chạy ngầm', {
