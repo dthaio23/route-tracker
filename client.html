@@ -66,7 +66,7 @@
     }
     .main-layout { flex: 1; display: flex; overflow: hidden; }
     #left-panel {
-      width: 380px; max-width: 100%; background: #fff;
+      width: 390px; max-width: 100%; background: #fff;
       border-right: 1px solid #cbd5e1; padding: 14px;
       display: flex; flex-direction: column; gap: 12px; overflow-y: auto; z-index: 1000;
     }
@@ -100,12 +100,12 @@
 
     @media (max-width: 768px) {
       .main-layout { flex-direction: column-reverse; }
-      #left-panel { width: 100%; height: 50%; border-right: none; border-top: 1px solid #cbd5e1; }
-      #map-wrapper { height: 50%; }
+      #left-panel { width: 100%; height: 52%; border-right: none; border-top: 1px solid #cbd5e1; }
+      #map-wrapper { height: 48%; }
     }
 
     .section-title { font-size: 14px; font-weight: 700; color: #1e293b; border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-bottom: 6px; }
-    .route-list { list-style: none; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .route-list { list-style: none; max-height: 140px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
     .route-list li {
       padding: 9px 10px; border-bottom: 1px solid #e2e8f0; cursor: pointer; font-size: 13px;
       display: flex; justify-content: space-between; align-items: center;
@@ -133,19 +133,20 @@
     }
     .preview-stops-list {
       list-style: none;
-      max-height: 150px;
+      max-height: 175px;
       overflow-y: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
       background: #ffffff;
     }
     .preview-stops-list li {
-      padding: 7px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid #f1f5f9;
       font-size: 12.5px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       cursor: pointer;
     }
     .preview-stops-list li:last-child { border-bottom: none; }
@@ -153,15 +154,22 @@
     .preview-stops-list li.stop-passed {
       background: #f0fdf4;
       color: #15803d;
-      text-decoration: line-through;
+    }
+    .stop-dist-col {
+      text-align: right;
+      flex-shrink: 0;
     }
     .stop-badge {
+      display: inline-block;
       background: #7c3aed;
       color: #fff;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 10px;
       font-size: 11px;
       font-weight: 600;
+    }
+    .stop-badge.na-badge {
+      background: #64748b;
     }
 
     .nav-banner {
@@ -247,7 +255,7 @@
 
             <div>
               <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">
-                Danh sách điểm dừng (hướng A → B) — <em>Chạm để xem trên bản đồ</em>:
+                Danh sách điểm dừng (khoảng cách từ vị trí hiện tại theo line):
               </div>
               <ul id="preview-stops-list" class="preview-stops-list"></ul>
             </div>
@@ -400,6 +408,7 @@
     let cumulativeDistances = [];
     let routeLayers = [];
     let stopMarkers = [];
+    let clientCurrentPos = null;
     let userMarker = null;
     let userAccuracyCircle = null;
     let runTrackPolyline = null;
@@ -407,15 +416,40 @@
 
     let runState = 'IDLE'; // IDLE | RUNNING
     let lastValidRunPos = null;
+    let passiveWatchId = null;
     let watchId = null;
     let wakeLock = null;
     let activeBgNotification = null;
+
+    const ON_LINE_TOLERANCE_METERS = 30;
+    const FINISH_ARRIVAL_RADIUS_METERS = 25;
 
     // Trạng thái cảnh báo lệch đường (Rung + Giọng nói) & Về đích
     let isOffRoute = false;
     let lastOffRouteAlertTime = 0;
     const OFF_ROUTE_ALERT_COOLDOWN_MS = 7000;
     let hasAnnouncedFinish = false;
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `${Math.round(meters)} m`;
+      return `${(meters / 1000).toFixed(2)} km`;
+    }
+
+    // Tính khoảng cách theo line từ vị trí hiện tại đến điểm dừng (trả về 'N/A' nếu ngoài line)
+    function getDistanceAlongLineFromClient(stopDistFromA) {
+      if (!clientCurrentPos || !selectedRoute || selectedRoute.points.length < 2) {
+        return 'N/A';
+      }
+      const proj = projectPointOntoRoute(clientCurrentPos, selectedRoute.points, cumulativeDistances);
+      if (!proj || proj.perpDist > ON_LINE_TOLERANCE_METERS) {
+        return 'N/A';
+      }
+      const diff = stopDistFromA - proj.distFromA;
+      if (diff >= 0) {
+        return formatDistance(diff);
+      }
+      return `Đã qua (${formatDistance(Math.abs(diff))})`;
+    }
 
     function speakVietnamese(text, interrupt = true) {
       if (!('speechSynthesis' in window)) return;
@@ -461,6 +495,7 @@
     }
 
     function renderClientLocationMarker(lat, lng, accuracy = 15, flyToLocation = false) {
+      clientCurrentPos = { lat, lng };
       if (!map) return;
       if (!userMarker) {
         userMarker = L.circleMarker([lat, lng], {
@@ -476,6 +511,22 @@
       if (flyToLocation) {
         map.flyTo([lat, lng], 17);
       }
+      if (selectedRoute) {
+        renderPreviewStopsList();
+      }
+    }
+
+    function startPassiveClientLocationWatch() {
+      if (!navigator.geolocation || passiveWatchId !== null) return;
+      passiveWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (runState === 'IDLE') {
+            renderClientLocationMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
+          }
+        },
+        (err) => console.warn('Không lấy được GPS Client:', err.message),
+        { enableHighAccuracy: true, maximumAge: 2000 }
+      );
     }
 
     function enterApp(username) {
@@ -495,6 +546,7 @@
       }
       setTimeout(() => map.invalidateSize(), 100);
 
+      startPassiveClientLocationWatch();
       subscribeMyRoutes(username);
     }
 
@@ -660,9 +712,10 @@
       );
 
       selectedRoute.stops.forEach((s, idx) => {
+        const distText = getDistanceAlongLineFromClient(s.distFromA);
         const sm = L.marker([s.lat, s.lng], {
           icon: L.divIcon({ className: '', html: `<div class="marker-stop">${idx + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] })
-        }).addTo(map).bindTooltip(`#${idx + 1}: ${s.name} (${(s.distFromA / 1000).toFixed(2)} km từ A)`);
+        }).addTo(map).bindTooltip(`#${idx + 1}: ${s.name} • Cách VTHT: ${distText} (Từ A: ${(s.distFromA / 1000).toFixed(2)} km)`);
         routeLayers.push(sm);
         stopMarkers.push(sm);
       });
@@ -697,11 +750,25 @@
       }
 
       selectedRoute.stops.forEach((s, idx) => {
+        const distFromCurrent = getDistanceAlongLineFromClient(s.distFromA);
+        const isNA = distFromCurrent === 'N/A';
+
+        if (stopMarkers[idx]) {
+          stopMarkers[idx].setTooltipContent(
+            `#${idx + 1}: ${s.name} • Cách VTHT: ${distFromCurrent} (Từ A: ${(s.distFromA / 1000).toFixed(2)} km)`
+          );
+        }
+
         const li = document.createElement('li');
         if (s.passed) li.classList.add('stop-passed');
         li.innerHTML = `
-          <span><strong>#${idx + 1}</strong> ${s.name}</span>
-          <span class="stop-badge">${(s.distFromA / 1000).toFixed(2)} km</span>
+          <div>
+            <div><strong>#${idx + 1}</strong> ${s.name}</div>
+            <small style="color:#64748b;">Từ A: ${(s.distFromA / 1000).toFixed(2)} km</small>
+          </div>
+          <div class="stop-dist-col">
+            <span class="stop-badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
+          </div>
         `;
         li.addEventListener('click', () => {
           map.flyTo([s.lat, s.lng], 17);
@@ -710,9 +777,6 @@
         stopsUl.appendChild(li);
       });
     }
-
-    const ON_LINE_TOLERANCE_METERS = 30;
-    const FINISH_ARRIVAL_RADIUS_METERS = 25;
 
     function handleRunningPosition(pos) {
       const currPt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -808,7 +872,6 @@
         return;
       }
 
-      // Mở khóa quyền rung & thông báo trên thiết bị di động ngay tại thao tác chạm
       if ('vibrate' in navigator) {
         navigator.vibrate(120);
       }
