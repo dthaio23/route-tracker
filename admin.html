@@ -180,11 +180,48 @@
       line-height: 1.5;
     }
 
+    /* Danh sách lộ trình đã tạo */
+    .saved-routes-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .saved-routes-list {
+      list-style: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+      background: #ffffff;
+    }
+    .saved-routes-list li {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .saved-routes-list li:last-child { border-bottom: none; }
+    .saved-routes-list li:hover { background: #f1f5f9; }
+    .saved-routes-list li.selected { background: #dbeafe; border-left: 4px solid #2563eb; }
+    .btn-delete-route {
+      flex: none;
+      padding: 5px 10px;
+      font-size: 12px;
+      background: #dc2626;
+      color: #ffffff;
+      border-radius: 5px;
+    }
+    .btn-delete-route:hover { background: #b91c1c; }
+
     #stop-list-wrapper {
       flex: 1;
       display: flex;
       flex-direction: column;
-      min-height: 160px;
+      min-height: 150px;
     }
     #stop-list {
       list-style: none;
@@ -283,9 +320,20 @@
         </div>
       </div>
 
-      <!-- Lúc mới đăng nhập chỉ hiển thị nút Thêm lộ trình -->
+      <!-- Nút Thêm lộ trình -->
       <div class="btn-group">
         <button id="btn-add-route">+ Thêm lộ trình</button>
+      </div>
+
+      <!-- Danh sách lộ trình đã tạo của tài khoản Admin -->
+      <div class="saved-routes-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Lộ trình đã tạo (<span id="created-route-count">0</span>)</strong>
+          <small style="color:#64748b;">Ấn dòng để xem • Xóa để gỡ cả Client</small>
+        </div>
+        <ul id="created-routes-list" class="saved-routes-list">
+          <li style="color:#64748b; cursor:default;">Đang tải lộ trình...</li>
+        </ul>
       </div>
 
       <!-- Khu vực thiết lập lộ trình -->
@@ -371,20 +419,19 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, doc, getDoc, setDoc, serverTimestamp
+      getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // TODO: Dán cấu hình Firebase của bạn vào đây
     const firebaseConfig = {
-  apiKey: "AIzaSyCrX6fg2ab45O5MvD-vl5F-V9dgC6SPAVo",
-  authDomain: "toeic-test-45c14.firebaseapp.com",
-  projectId: "toeic-test-45c14",
-  storageBucket: "toeic-test-45c14.firebasestorage.app",
-  messagingSenderId: "65469241700",
-  appId: "1:65469241700:web:3d338691e63fbf3d340271",
-  measurementId: "G-SG8J156241"
-};
-
+      apiKey: "AIzaSyCrX6fg2ab45O5MvD-vl5F-V9dgC6SPAVo",
+      authDomain: "toeic-test-45c14.firebaseapp.com",
+      projectId: "toeic-test-45c14",
+      storageBucket: "toeic-test-45c14.firebasestorage.app",
+      messagingSenderId: "65469241700",
+      appId: "1:65469241700:web:3d338691e63fbf3d340271",
+      measurementId: "G-SG8J156241"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -392,6 +439,7 @@
     // --- XỬ LÝ ĐĂNG NHẬP / ĐĂNG KÝ ADMIN ---
     let isAdminRegister = false;
     let currentAdmin = localStorage.getItem('admin_username') || null;
+    let unsubscribeAdminRoutes = null;
 
     const tabAdminLogin = document.getElementById('tab-admin-login');
     const tabAdminRegister = document.getElementById('tab-admin-register');
@@ -454,17 +502,18 @@
     });
 
     document.getElementById('btn-admin-logout').addEventListener('click', () => {
+      if (unsubscribeAdminRoutes) unsubscribeAdminRoutes();
       localStorage.removeItem('admin_username');
       location.reload();
     });
 
     // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© ---
     const map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
-L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: 'Mapdata©'
-}).addTo(map);
+    L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'Mapdata©'
+    }).addTo(map);
 
     function enterAdminApp(username) {
       currentAdmin = username;
@@ -474,6 +523,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       document.getElementById('display-admin-name').textContent = username;
       setTimeout(() => map.invalidateSize(), 100);
       startWatchingAdminPosition();
+      subscribeCreatedRoutes(username);
     }
 
     if (currentAdmin) {
@@ -482,6 +532,8 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
     // Trạng thái hệ thống
     let mode = 'IDLE'; // IDLE | DRAW | GPX_SELECT_AB | READY | ADD_STOP
+    let currentRouteDocId = null;
+    let currentRouteTargetClient = '';
     let routePoints = [];
     let cumulativeDistances = [];
     let totalRouteDistance = 0;
@@ -497,6 +549,139 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     let adminCurrentPos = null;
     let adminPosMarker = null;
     let adminAccuracyCircle = null;
+
+    // --- HIỂN THỊ & XÓA LỘ TRÌNH ĐÃ TẠO CỦA ADMIN ---
+    function subscribeCreatedRoutes(adminUsername) {
+      if (unsubscribeAdminRoutes) unsubscribeAdminRoutes();
+      const q = query(collection(db, 'routes'), where('createdByAdmin', '==', adminUsername));
+      unsubscribeAdminRoutes = onSnapshot(q, (snapshot) => {
+        const listEl = document.getElementById('created-routes-list');
+        document.getElementById('created-route-count').textContent = snapshot.size;
+        listEl.innerHTML = '';
+
+        if (snapshot.empty) {
+          listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Chưa có lộ trình nào được tạo.</li>';
+          return;
+        }
+
+        snapshot.forEach(docSnap => {
+          const data = { id: docSnap.id, ...docSnap.data() };
+          const li = document.createElement('li');
+          if (data.id === currentRouteDocId) {
+            li.classList.add('selected');
+          }
+
+          const clientStatus = data.targetUsername
+            ? `Client: <strong>${data.targetUsername}</strong>`
+            : '<em>Chưa gửi client</em>';
+
+          li.innerHTML = `
+            <div style="flex:1; min-width:0; padding-right:8px;">
+              <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${data.routeName}</div>
+              <small style="color:#64748b;">${(data.totalDistance / 1000).toFixed(2)} km • ${data.stops?.length || 0} điểm dừng • ${clientStatus}</small>
+            </div>
+            <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và Client">Xóa</button>
+          `;
+
+          // Nhấn vào dòng để tải lộ trình lên bản đồ
+          li.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn-delete-route')) return;
+            loadExistingRouteToAdminMap(data);
+          });
+
+          // Nhấn nút Xóa -> Xóa trên Firestore (tự động xóa đồng thời trên máy Client)
+          li.querySelector('.btn-delete-route').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const confirmed = confirm(
+              `Bạn có chắc muốn xóa lộ trình "${data.routeName}"?\n` +
+              (data.targetUsername ? `Lộ trình này cũng sẽ bị xóa đồng thời khỏi tài khoản Client "${data.targetUsername}".` : '')
+            );
+            if (!confirmed) return;
+
+            try {
+              await deleteDoc(doc(db, 'routes', data.id));
+              if (currentRouteDocId === data.id) {
+                resetWorkspaceToInitial();
+              }
+            } catch (err) {
+              alert('Lỗi khi xóa lộ trình: ' + err.message);
+            }
+          });
+
+          listEl.appendChild(li);
+        });
+      });
+    }
+
+    function resetWorkspaceToInitial() {
+      clearMapData();
+      currentRouteDocId = null;
+      currentRouteTargetClient = '';
+      mode = 'IDLE';
+      document.getElementById('route-name-input').value = '';
+      document.getElementById('route-setup-box').classList.add('hidden');
+      document.getElementById('post-route-controls').classList.add('hidden');
+      document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('stop-list-wrapper').classList.add('hidden');
+      document.getElementById('nearest-stop-info').classList.add('hidden');
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+    }
+
+    function loadExistingRouteToAdminMap(data) {
+      clearMapData();
+      currentRouteDocId = data.id;
+      currentRouteTargetClient = data.targetUsername || '';
+      routePoints = (data.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
+
+      if (routePoints.length < 2) return;
+
+      redrawPolyline();
+      placeFinalABMarkers();
+      buildCumulativeDistances();
+      map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
+
+      (data.stops || []).forEach(s => {
+        addStopToRoute(s.name, s.lat, s.lng, s.distFromA, true);
+      });
+
+      mode = 'READY';
+      document.getElementById('route-name-input').value = data.routeName;
+      document.getElementById('route-setup-box').classList.add('hidden');
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+
+      const summaryEl = document.getElementById('route-summary');
+      summaryEl.classList.remove('hidden');
+      summaryEl.innerHTML = `
+        <strong>Lộ trình:</strong> ${data.routeName}<br/>
+        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+        ${currentRouteTargetClient ? `<br/><strong>Đã gửi tới Client:</strong> ${currentRouteTargetClient}` : ''}
+      `;
+
+      document.getElementById('post-route-controls').classList.remove('hidden');
+      document.getElementById('stop-list-wrapper').classList.remove('hidden');
+      updateDistanceToNearestStopFromAdmin();
+
+      // Đánh dấu dòng đang chọn trong danh sách
+      document.querySelectorAll('#created-routes-list li').forEach(el => el.classList.remove('selected'));
+      subscribeCreatedRoutes(currentAdmin);
+    }
+
+    async function syncCurrentRouteStopsToFirestore() {
+      if (!currentRouteDocId) return;
+      try {
+        await updateDoc(doc(db, 'routes', currentRouteDocId), {
+          stops: stops.map(s => ({
+            name: s.name,
+            lat: s.lat,
+            lng: s.lng,
+            distFromA: s.distFromA
+          }))
+        });
+      } catch (err) {
+        console.warn('Không thể đồng bộ điểm dừng lên Firestore:', err.message);
+      }
+    }
 
     function renderAdminLocation(lat, lng, accuracy = 15, flyToLocation = false) {
       adminCurrentPos = { lat, lng };
@@ -646,7 +831,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     // --- LUỒNG 1: THÊM LỘ TRÌNH ---
     document.getElementById('btn-add-route').addEventListener('click', () => {
       clearMapData();
+      currentRouteDocId = null;
+      currentRouteTargetClient = '';
       mode = 'IDLE';
+      document.getElementById('route-name-input').value = '';
       document.getElementById('route-setup-box').classList.remove('hidden');
       document.getElementById('post-route-controls').classList.add('hidden');
       document.getElementById('route-summary').classList.add('hidden');
@@ -763,7 +951,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       }
     });
 
-    document.getElementById('btn-finish-route').addEventListener('click', () => {
+    document.getElementById('btn-finish-route').addEventListener('click', async () => {
       const routeName = document.getElementById('route-name-input').value.trim();
       if (!routeName) {
         alert('Vui lòng nhập Tên lộ trình trước khi Hoàn tất!');
@@ -782,6 +970,24 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       tempDotMarkers = [];
       placeFinalABMarkers();
       buildCumulativeDistances();
+
+      // Lưu lộ trình vào Firebase gắn với tài khoản Admin hiện tại
+      try {
+        const docRef = await addDoc(collection(db, 'routes'), {
+          targetUsername: '',
+          createdByAdmin: currentAdmin,
+          routeName,
+          points: routePoints,
+          totalDistance: totalRouteDistance,
+          stops: [],
+          createdAt: serverTimestamp()
+        });
+        currentRouteDocId = docRef.id;
+        currentRouteTargetClient = '';
+      } catch (err) {
+        alert('Lỗi lưu lộ trình lên Firebase: ' + err.message);
+        return;
+      }
 
       mode = 'READY';
       document.getElementById('btn-finish-route').classList.add('hidden');
@@ -810,7 +1016,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       }
     });
 
-    function addStopToRoute(name, lat, lng, distFromA) {
+    function addStopToRoute(name, lat, lng, distFromA, skipSync = false) {
       const id = 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const stopObj = { id, name, lat, lng, distFromA, marker: null };
 
@@ -839,6 +1045,9 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       stops.sort((a, b) => a.distFromA - b.distFromA);
       renderStopList();
       updateDistanceToNearestStopFromAdmin();
+      if (!skipSync) {
+        syncCurrentRouteStopsToFirestore();
+      }
     }
 
     function removeStopById(id) {
@@ -848,6 +1057,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         stops.splice(idx, 1);
         renderStopList();
         updateDistanceToNearestStopFromAdmin();
+        syncCurrentRouteStopsToFirestore();
       }
     }
 
@@ -962,13 +1172,14 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
           const proj = projectPointOntoRoute({ lat, lng });
           if (proj && proj.perpDist <= 20) {
-            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA);
+            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA, true);
             addedCount++;
           } else {
             skippedCount++;
           }
         });
 
+        syncCurrentRouteStopsToFirestore();
         alert(`Đã nhập ${addedCount} điểm dừng nằm trên lộ trình.${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}`);
       };
       reader.readAsArrayBuffer(file);
@@ -976,7 +1187,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
     // --- LUỒNG 4: GỬI THÔNG TIN SANG CLIENT ---
     document.getElementById('btn-send-client').addEventListener('click', () => {
-      document.getElementById('client-username-input').value = '';
+      document.getElementById('client-username-input').value = currentRouteTargetClient || '';
       document.getElementById('modal-send').classList.remove('hidden');
       document.getElementById('client-username-input').focus();
     });
@@ -992,6 +1203,12 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         return;
       }
       const routeName = document.getElementById('route-name-input').value.trim();
+      const serializedStops = stops.map(s => ({
+        name: s.name,
+        lat: s.lat,
+        lng: s.lng,
+        distFromA: s.distFromA
+      }));
 
       try {
         const userSnap = await getDoc(doc(db, 'users', targetUsername));
@@ -1000,21 +1217,30 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           return;
         }
 
-        await addDoc(collection(db, 'routes'), {
-          targetUsername,
-          createdByAdmin: currentAdmin,
-          routeName,
-          points: routePoints,
-          totalDistance: totalRouteDistance,
-          stops: stops.map(s => ({
-            name: s.name,
-            lat: s.lat,
-            lng: s.lng,
-            distFromA: s.distFromA
-          })),
-          createdAt: serverTimestamp()
-        });
+        // Nếu lộ trình vừa tạo chưa gán client (hoặc gửi lại cho đúng client đó) thì cập nhật trực tiếp
+        if (currentRouteDocId && (!currentRouteTargetClient || currentRouteTargetClient === targetUsername)) {
+          await updateDoc(doc(db, 'routes', currentRouteDocId), {
+            targetUsername,
+            routeName,
+            points: routePoints,
+            totalDistance: totalRouteDistance,
+            stops: serializedStops
+          });
+        } else {
+          // Nếu gửi cùng lộ trình này cho một tài khoản Client khác, tạo bản sao cho Client mới
+          const newDoc = await addDoc(collection(db, 'routes'), {
+            targetUsername,
+            createdByAdmin: currentAdmin,
+            routeName,
+            points: routePoints,
+            totalDistance: totalRouteDistance,
+            stops: serializedStops,
+            createdAt: serverTimestamp()
+          });
+          currentRouteDocId = newDoc.id;
+        }
 
+        currentRouteTargetClient = targetUsername;
         document.getElementById('modal-send').classList.add('hidden');
         alert(`Đã gửi lộ trình "${routeName}" sang tài khoản "${targetUsername}" thành công!`);
       } catch (err) {
