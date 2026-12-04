@@ -2,8 +2,18 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Web Client - Chạy Bộ & Điều Hướng Lộ Trình</title>
+
+  <!-- Cấu hình PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RunTracker" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -46,8 +56,13 @@
     /* Giao diện chính sau đăng nhập */
     #app-screen { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     header {
-      background: #0f172a; color: #fff; padding: 10px 16px;
-      display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; color: #fff; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-install-pwa {
+      padding: 6px 10px; border: none; border-radius: 4px;
+      background: #2563eb; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
     }
     .main-layout { flex: 1; display: flex; overflow: hidden; }
     #left-panel {
@@ -110,7 +125,10 @@
 
     .nav-banner {
       background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px;
-      border-radius: 6px; font-size: 13px; line-height: 1.4;
+      border-radius: 6px; font-size: 13px; line-height: 1.4; transition: 0.2s;
+    }
+    .nav-banner.off-route-alert {
+      background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d;
     }
 
     .controls-row { display: flex; gap: 8px; }
@@ -157,7 +175,10 @@
   <div id="app-screen" class="hidden">
     <header>
       <div>Xin chào, <strong id="display-username"></strong></div>
-      <button id="btn-logout" style="padding:6px 12px; border:none; border-radius:4px; background:#dc2626; color:#fff; cursor:pointer;">Đăng xuất</button>
+      <div class="header-actions">
+        <button id="btn-install-pwa" class="btn-install-pwa hidden">📲 Cài App</button>
+        <button id="btn-logout" style="padding:6px 12px; border:none; border-radius:4px; background:#dc2626; color:#fff; cursor:pointer;">Đăng xuất</button>
+      </div>
     </header>
 
     <div class="main-layout">
@@ -227,28 +248,51 @@
       getFirestore, collection, doc, getDoc, setDoc, addDoc, query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // TODO: Dán cấu hình Firebase giống bên admin.html
     const firebaseConfig = {
-  apiKey: "AIzaSyCrX6fg2ab45O5MvD-vl5F-V9dgC6SPAVo",
-  authDomain: "toeic-test-45c14.firebaseapp.com",
-  projectId: "toeic-test-45c14",
-  storageBucket: "toeic-test-45c14.firebasestorage.app",
-  messagingSenderId: "65469241700",
-  appId: "1:65469241700:web:3d338691e63fbf3d340271",
-  measurementId: "G-SG8J156241"
-};
-
+      apiKey: "AIzaSyCrX6fg2ab45O5MvD-vl5F-V9dgC6SPAVo",
+      authDomain: "toeic-test-45c14.firebaseapp.com",
+      projectId: "toeic-test-45c14",
+      storageBucket: "toeic-test-45c14.firebasestorage.app",
+      messagingSenderId: "65469241700",
+      appId: "1:65469241700:web:3d338691e63fbf3d340271",
+      measurementId: "G-SG8J156241"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Đăng ký Service Worker cho thông báo chạy ngầm
+    // Đăng ký Service Worker cho PWA & thông báo chạy ngầm
     let swRegistration = null;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js')
         .then(reg => { swRegistration = reg; })
         .catch(err => console.warn('SW register failed:', err));
     }
+
+    // --- XỬ LÝ CÀI ĐẶT PWA LÊN MÀN HÌNH CHÍNH ---
+    let deferredInstallPrompt = null;
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      btnInstallPwa.classList.remove('hidden');
+    });
+
+    btnInstallPwa.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        btnInstallPwa.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      btnInstallPwa.classList.add('hidden');
+      deferredInstallPrompt = null;
+    });
 
     // Web Worker đếm giờ chống trình duyệt bóp băng thông khi chạy ngầm
     const timerWorkerBlob = new Blob([`
@@ -333,7 +377,7 @@
       location.reload();
     });
 
-    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© (KHÔNG CẦN API KEY) ---
+    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© ---
     let map = null;
     let selectedRoute = null;
     let cumulativeDistances = [];
@@ -351,6 +395,30 @@
     let watchId = null;
     let wakeLock = null;
     let activeBgNotification = null;
+
+    // Trạng thái cảnh báo rung khi đi lệch đường
+    let isOffRoute = false;
+    let lastVibrateTime = 0;
+    const OFF_ROUTE_VIBRATE_COOLDOWN_MS = 5000;
+
+    function triggerOffRouteVibration() {
+      const now = Date.now();
+      if (!isOffRoute || now - lastVibrateTime >= OFF_ROUTE_VIBRATE_COOLDOWN_MS) {
+        isOffRoute = true;
+        lastVibrateTime = now;
+        if ('vibrate' in navigator) {
+          // Rung 3 nhịp cảnh báo mạnh (400ms rung - 150ms nghỉ - 400ms rung - 150ms nghỉ - 600ms rung)
+          navigator.vibrate([400, 150, 400, 150, 600]);
+        }
+      }
+    }
+
+    function stopVibration() {
+      isOffRoute = false;
+      if ('vibrate' in navigator) {
+        navigator.vibrate(0);
+      }
+    }
 
     function renderClientLocationMarker(lat, lng, accuracy = 15, flyToLocation = false) {
       if (!map) return;
@@ -636,10 +704,17 @@
       const proj = projectPointOntoRoute(currPt, selectedRoute.points, cumulativeDistances);
       const navEl = document.getElementById('nav-instruction');
 
+      // Kiểm tra lệch đường -> Rung điện thoại + cảnh báo đỏ
       if (proj.perpDist > ON_LINE_TOLERANCE_METERS) {
-        navEl.innerHTML = `<strong style="color:#dc2626;">Cảnh báo:</strong> Bạn đang đi lệch khỏi line lộ trình (${Math.round(proj.perpDist)}m)!`;
+        triggerOffRouteVibration();
+        navEl.classList.add('off-route-alert');
+        navEl.innerHTML = `<strong>⚠️ CẢNH BÁO LỆCH ĐƯỜNG:</strong> Bạn đang đi lệch khỏi lộ trình <strong>${Math.round(proj.perpDist)}m</strong>!`;
         return;
       }
+
+      // Đã quay lại đúng đường tuyến -> Tắt cờ lệch đường
+      isOffRoute = false;
+      navEl.classList.remove('off-route-alert');
 
       const nextStop = selectedRoute.stops.find(s => s.distFromA >= proj.distFromA);
       if (nextStop) {
@@ -665,6 +740,11 @@
         return;
       }
 
+      // Kích hoạt quyền rung ngay tại thao tác chạm của người dùng
+      if ('vibrate' in navigator) {
+        navigator.vibrate(120);
+      }
+
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
       }
@@ -678,11 +758,14 @@
           const proj = projectPointOntoRoute(startPt, selectedRoute.points, cumulativeDistances);
 
           if (!proj || proj.perpDist > ON_LINE_TOLERANCE_METERS) {
+            triggerOffRouteVibration();
             alert(`Lỗi: Vị trí hiện tại của bạn nằm ngoài line lộ trình (cách tuyến ${Math.round(proj?.perpDist || 0)}m)! Vui lòng di chuyển vào đường chạy.`);
             return;
           }
 
           runState = 'RUNNING';
+          isOffRoute = false;
+          lastVibrateTime = 0;
           elapsedSeconds = 0;
           coveredDistanceMeters = 0;
           lastValidRunPos = startPt;
@@ -712,6 +795,7 @@
 
     document.getElementById('btn-pause-run').addEventListener('click', () => {
       runState = 'PAUSED';
+      stopVibration();
       timerWorker.postMessage('STOP');
       lastValidRunPos = null;
       document.getElementById('btn-pause-run').classList.add('hidden');
@@ -727,6 +811,7 @@
 
     document.getElementById('btn-stop-run').addEventListener('click', async () => {
       runState = 'IDLE';
+      stopVibration();
       timerWorker.postMessage('STOP');
       if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
