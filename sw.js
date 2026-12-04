@@ -1,11 +1,55 @@
+const CACHE_NAME = 'runtracker-pwa-v1';
+const APP_SHELL = [
+  './client.html',
+  './manifest.json',
+  './icon.svg'
+];
+
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
 });
 
+// Chiến lược Network-First: ưu tiên tải dữ liệu mới, tự động dùng Cache khi mất mạng
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
+
+// Nhận tín hiệu cảnh báo rung từ client.html khi chạy ngầm
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'OFF_ROUTE_VIBRATE') {
+    self.registration.showNotification('⚠️ Cảnh báo lệch đường!', {
+      body: event.data.body || 'Bạn đang đi lệch khỏi tuyến lộ trình. Quay lại để xem chi tiết.',
+      tag: 'off-route-alert',
+      renotify: true,
+      vibrate: [400, 150, 400, 150, 600]
+    });
+  }
+});
+
+// Giữ nguyên luồng nhấn thông báo để mở lại trang client.html
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
