@@ -1,4 +1,4 @@
-const CACHE_NAME = 'runtracker-pwa-v1';
+const CACHE_NAME = 'runtracker-pwa-v2';
 const APP_SHELL = [
   './client.html',
   './manifest.json',
@@ -7,7 +7,14 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const url of APP_SHELL) {
+        const response = await fetch(url, { cache: 'no-cache' });
+        if (response.ok) {
+          await cache.put(url, response);
+        }
+      }
+    })
   );
   self.skipWaiting();
 });
@@ -20,14 +27,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Chiến lược Network-First: ưu tiên tải dữ liệu mới, tự động dùng Cache khi mất mạng
+// Luôn ưu tiên tải file mới nhất từ mạng (Network-First, bỏ qua HTTP cache cũ)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         const clone = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
@@ -49,7 +56,6 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Giữ nguyên luồng nhấn thông báo để mở lại trang client.html
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
