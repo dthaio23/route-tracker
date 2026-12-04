@@ -64,7 +64,7 @@
     /* 1/3 màn hình bên trái */
     #sidebar {
       width: 33.333%;
-      min-width: 340px;
+      min-width: 350px;
       height: 100vh;
       background: #ffffff;
       border-right: 1px solid #cbd5e1;
@@ -190,7 +190,7 @@
       list-style: none;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      max-height: 170px;
+      max-height: 165px;
       overflow-y: auto;
       background: #ffffff;
     }
@@ -221,7 +221,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      min-height: 150px;
+      min-height: 165px;
     }
     #stop-list {
       list-style: none;
@@ -232,21 +232,27 @@
       margin-top: 6px;
     }
     #stop-list li {
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-bottom: 1px solid #e2e8f0;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 13px;
     }
     #stop-list li:hover { background: #e0f2fe; }
     .badge {
       background: #2563eb;
       color: #fff;
-      padding: 2px 7px;
+      padding: 3px 8px;
       border-radius: 12px;
       font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.na-badge {
+      background: #64748b;
     }
 
     .marker-ab {
@@ -375,7 +381,7 @@
       <div id="stop-list-wrapper" class="hidden">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong>Danh sách điểm dừng (<span id="stop-count">0</span>)</strong>
-          <small style="color:#64748b;">Nháy đúp chuột phải vào điểm trên map để xóa</small>
+          <small style="color:#64748b;">Nháy đúp chuột phải điểm map để xóa</small>
         </div>
         <ul id="stop-list"></ul>
       </div>
@@ -550,6 +556,29 @@
     let adminPosMarker = null;
     let adminAccuracyCircle = null;
 
+    const ON_LINE_TOLERANCE_METERS = 30;
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `${Math.round(meters)} m`;
+      return `${(meters / 1000).toFixed(2)} km`;
+    }
+
+    // Tính khoảng cách theo line từ vị trí hiện tại đến điểm dừng (trả về 'N/A' nếu không nằm trên line)
+    function getDistanceAlongLineFromAdmin(stopDistFromA) {
+      if (!adminCurrentPos || routePoints.length < 2) {
+        return 'N/A';
+      }
+      const userProj = projectPointOntoRoute(adminCurrentPos);
+      if (!userProj || userProj.perpDist > ON_LINE_TOLERANCE_METERS) {
+        return 'N/A';
+      }
+      const diff = stopDistFromA - userProj.distFromA;
+      if (diff >= 0) {
+        return formatDistance(diff);
+      }
+      return `Đã qua (${formatDistance(Math.abs(diff))})`;
+    }
+
     // --- HIỂN THỊ & XÓA LỘ TRÌNH ĐÃ TẠO CỦA ADMIN ---
     function subscribeCreatedRoutes(adminUsername) {
       if (unsubscribeAdminRoutes) unsubscribeAdminRoutes();
@@ -583,13 +612,11 @@
             <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và Client">Xóa</button>
           `;
 
-          // Nhấn vào dòng để tải lộ trình lên bản đồ
           li.addEventListener('click', (e) => {
             if (e.target.classList.contains('btn-delete-route')) return;
             loadExistingRouteToAdminMap(data);
           });
 
-          // Nhấn nút Xóa -> Xóa trên Firestore (tự động xóa đồng thời trên máy Client)
           li.querySelector('.btn-delete-route').addEventListener('click', async (e) => {
             e.stopPropagation();
             const confirmed = confirm(
@@ -660,10 +687,9 @@
 
       document.getElementById('post-route-controls').classList.remove('hidden');
       document.getElementById('stop-list-wrapper').classList.remove('hidden');
+      renderStopList();
       updateDistanceToNearestStopFromAdmin();
 
-      // Đánh dấu dòng đang chọn trong danh sách
-      document.querySelectorAll('#created-routes-list li').forEach(el => el.classList.remove('selected'));
       subscribeCreatedRoutes(currentAdmin);
     }
 
@@ -699,6 +725,7 @@
       if (flyToLocation) {
         map.flyTo([lat, lng], 17);
       }
+      renderStopList();
       updateDistanceToNearestStopFromAdmin();
     }
 
@@ -971,7 +998,6 @@
       placeFinalABMarkers();
       buildCumulativeDistances();
 
-      // Lưu lộ trình vào Firebase gắn với tài khoản Admin hiện tại
       try {
         const docRef = await addDoc(collection(db, 'routes'), {
           targetUsername: '',
@@ -1019,6 +1045,7 @@
     function addStopToRoute(name, lat, lng, distFromA, skipSync = false) {
       const id = 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const stopObj = { id, name, lat, lng, distFromA, marker: null };
+      const distFromCurrent = getDistanceAlongLineFromAdmin(distFromA);
 
       const marker = L.marker([lat, lng], {
         icon: L.divIcon({
@@ -1027,7 +1054,7 @@
           iconSize: [24, 24],
           iconAnchor: [12, 12]
         })
-      }).addTo(map).bindTooltip(`${name} (${Math.round(distFromA)}m từ A)`);
+      }).addTo(map).bindTooltip(`${name} • Cách VTHT: ${distFromCurrent} (${Math.round(distFromA)}m từ A)`);
 
       let lastRightClickTime = 0;
       marker.on('contextmenu', (ev) => {
@@ -1065,14 +1092,25 @@
       const listEl = document.getElementById('stop-list');
       document.getElementById('stop-count').textContent = stops.length;
       listEl.innerHTML = '';
+
       stops.forEach((stop, index) => {
         const iconEl = stop.marker.getElement()?.querySelector('.marker-stop');
         if (iconEl) iconEl.textContent = index + 1;
 
+        const distFromCurrent = getDistanceAlongLineFromAdmin(stop.distFromA);
+        const isNA = distFromCurrent === 'N/A';
+
+        stop.marker.setTooltipContent(
+          `#${index + 1}: ${stop.name} • Cách VTHT: ${distFromCurrent} (${Math.round(stop.distFromA)}m từ A)`
+        );
+
         const li = document.createElement('li');
         li.innerHTML = `
-          <span><strong>#${index + 1}</strong> ${stop.name}</span>
-          <span class="badge">${(stop.distFromA / 1000).toFixed(2)} km</span>
+          <div>
+            <div><strong>#${index + 1}</strong> ${stop.name}</div>
+            <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
+          </div>
+          <span class="badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
         `;
         li.addEventListener('click', () => {
           map.flyTo([stop.lat, stop.lng], 17);
@@ -1091,11 +1129,16 @@
       infoBox.classList.remove('hidden');
 
       if (!adminCurrentPos) {
-        infoBox.innerHTML = `<em>Đang chờ định vị GPS hiện tại để tính khoảng cách theo line tới điểm dừng gần nhất...</em>`;
+        infoBox.innerHTML = `<strong>Điểm dừng gần nhất:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>`;
         return;
       }
 
       const userProj = projectPointOntoRoute(adminCurrentPos);
+      if (!userProj || userProj.perpDist > ON_LINE_TOLERANCE_METERS) {
+        infoBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Vị trí hiện tại không nằm trên line)</em>`;
+        return;
+      }
+
       const aheadStops = stops.filter(s => s.distFromA >= userProj.distFromA);
       if (aheadStops.length > 0) {
         const nearest = aheadStops[0];
@@ -1217,7 +1260,6 @@
           return;
         }
 
-        // Nếu lộ trình vừa tạo chưa gán client (hoặc gửi lại cho đúng client đó) thì cập nhật trực tiếp
         if (currentRouteDocId && (!currentRouteTargetClient || currentRouteTargetClient === targetUsername)) {
           await updateDoc(doc(db, 'routes', currentRouteDocId), {
             targetUsername,
@@ -1227,7 +1269,6 @@
             stops: serializedStops
           });
         } else {
-          // Nếu gửi cùng lộ trình này cho một tài khoản Client khác, tạo bản sao cho Client mới
           const newDoc = await addDoc(collection(db, 'routes'), {
             targetUsername,
             createdByAdmin: currentAdmin,
