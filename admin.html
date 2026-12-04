@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Admin - Quản Lý Lộ Trình & Điểm Dừng</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { display: flex; height: 100vh; overflow: hidden; background: #f4f6f9; color: #1e293b; }
+
+    /* 1/3 màn hình bên trái */
+    #sidebar {
+      width: 33.333%;
+      min-width: 340px;
+      height: 100vh;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      overflow-y: auto;
+      z-index: 1000;
+    }
+
+    /* 2/3 màn hình bên phải */
+    #map-container {
+      width: 66.667%;
+      height: 100vh;
+      position: relative;
+    }
+    #map { width: 100%; height: 100%; }
+
+    h2 { font-size: 18px; color: #0f172a; border-bottom: 2px solid #2563eb; padding-bottom: 8px; }
+    .btn-group { display: flex; flex-direction: column; gap: 8px; }
+    .row-btns { display: flex; gap: 8px; }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s;
+      background: #2563eb;
+      color: #fff;
+      flex: 1;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    button.success { background: #16a34a; }
+    button.success:hover { background: #15803d; }
+    button.warning { background: #d97706; }
+    button.warning:hover { background: #b45309; }
+    button.active-mode { outline: 3px solid #f59e0b; background: #b45309; }
+
+    .hidden { display: none !important; }
+    .panel-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .info-metric {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    #stop-list-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 160px;
+    }
+    #stop-list {
+      list-style: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow-y: auto;
+      flex: 1;
+      margin-top: 6px;
+    }
+    #stop-list li {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    #stop-list li:hover { background: #e0f2fe; }
+    .badge {
+      background: #2563eb;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+
+    .marker-ab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: #fff;
+      font-weight: bold;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .marker-a { background: #16a34a; }
+    .marker-b { background: #dc2626; }
+    .marker-candidate { background: #f59e0b; cursor: pointer; }
+    .marker-selected { outline: 4px solid #2563eb; transform: scale(1.15); }
+    .marker-stop {
+      background: #7c3aed;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: bold;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 2000;
+    }
+    .modal {
+      background: #fff; padding: 20px; border-radius: 10px; width: 360px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin-bottom: 10px; font-size: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- 1/3 MÀN HÌNH BÊN TRÁI -->
+  <div id="sidebar">
+    <h2>Admin - Điều Phối Lộ Trình</h2>
+
+    <!-- Lúc mới vào chỉ hiển thị nút Thêm lộ trình -->
+    <div class="btn-group">
+      <button id="btn-add-route">+ Thêm lộ trình</button>
+    </div>
+
+    <!-- Khu vực thiết lập lộ trình (hiện khi bấm Thêm lộ trình) -->
+    <div id="route-setup-box" class="panel-box hidden">
+      <label><strong>Tên lộ trình:</strong></label>
+      <input type="text" id="route-name-input" placeholder="Nhập tên lộ trình (VD: Tuyến Hồ Tây)..." />
+
+      <div class="row-btns">
+        <button id="btn-import-gpx" class="secondary">Nhập GPX</button>
+        <button id="btn-draw-route" class="secondary">Vẽ</button>
+      </div>
+      <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
+
+      <p id="setup-instruction" style="margin-top: 8px; color: #b45309; font-weight: 500;"></p>
+
+      <div style="margin-top: 10px;">
+        <button id="btn-finish-route" class="success hidden">Hoàn tất</button>
+      </div>
+    </div>
+
+    <!-- Thông tin khoảng cách lộ trình -->
+    <div id="route-summary" class="info-metric hidden"></div>
+
+    <!-- Các nút chức năng chỉ khả dụng sau khi Hoàn tất lộ trình -->
+    <div id="post-route-controls" class="btn-group hidden">
+      <button id="btn-add-stop">+ Thêm điểm dừng</button>
+      <div class="row-btns">
+        <button id="btn-export-stops" class="secondary">Xuất điểm dừng</button>
+        <button id="btn-import-stops" class="secondary">Nhập điểm dừng</button>
+      </div>
+      <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
+      <button id="btn-send-client" class="warning">Gửi thông tin sang client</button>
+    </div>
+
+    <!-- Khoảng cách từ vị trí hiện tại theo line đến điểm dừng gần nhất hướng A-B -->
+    <div id="nearest-stop-info" class="info-metric hidden"></div>
+
+    <!-- Danh sách điểm dừng -->
+    <div id="stop-list-wrapper" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Danh sách điểm dừng (<span id="stop-count">0</span>)</strong>
+        <small style="color:#64748b;">Nháy đúp chuột phải vào điểm trên map để xóa</small>
+      </div>
+      <ul id="stop-list"></ul>
+    </div>
+  </div>
+
+  <!-- 2/3 MÀN HÌNH BÊN PHẢI -->
+  <div id="map-container">
+    <div id="map"></div>
+  </div>
+
+  <!-- Modal nhập tên điểm dừng -->
+  <div id="modal-stop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Thêm điểm dừng mới</h3>
+      <label>Tên điểm dừng:</label>
+      <input type="text" id="stop-name-input" placeholder="Nhập tên điểm dừng..." />
+      <div class="row-btns">
+        <button id="btn-stop-ok" class="success">OK</button>
+        <button id="btn-stop-cancel" class="secondary">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal gửi sang client -->
+  <div id="modal-send" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Gửi thông tin sang client</h3>
+      <label>Tên tài khoản Client:</label>
+      <input type="text" id="client-username-input" placeholder="Nhập tên tài khoản client..." />
+      <div class="row-btns">
+        <button id="btn-send-confirm" class="warning">Gửi</button>
+        <button id="btn-send-cancel" class="secondary">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, doc, getDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // TODO: Dán cấu hình Firebase của bạn vào đây
+    const firebaseConfig = {
+  apiKey: "AIzaSyCrX6fg2ab45O5MvD-vl5F-V9dgC6SPAVo",
+  authDomain: "toeic-test-45c14.firebaseapp.com",
+  projectId: "toeic-test-45c14",
+  storageBucket: "toeic-test-45c14.firebasestorage.app",
+  messagingSenderId: "65469241700",
+  appId: "1:65469241700:web:3d338691e63fbf3d340271",
+  measurementId: "G-SG8J156241"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Khởi tạo bản đồ (mặc định Hà Nội)
+    const map = L.map('map').setView([21.0285, 105.8542], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Trạng thái hệ thống
+    let mode = 'IDLE'; // IDLE | DRAW | GPX_SELECT_AB | READY | ADD_STOP
+    let routePoints = []; // [{lat, lng}, ...]
+    let cumulativeDistances = []; // Khoảng cách cộng dồn từ A (mét)
+    let totalRouteDistance = 0;
+    let polylineLayer = null;
+    let tempDotMarkers = [];
+    let markerA = null;
+    let markerB = null;
+    let gpxCandidateMarkers = [];
+    let selectedGpxEndpointIndex = null; // 0 hoặc routePoints.length - 1
+
+    let stops = []; // [{ id, name, lat, lng, distFromA, marker }]
+    let pendingStopSnap = null;
+    let adminCurrentPos = null;
+    let adminPosMarker = null;
+
+    // Theo dõi vị trí hiện tại của Admin
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          adminCurrentPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          if (!adminPosMarker) {
+            adminPosMarker = L.circleMarker([adminCurrentPos.lat, adminCurrentPos.lng], {
+              radius: 7, color: '#0284c7', fillColor: '#38bdf8', fillOpacity: 1
+            }).addTo(map).bindTooltip('Vị trí hiện tại của bạn');
+          } else {
+            adminPosMarker.setLatLng([adminCurrentPos.lat, adminCurrentPos.lng]);
+          }
+          updateDistanceToNearestStopFromAdmin();
+        },
+        (err) => console.warn('Không lấy được GPS Admin:', err.message),
+        { enableHighAccuracy: true }
+      );
+    }
+
+    // --- HÀM TOÁN HÌNH HỌC TRÊN LINE ---
+    function haversine(p1, p2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * Math.PI / 180;
+      const dLat = toRad(p2.lat - p1.lat);
+      const dLng = toRad(p2.lng - p1.lng);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function buildCumulativeDistances() {
+      cumulativeDistances = [0];
+      for (let i = 1; i < routePoints.length; i++) {
+        cumulativeDistances.push(cumulativeDistances[i - 1] + haversine(routePoints[i - 1], routePoints[i]));
+      }
+      totalRouteDistance = cumulativeDistances[cumulativeDistances.length - 1] || 0;
+    }
+
+    // Chiếu 1 điểm P lên polyline -> trả về điểm gần nhất trên line, khoảng cách vuông góc (m) và distFromA (m)
+    function projectPointOntoRoute(pt) {
+      if (routePoints.length < 2) return null;
+      let bestDist = Infinity;
+      let bestSnap = null;
+      let bestDistFromA = 0;
+
+      const cosLat = Math.cos(pt.lat * Math.PI / 180);
+      const toXY = (p) => ({ x: p.lng * cosLat, y: p.lat });
+      const P = toXY(pt);
+
+      for (let i = 0; i < routePoints.length - 1; i++) {
+        const A = toXY(routePoints[i]);
+        const B = toXY(routePoints[i + 1]);
+        const dx = B.x - A.x;
+        const dy = B.y - A.y;
+        const lenSq = dx * dx + dy * dy;
+        let t = 0;
+        if (lenSq > 0) {
+          t = ((P.x - A.x) * dx + (P.y - A.y) * dy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+        }
+        const snapLat = routePoints[i].lat + t * (routePoints[i + 1].lat - routePoints[i].lat);
+        const snapLng = routePoints[i].lng + t * (routePoints[i + 1].lng - routePoints[i].lng);
+        const snapPt = { lat: snapLat, lng: snapLng };
+        const perpDist = haversine(pt, snapPt);
+
+        if (perpDist < bestDist) {
+          bestDist = perpDist;
+          bestSnap = snapPt;
+          const segLen = cumulativeDistances[i + 1] - cumulativeDistances[i];
+          bestDistFromA = cumulativeDistances[i] + t * segLen;
+        }
+      }
+      return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
+    }
+
+    function clearMapData() {
+      if (polylineLayer) map.removeLayer(polylineLayer);
+      tempDotMarkers.forEach(m => map.removeLayer(m));
+      tempDotMarkers = [];
+      if (markerA) map.removeLayer(markerA);
+      if (markerB) map.removeLayer(markerB);
+      gpxCandidateMarkers.forEach(m => map.removeLayer(m));
+      gpxCandidateMarkers = [];
+      stops.forEach(s => map.removeLayer(s.marker));
+      stops = [];
+      routePoints = [];
+      cumulativeDistances = [];
+      totalRouteDistance = 0;
+      selectedGpxEndpointIndex = null;
+      renderStopList();
+    }
+
+    function createABIcon(label, cls) {
+      return L.divIcon({
+        className: '',
+        html: `<div class="marker-ab ${cls}">${label}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+    }
+
+    function placeFinalABMarkers() {
+      if (markerA) map.removeLayer(markerA);
+      if (markerB) map.removeLayer(markerB);
+      const start = routePoints[0];
+      const end = routePoints[routePoints.length - 1];
+      markerA = L.marker([start.lat, start.lng], { icon: createABIcon('A', 'marker-a') }).addTo(map).bindTooltip('Điểm đầu (A)');
+      markerB = L.marker([end.lat, end.lng], { icon: createABIcon('B', 'marker-b') }).addTo(map).bindTooltip('Điểm cuối (B)');
+    }
+
+    function redrawPolyline() {
+      if (polylineLayer) map.removeLayer(polylineLayer);
+      const latlngs = routePoints.map(p => [p.lat, p.lng]);
+      polylineLayer = L.polyline(latlngs, { color: '#2563eb', weight: 5 }).addTo(map);
+    }
+
+    // --- LUỒNG 1: THÊM LỘ TRÌNH ---
+    document.getElementById('btn-add-route').addEventListener('click', () => {
+      clearMapData();
+      mode = 'IDLE';
+      document.getElementById('route-setup-box').classList.remove('hidden');
+      document.getElementById('post-route-controls').classList.add('hidden');
+      document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('stop-list-wrapper').classList.add('hidden');
+      document.getElementById('nearest-stop-info').classList.add('hidden');
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('setup-instruction').textContent = 'Nhập tên lộ trình, sau đó chọn Nhập GPX hoặc Vẽ.';
+    });
+
+    // Chế độ Vẽ trực tiếp lên bản đồ
+    document.getElementById('btn-draw-route').addEventListener('click', () => {
+      clearMapData();
+      mode = 'DRAW';
+      document.getElementById('setup-instruction').textContent =
+        'Chế độ Vẽ: Chuột trái lên bản đồ để thêm điểm chấm, chuột phải để xóa điểm chấm cuối. Xong ấn Hoàn tất.';
+      document.getElementById('btn-finish-route').classList.remove('hidden');
+    });
+
+    // Chuột trái thêm điểm khi Vẽ, hoặc thêm điểm dừng khi ở chế độ ADD_STOP
+    map.on('click', (e) => {
+      if (mode === 'DRAW') {
+        const pt = { lat: e.latlng.lat, lng: e.latlng.lng };
+        routePoints.push(pt);
+        const dot = L.circleMarker([pt.lat, pt.lng], {
+          radius: 5, color: '#1d4ed8', fillColor: '#60a5fa', fillOpacity: 1
+        }).addTo(map);
+        tempDotMarkers.push(dot);
+        redrawPolyline();
+      } else if (mode === 'ADD_STOP') {
+        const proj = projectPointOntoRoute({ lat: e.latlng.lat, lng: e.latlng.lng });
+        if (!proj || proj.perpDist > 40) {
+          alert('Vui lòng ấn trực tiếp lên đường vẽ lộ trình!');
+          return;
+        }
+        pendingStopSnap = proj;
+        document.getElementById('stop-name-input').value = '';
+        document.getElementById('modal-stop').classList.remove('hidden');
+        document.getElementById('stop-name-input').focus();
+      }
+    });
+
+    // Chuột phải xóa điểm chấm khi đang Vẽ
+    map.on('contextmenu', (e) => {
+      if (mode === 'DRAW' && routePoints.length > 0) {
+        routePoints.pop();
+        const lastDot = tempDotMarkers.pop();
+        if (lastDot) map.removeLayer(lastDot);
+        redrawPolyline();
+      }
+    });
+
+    // Chế độ Nhập GPX
+    document.getElementById('btn-import-gpx').addEventListener('click', () => {
+      document.getElementById('gpx-file-input').value = '';
+      document.getElementById('gpx-file-input').click();
+    });
+
+    document.getElementById('gpx-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
+        let pts = Array.from(xml.querySelectorAll('trkpt, rtept, wpt'));
+        if (pts.length < 2) {
+          alert('File GPX không hợp lệ hoặc có ít hơn 2 tọa độ!');
+          return;
+        }
+        clearMapData();
+        routePoints = pts.map(node => ({
+          lat: parseFloat(node.getAttribute('lat')),
+          lng: parseFloat(node.getAttribute('lon'))
+        }));
+        redrawPolyline();
+        map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
+
+        mode = 'GPX_SELECT_AB';
+        document.getElementById('setup-instruction').textContent =
+          'Click chọn 1 trong 2 điểm đầu mút trên bản đồ, sau đó nhấn phím A trên bàn phím để đặt làm điểm đầu (điểm còn lại tự là B), rồi nhấn Hoàn tất.';
+        document.getElementById('btn-finish-route').classList.remove('hidden');
+
+        // Hiển thị 2 điểm đầu cuối để người dùng chọn
+        const endIndices = [0, routePoints.length - 1];
+        endIndices.forEach((idx, i) => {
+          const p = routePoints[idx];
+          const m = L.marker([p.lat, p.lng], {
+            icon: createABIcon(`?${i + 1}`, 'marker-candidate')
+          }).addTo(map);
+          m.on('click', (clickEv) => {
+            L.DomEvent.stopPropagation(clickEv);
+            selectedGpxEndpointIndex = idx;
+            gpxCandidateMarkers.forEach((mk, k) => {
+              const el = mk.getElement()?.querySelector('.marker-ab');
+              if (el) el.classList.toggle('marker-selected', k === i);
+            });
+          });
+          gpxCandidateMarkers.push(m);
+        });
+      };
+      reader.readAsText(file);
+    });
+
+    // Nhấn phím A để xác định điểm đầu A, điểm còn lại mặc định là B
+    document.addEventListener('keydown', (e) => {
+      if (mode === 'GPX_SELECT_AB' && e.key.toLowerCase() === 'a') {
+        if (selectedGpxEndpointIndex === null) {
+          alert('Hãy click chọn 1 trong 2 điểm đầu mút trên bản đồ trước khi nhấn phím A!');
+          return;
+        }
+        if (selectedGpxEndpointIndex === routePoints.length - 1) {
+          routePoints.reverse();
+          selectedGpxEndpointIndex = 0;
+        }
+        gpxCandidateMarkers.forEach(m => map.removeLayer(m));
+        gpxCandidateMarkers = [];
+        redrawPolyline();
+        placeFinalABMarkers();
+        document.getElementById('setup-instruction').textContent =
+          'Đã xác định điểm đầu A và điểm cuối B. Ấn Hoàn tất để tính khoảng cách tổng thể.';
+      }
+    });
+
+    // Nút Hoàn tất lộ trình
+    document.getElementById('btn-finish-route').addEventListener('click', () => {
+      const routeName = document.getElementById('route-name-input').value.trim();
+      if (!routeName) {
+        alert('Vui lòng nhập Tên lộ trình trước khi Hoàn tất!');
+        return;
+      }
+      if (routePoints.length < 2) {
+        alert('Lộ trình cần ít nhất 2 điểm!');
+        return;
+      }
+      if (mode === 'GPX_SELECT_AB' && (!markerA || !markerB)) {
+        alert('Vui lòng chọn 1 điểm đầu mút và nhấn phím A để xác định điểm A và B trước khi Hoàn tất!');
+        return;
+      }
+
+      // Ẩn các điểm trung gian khi vẽ, chỉ giữ điểm đầu A và cuối B
+      tempDotMarkers.forEach(m => map.removeLayer(m));
+      tempDotMarkers = [];
+      placeFinalABMarkers();
+      buildCumulativeDistances();
+
+      mode = 'READY';
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('setup-instruction').textContent = `Đã hoàn tất lộ trình: "${routeName}"`;
+
+      const summaryEl = document.getElementById('route-summary');
+      summaryEl.classList.remove('hidden');
+      summaryEl.innerHTML = `
+        <strong>Lộ trình:</strong> ${routeName}<br/>
+        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+      `;
+
+      document.getElementById('post-route-controls').classList.remove('hidden');
+      document.getElementById('stop-list-wrapper').classList.remove('hidden');
+    });
+
+    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG ---
+    document.getElementById('btn-add-stop').addEventListener('click', () => {
+      if (mode === 'ADD_STOP') {
+        mode = 'READY';
+        document.getElementById('btn-add-stop').classList.remove('active-mode');
+      } else {
+        mode = 'ADD_STOP';
+        document.getElementById('btn-add-stop').classList.add('active-mode');
+        alert('Hãy ấn trực tiếp lên đường vẽ lộ trình trên bản đồ để đặt điểm dừng.');
+      }
+    });
+
+    function addStopToRoute(name, lat, lng, distFromA) {
+      const id = 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const stopObj = { id, name, lat, lng, distFromA, marker: null };
+
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="marker-stop">S</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        })
+      }).addTo(map).bindTooltip(`${name} (${Math.round(distFromA)}m từ A)`);
+
+      // Nháy đúp chuột phải vào điểm dừng để xóa
+      let lastRightClickTime = 0;
+      marker.on('contextmenu', (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        L.DomEvent.preventDefault(ev);
+        const now = Date.now();
+        if (now - lastRightClickTime < 450) {
+          removeStopById(id);
+        }
+        lastRightClickTime = now;
+      });
+
+      stopObj.marker = marker;
+      stops.push(stopObj);
+      stops.sort((a, b) => a.distFromA - b.distFromA);
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+    }
+
+    function removeStopById(id) {
+      const idx = stops.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        map.removeLayer(stops[idx].marker);
+        stops.splice(idx, 1);
+        renderStopList();
+        updateDistanceToNearestStopFromAdmin();
+      }
+    }
+
+    function renderStopList() {
+      const listEl = document.getElementById('stop-list');
+      document.getElementById('stop-count').textContent = stops.length;
+      listEl.innerHTML = '';
+      stops.forEach((stop, index) => {
+        // Cập nhật số thứ tự trên icon
+        const iconEl = stop.marker.getElement()?.querySelector('.marker-stop');
+        if (iconEl) iconEl.textContent = index + 1;
+
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span><strong>#${index + 1}</strong> ${stop.name}</span>
+          <span class="badge">${(stop.distFromA / 1000).toFixed(2)} km</span>
+        `;
+        // Ấn vào dòng nào là map tự phóng to đến điểm dừng đó
+        li.addEventListener('click', () => {
+          map.flyTo([stop.lat, stop.lng], 17);
+          stop.marker.openTooltip();
+        });
+        listEl.appendChild(li);
+      });
+    }
+
+    // Tính khoảng cách (theo line lộ trình) từ vị trí hiện tại của bạn đến điểm dừng gần nhất (theo hướng A-B)
+    function updateDistanceToNearestStopFromAdmin() {
+      const infoBox = document.getElementById('nearest-stop-info');
+      if (stops.length === 0 || routePoints.length < 2) {
+        infoBox.classList.add('hidden');
+        return;
+      }
+      infoBox.classList.remove('hidden');
+
+      if (!adminCurrentPos) {
+        infoBox.innerHTML = `<em>Đang chờ định vị GPS hiện tại để tính khoảng cách theo line tới điểm dừng gần nhất...</em>`;
+        return;
+      }
+
+      const userProj = projectPointOntoRoute(adminCurrentPos);
+      // Tìm điểm dừng gần nhất phía trước theo hướng A -> B
+      const aheadStops = stops.filter(s => s.distFromA >= userProj.distFromA);
+      if (aheadStops.length > 0) {
+        const nearest = aheadStops[0];
+        const distAlongLine = nearest.distFromA - userProj.distFromA;
+        infoBox.innerHTML = `
+          <strong>Điểm dừng gần nhất (hướng A → B):</strong> ${nearest.name}<br/>
+          <strong>Khoảng cách theo line từ vị trí của bạn:</strong> ${Math.round(distAlongLine)} m (${(distAlongLine / 1000).toFixed(2)} km)
+        `;
+      } else {
+        infoBox.innerHTML = `<strong>Thông báo:</strong> Vị trí hiện tại của bạn đã vượt qua tất cả điểm dừng theo hướng A → B.`;
+      }
+    }
+
+    document.getElementById('btn-stop-ok').addEventListener('click', () => {
+      const name = document.getElementById('stop-name-input').value.trim();
+      if (!name) {
+        alert('Vui lòng nhập Tên điểm dừng!');
+        return;
+      }
+      if (pendingStopSnap) {
+        addStopToRoute(name, pendingStopSnap.snap.lat, pendingStopSnap.snap.lng, pendingStopSnap.distFromA);
+      }
+      document.getElementById('modal-stop').classList.add('hidden');
+      mode = 'READY';
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+    });
+
+    document.getElementById('btn-stop-cancel').addEventListener('click', () => {
+      document.getElementById('modal-stop').classList.add('hidden');
+    });
+
+    // --- LUỒNG 3: XUẤT & NHẬP EXCEL ĐIỂM DỪNG ---
+    document.getElementById('btn-export-stops').addEventListener('click', () => {
+      if (stops.length === 0) {
+        alert('Lỗi: Không có điểm dừng nào hiển thị trên bản đồ để xuất file Excel!');
+        return;
+      }
+      const rows = stops.map((s, idx) => ({
+        'STT': idx + 1,
+        'Tên điểm dừng': s.name,
+        'Vĩ độ': s.lat,
+        'Kinh độ': s.lng
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDung');
+      const routeName = document.getElementById('route-name-input').value.trim() || 'LoTrinh';
+      XLSX.writeFile(workbook, `DiemDung_${routeName}.xlsx`);
+    });
+
+    document.getElementById('btn-import-stops').addEventListener('click', () => {
+      document.getElementById('excel-file-input').value = '';
+      document.getElementById('excel-file-input').click();
+    });
+
+    document.getElementById('excel-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        let addedCount = 0;
+        let skippedCount = 0;
+
+        rows.forEach(row => {
+          const name = row['Tên điểm dừng'] || row['Ten diem dung'] || row['Name'];
+          const lat = parseFloat(row['Vĩ độ'] ?? row['Lat']);
+          const lng = parseFloat(row['Kinh độ'] ?? row['Lng']);
+
+          if (!name || isNaN(lat) || isNaN(lng)) return;
+
+          // Chỉ hiển thị các điểm nằm trên line (sai số <= 20m)
+          const proj = projectPointOntoRoute({ lat, lng });
+          if (proj && proj.perpDist <= 20) {
+            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA);
+            addedCount++;
+          } else {
+            skippedCount++;
+          }
+        });
+
+        alert(`Đã nhập ${addedCount} điểm dừng nằm trên lộ trình.${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}`);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // --- LUỒNG 4: GỬI THÔNG TIN SANG CLIENT ---
+    document.getElementById('btn-send-client').addEventListener('click', () => {
+      document.getElementById('client-username-input').value = '';
+      document.getElementById('modal-send').classList.remove('hidden');
+      document.getElementById('client-username-input').focus();
+    });
+
+    document.getElementById('btn-send-cancel').addEventListener('click', () => {
+      document.getElementById('modal-send').classList.add('hidden');
+    });
+
+    document.getElementById('btn-send-confirm').addEventListener('click', async () => {
+      const targetUsername = document.getElementById('client-username-input').value.trim().toLowerCase();
+      if (!targetUsername) {
+        alert('Vui lòng nhập tên tài khoản client!');
+        return;
+      }
+      const routeName = document.getElementById('route-name-input').value.trim();
+
+      try {
+        // Kiểm tra tài khoản client có tồn tại trên Firebase không
+        const userSnap = await getDoc(doc(db, 'users', targetUsername));
+        if (!userSnap.exists()) {
+          alert(`Không tìm thấy tài khoản client "${targetUsername}" trên hệ thống!`);
+          return;
+        }
+
+        await addDoc(collection(db, 'routes'), {
+          targetUsername,
+          routeName,
+          points: routePoints,
+          totalDistance: totalRouteDistance,
+          stops: stops.map(s => ({
+            name: s.name,
+            lat: s.lat,
+            lng: s.lng,
+            distFromA: s.distFromA
+          })),
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById('modal-send').classList.add('hidden');
+        alert(`Đã gửi lộ trình "${routeName}" sang tài khoản "${targetUsername}" thành công!`);
+      } catch (err) {
+        alert('Lỗi gửi dữ liệu lên Firebase: ' + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
