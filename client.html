@@ -333,7 +333,7 @@
       location.reload();
     });
 
-    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© & LOGIC CHẠY ---
+    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© (KHÔNG CẦN API KEY) ---
     let map = null;
     let selectedRoute = null;
     let cumulativeDistances = [];
@@ -380,9 +380,8 @@
       if (!map) {
         map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
         L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          maxZoom: 20,
-          subdomains: 'abcd',
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
           attribution: 'Mapdata©'
         }).addTo(map);
       }
@@ -396,7 +395,6 @@
       enterApp(currentUser);
     }
 
-    // Nút xác định vị trí hiện tại trên Web Client
     document.getElementById('btn-client-locate').addEventListener('click', () => {
       if (!navigator.geolocation) {
         alert('Trình duyệt không hỗ trợ định vị GPS!');
