@@ -133,16 +133,16 @@
     }
     .preview-stops-list {
       list-style: none;
-      max-height: 175px;
+      max-height: 185px;
       overflow-y: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
       background: #ffffff;
     }
     .preview-stops-list li {
-      padding: 8px 10px;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 12.5px;
+      padding: 9px 11px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -150,23 +150,20 @@
       cursor: pointer;
     }
     .preview-stops-list li:last-child { border-bottom: none; }
-    .preview-stops-list li:hover { background: #f0f9ff; }
+    .preview-stops-list li:hover { background: #e0f2fe; }
     .preview-stops-list li.stop-passed {
       background: #f0fdf4;
       color: #15803d;
     }
-    .stop-dist-col {
-      text-align: right;
-      flex-shrink: 0;
-    }
     .stop-badge {
-      display: inline-block;
-      background: #7c3aed;
+      background: #2563eb;
       color: #fff;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 11.5px;
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .stop-badge.na-badge {
       background: #64748b;
@@ -255,7 +252,7 @@
 
             <div>
               <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">
-                Danh sách điểm dừng (khoảng cách từ vị trí hiện tại theo line):
+                Danh sách điểm dừng (tính theo line từ vị trí hiện tại):
               </div>
               <ul id="preview-stops-list" class="preview-stops-list"></ul>
             </div>
@@ -300,11 +297,22 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Đăng ký Service Worker cho PWA & thông báo chạy ngầm
+    // Đăng ký Service Worker & tự động làm mới trang khi có bản cập nhật mới
     let swRegistration = null;
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js')
-        .then(reg => { swRegistration = reg; })
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(reg => {
+          swRegistration = reg;
+          reg.update();
+        })
         .catch(err => console.warn('SW register failed:', err));
     }
 
@@ -517,7 +525,20 @@
     }
 
     function startPassiveClientLocationWatch() {
-      if (!navigator.geolocation || passiveWatchId !== null) return;
+      if (!navigator.geolocation) return;
+
+      // Lấy ngay tọa độ ban đầu để cập nhật Cách VTHT ngay lập tức
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (runState === 'IDLE') {
+            renderClientLocationMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+
+      if (passiveWatchId !== null) return;
       passiveWatchId = navigator.geolocation.watchPosition(
         (pos) => {
           if (runState === 'IDLE') {
@@ -766,9 +787,7 @@
             <div><strong>#${idx + 1}</strong> ${s.name}</div>
             <small style="color:#64748b;">Từ A: ${(s.distFromA / 1000).toFixed(2)} km</small>
           </div>
-          <div class="stop-dist-col">
-            <span class="stop-badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
-          </div>
+          <span class="stop-badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
         `;
         li.addEventListener('click', () => {
           map.flyTo([s.lat, s.lng], 17);
