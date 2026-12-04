@@ -460,12 +460,11 @@
 
     // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© ---
     const map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
-    L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      subdomains: 'abcd',
-      attribution: 'Mapdata©'
-    }).addTo(map);
+L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: 'Mapdata©'
+}).addTo(map);
 
     function enterAdminApp(username) {
       currentAdmin = username;
