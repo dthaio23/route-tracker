@@ -18,7 +18,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { height: 100vh; display: flex; flex-direction: column; background: #f1f5f9; color: #0f172a; }
+    body { height: 100dvh; display: flex; flex-direction: column; background: #f1f5f9; color: #0f172a; }
     .hidden { display: none !important; }
 
     /* Màn hình Đăng nhập / Đăng ký */
@@ -38,6 +38,16 @@
       max-width: 380px;
       box-shadow: 0 12px 30px rgba(0,0,0,0.25);
     }
+    .auth-alert {
+      background: #fee2e2;
+      border-left: 4px solid #dc2626;
+      color: #7f1d1d;
+      padding: 9px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
     .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
     .auth-tabs button {
       flex: 1; padding: 10px; border: none; border-radius: 6px;
@@ -54,7 +64,7 @@
     }
 
     /* Giao diện chính sau đăng nhập */
-    #app-screen { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    #app-screen { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
     header {
       background: #0f172a; color: #fff; padding: 10px 14px;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -64,7 +74,7 @@
       padding: 6px 10px; border: none; border-radius: 4px;
       background: #2563eb; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
     }
-    .main-layout { flex: 1; display: flex; overflow: hidden; }
+    .main-layout { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     #left-panel {
       width: 390px; max-width: 100%; background: #fff;
       border-right: 1px solid #cbd5e1; padding: 14px;
@@ -72,6 +82,8 @@
     }
     #map-wrapper {
       flex: 1;
+      min-width: 0;
+      min-height: 0;
       height: 100%;
       position: relative;
     }
@@ -214,6 +226,7 @@
   <div id="auth-screen">
     <div class="auth-card">
       <h2 style="text-align:center; margin-bottom:14px;">Hệ Thống Điều Hướng Client</h2>
+      <div id="auth-alert-banner" class="auth-alert hidden"></div>
       <div class="auth-tabs">
         <button id="tab-login" class="active">Đăng nhập</button>
         <button id="tab-register">Đăng ký</button>
@@ -281,7 +294,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, getDoc, setDoc, query, where, onSnapshot, serverTimestamp
+      getFirestore, collection, doc, getDoc, setDoc, updateDoc, query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -341,9 +354,20 @@
       deferredInstallPrompt = null;
     });
 
-    // --- ĐĂNG NHẬP / ĐĂNG KÝ FIREBASE ---
+    // --- QUẢN LÝ PHIÊN ĐĂNG NHẬP DUY NHẤT (1 TÀI KHOẢN / 1 MÁY TẠI 1 THỜI ĐIỂM) ---
     let isRegisterMode = false;
     let currentUser = localStorage.getItem('client_username') || null;
+    let currentSessionId = localStorage.getItem('client_session_id') || null;
+    let unsubscribeUserSession = null;
+    let unsubscribeRoutes = null;
+    let isLoggingOut = false;
+
+    function generateSessionId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12);
+    }
 
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
@@ -376,10 +400,12 @@
         return;
       }
 
+      btnAuthSubmit.disabled = true;
       try {
         const userRef = doc(db, 'users', username);
         const snap = await getDoc(userRef);
         const pwHash = await hashPassword(password);
+        const newSessionId = generateSessionId();
 
         if (isRegisterMode) {
           if (snap.exists()) {
@@ -389,25 +415,98 @@
           await setDoc(userRef, {
             username,
             passwordHash: pwHash,
+            activeSessionId: newSessionId,
+            lastLoginAt: serverTimestamp(),
             createdAt: serverTimestamp()
           });
+          document.getElementById('auth-alert-banner').classList.add('hidden');
           alert('Đăng ký thành công!');
-          enterApp(username);
+          enterApp(username, newSessionId);
         } else {
           if (!snap.exists() || snap.data().passwordHash !== pwHash) {
             alert('Sai tên tài khoản hoặc mật khẩu!');
             return;
           }
-          enterApp(username);
+          // Ghi đè activeSessionId mới -> tất cả các máy khác đang mở tài khoản này sẽ tự động bị đăng xuất
+          await updateDoc(userRef, {
+            activeSessionId: newSessionId,
+            lastLoginAt: serverTimestamp()
+          });
+          document.getElementById('auth-alert-banner').classList.add('hidden');
+          enterApp(username, newSessionId);
         }
       } catch (err) {
         alert('Lỗi kết nối Firebase: ' + err.message);
+      } finally {
+        btnAuthSubmit.disabled = false;
       }
     });
 
-    document.getElementById('btn-logout').addEventListener('click', () => {
+    function forceLogout(reasonMessage = '') {
+      if (isLoggingOut) return;
+      isLoggingOut = true;
+
+      if (unsubscribeUserSession) {
+        unsubscribeUserSession();
+        unsubscribeUserSession = null;
+      }
+      if (unsubscribeRoutes) {
+        unsubscribeRoutes();
+        unsubscribeRoutes = null;
+      }
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (passiveWatchId !== null) {
+        navigator.geolocation.clearWatch(passiveWatchId);
+        passiveWatchId = null;
+      }
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+
+      runState = 'IDLE';
+      clearOffRouteState();
       clearActiveRunSession();
       localStorage.removeItem('client_username');
+      localStorage.removeItem('client_session_id');
+      currentUser = null;
+      currentSessionId = null;
+
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+
+      if (reasonMessage) {
+        const banner = document.getElementById('auth-alert-banner');
+        banner.textContent = reasonMessage;
+        banner.classList.remove('hidden');
+        alert(reasonMessage);
+      }
+      isLoggingOut = false;
+    }
+
+    function watchSingleDeviceSession(username, sessionId) {
+      if (unsubscribeUserSession) {
+        unsubscribeUserSession();
+      }
+      const userRef = doc(db, 'users', username);
+      unsubscribeUserSession = onSnapshot(userRef, (snap) => {
+        if (isLoggingOut) return;
+        if (!snap.exists()) {
+          forceLogout('Tài khoản không còn tồn tại trên hệ thống.');
+          return;
+        }
+        const remoteSessionId = snap.data().activeSessionId;
+        if (remoteSessionId && remoteSessionId !== sessionId) {
+          forceLogout('⚠️ Tài khoản của bạn vừa được đăng nhập trên một thiết bị khác. Phiên làm việc trên máy này đã tự động đăng xuất!');
+        }
+      });
+    }
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      forceLogout('');
       location.reload();
     });
 
@@ -491,7 +590,6 @@
           return false;
         }
 
-        // Khôi phục giao diện tuyến & điểm dừng (giữ nguyên trạng thái announced/passed)
         loadRoutePreview(saved.routeSnapshot, true);
 
         runState = 'RUNNING';
@@ -553,7 +651,6 @@
       return `${(meters / 1000).toFixed(2)} km`;
     }
 
-    // Tính khoảng cách theo line từ vị trí hiện tại đến điểm dừng (trả về 'N/A' nếu ngoài line)
     function getDistanceAlongLineFromClient(stopDistFromA) {
       if (!clientCurrentPos || !selectedRoute || selectedRoute.points.length < 2) {
         return 'N/A';
@@ -587,12 +684,10 @@
         lastOffRouteAlertTime = now;
         const roundedMeters = Math.round(deviationMeters);
 
-        // 1. Cảnh báo rung trên điện thoại
         if ('vibrate' in navigator) {
           navigator.vibrate([400, 150, 400, 150, 600]);
         }
 
-        // Hỗ trợ rung qua thông báo Service Worker nếu đang chạy ngầm
         if (document.visibilityState === 'hidden' && swRegistration && swRegistration.active) {
           swRegistration.active.postMessage({
             type: 'OFF_ROUTE_VIBRATE',
@@ -600,7 +695,6 @@
           });
         }
 
-        // 2. Cảnh báo bằng giọng nói tiếng Việt
         speakVietnamese(`Cảnh báo! Bạn đang đi lệch khỏi lộ trình khoảng ${roundedMeters} mét. Vui lòng quay lại đường chạy.`);
       }
     }
@@ -659,9 +753,12 @@
       );
     }
 
-    function enterApp(username) {
+    function enterApp(username, sessionId) {
       currentUser = username;
+      currentSessionId = sessionId;
       localStorage.setItem('client_username', username);
+      localStorage.setItem('client_session_id', sessionId);
+
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       document.getElementById('display-username').textContent = username;
@@ -669,12 +766,35 @@
       if (!map) {
         map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
         L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+
+        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
           attribution: 'Mapdata©'
-        }).addTo(map);
+        });
+        const backupLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          subdomains: 'abcd',
+          attribution: 'Mapdata©'
+        });
+        let switchedToBackup = false;
+        osmLayer.on('tileerror', () => {
+          if (!switchedToBackup) {
+            switchedToBackup = true;
+            map.removeLayer(osmLayer);
+            backupLayer.addTo(map);
+          }
+        });
+        osmLayer.addTo(map);
+
+        const mapWrapperEl = document.getElementById('map-wrapper');
+        if ('ResizeObserver' in window && mapWrapperEl) {
+          new ResizeObserver(() => map.invalidateSize()).observe(mapWrapperEl);
+        }
       }
-      setTimeout(() => map.invalidateSize(), 100);
+      setTimeout(() => map.invalidateSize(), 120);
+
+      // Giám sát phiên đăng nhập duy nhất trên Firestore
+      watchSingleDeviceSession(username, sessionId);
 
       // Khôi phục ngay tiến trình đang dang dở (nếu có trước khi tải lại trang)
       restoreActiveRunSession(username);
@@ -683,8 +803,11 @@
       subscribeMyRoutes(username);
     }
 
-    if (currentUser) {
-      enterApp(currentUser);
+    if (currentUser && currentSessionId) {
+      enterApp(currentUser, currentSessionId);
+    } else {
+      localStorage.removeItem('client_username');
+      localStorage.removeItem('client_session_id');
     }
 
     document.getElementById('btn-client-locate').addEventListener('click', () => {
@@ -708,8 +831,11 @@
     });
 
     function subscribeMyRoutes(username) {
+      if (unsubscribeRoutes) {
+        unsubscribeRoutes();
+      }
       const q = query(collection(db, 'routes'), where('targetUsername', '==', username));
-      onSnapshot(q, (snapshot) => {
+      unsubscribeRoutes = onSnapshot(q, (snapshot) => {
         const listEl = document.getElementById('my-routes-list');
         listEl.innerHTML = '';
 
@@ -742,11 +868,9 @@
 
         routesData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-        // Nếu đang ở trạng thái rảnh (IDLE), tự động mở xem trước lộ trình mới nhất
         if (runState === 'IDLE' && (!selectedRoute || !routesData.some(r => r.id === selectedRoute.id))) {
           loadRoutePreview(routesData[0], false);
         } else if (runState === 'RUNNING' && selectedRoute && !routesData.some(r => r.id === selectedRoute.id)) {
-          // Trường hợp Admin xóa đúng lộ trình đang chạy
           runState = 'IDLE';
           clearOffRouteState();
           clearActiveRunSession();
@@ -823,7 +947,6 @@
       return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
     }
 
-    // Hiển thị xem trước thông tin lộ trình, điểm dừng và nút Bắt đầu
     function loadRoutePreview(routeData, preserveStopStates = false) {
       routeLayers.forEach(l => map.removeLayer(l));
       routeLayers = [];
@@ -935,7 +1058,6 @@
 
     function handleRunningPosition(pos) {
       const currPt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      // Chỉ cập nhật chấm vị trí hiện tại trên bản đồ, không vẽ hay lưu tracklog
       renderClientLocationMarker(currPt.lat, currPt.lng, pos.coords.accuracy, false);
 
       if (runState !== 'RUNNING' || !selectedRoute) return;
@@ -951,7 +1073,6 @@
         return;
       }
 
-      // Đã quay lại đúng tuyến đường
       clearOffRouteState();
 
       // Đánh dấu các điểm dừng đã đi qua
