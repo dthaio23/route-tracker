@@ -130,6 +130,23 @@
     }
     .btn-locate-map:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
 
+    /* Thanh thông báo chế độ sửa đường line nổi trên bản đồ */
+    #map-edit-line-banner {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      max-width: calc(100% - 165px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    }
+
     /* Responsive cho Tablet (<= 1024px) */
     @media (max-width: 1024px) {
       #sidebar {
@@ -176,6 +193,9 @@
       button {
         min-height: 40px;
       }
+      .btn-mini-inline {
+        min-height: auto !important;
+      }
     }
 
     .sidebar-header {
@@ -220,6 +240,7 @@
       flex: 1;
     }
     button:hover { background: #1d4ed8; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.secondary { background: #475569; }
     button.secondary:hover { background: #334155; }
     button.success { background: #16a34a; }
@@ -236,6 +257,22 @@
       border-radius: 8px;
       padding: 10px;
       font-size: 13px;
+    }
+    .edit-line-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .edit-line-tips {
+      margin-left: 16px;
+      color: #78350f;
+      line-height: 1.45;
     }
     input[type="text"], input[type="search"], textarea {
       width: 100%;
@@ -255,6 +292,95 @@
       border-radius: 4px;
       font-size: 13px;
       line-height: 1.5;
+    }
+
+    /* Khung biểu đồ độ cao */
+    .elevation-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: none;
+    }
+    .elevation-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .elevation-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-mini-inline {
+      flex: none !important;
+      min-height: auto !important;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 5px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .btn-mini-inline:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+    }
+    .elevation-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .ele-stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .ele-stat-label {
+      font-size: 10px;
+      color: #64748b;
+      display: block;
+    }
+    .ele-stat-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .elevation-chart-container {
+      position: relative;
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    #elevation-svg {
+      width: 100%;
+      height: 138px;
+      display: block;
+      cursor: crosshair;
+    }
+    .elevation-hover-info {
+      font-size: 11.5px;
+      color: #1d4ed8;
+      font-weight: 600;
+      min-height: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     /* Danh sách lộ trình đã tạo & ô tìm kiếm nhanh */
@@ -430,6 +556,59 @@
       box-shadow: 0 2px 4px rgba(0,0,0,0.35);
     }
 
+    /* Các điểm neo khi sửa đường line trực tiếp trên map */
+    .line-edit-vertex {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #2563eb;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      cursor: grab;
+      transition: transform 0.1s;
+    }
+    .line-edit-vertex:hover {
+      transform: scale(1.22);
+      border-color: #f59e0b;
+    }
+    .line-edit-endpoint {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      outline: 2.5px dashed #f59e0b;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      cursor: grab;
+    }
+    .line-edit-midpoint {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.85);
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      cursor: copy;
+      opacity: 0.85;
+    }
+    .line-edit-midpoint:hover {
+      opacity: 1;
+      transform: scale(1.25);
+      background: #f59e0b;
+    }
+
     /* Modal thích nghi đa màn hình */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
@@ -598,9 +777,74 @@
       <!-- Thông tin khoảng cách lộ trình -->
       <div id="route-summary" class="info-metric hidden"></div>
 
+      <!-- Biểu đồ độ cao lộ trình -->
+      <div id="elevation-chart-card" class="elevation-card hidden">
+        <div class="elevation-card-header">
+          <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
+            <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
+          </div>
+        </div>
+
+        <div id="elevation-body" style="display:flex; flex-direction:column; gap:6px;">
+          <div class="elevation-stats-row">
+            <div class="ele-stat-box">
+              <span class="ele-stat-label">Thấp nhất</span>
+              <span id="ele-stat-min" class="ele-stat-val">--</span>
+            </div>
+            <div class="ele-stat-box">
+              <span class="ele-stat-label">Cao nhất</span>
+              <span id="ele-stat-max" class="ele-stat-val">--</span>
+            </div>
+            <div class="ele-stat-box">
+              <span class="ele-stat-label">Leo dốc</span>
+              <span id="ele-stat-gain" class="ele-stat-val" style="color:#16a34a;">--</span>
+            </div>
+            <div class="ele-stat-box">
+              <span class="ele-stat-label">Xuống dốc</span>
+              <span id="ele-stat-loss" class="ele-stat-val" style="color:#dc2626;">--</span>
+            </div>
+          </div>
+
+          <div class="elevation-chart-container">
+            <div id="elevation-loading-text" style="font-size:12px; color:#64748b; text-align:center; padding:18px 8px;">
+              ⏳ Đang tải dữ liệu độ cao tuyến đường...
+            </div>
+            <svg id="elevation-svg" class="hidden" viewBox="0 0 360 138" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div id="elevation-hover-info" class="elevation-hover-info">
+            <span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Các nút chức năng chỉ khả dụng sau khi Hoàn tất lộ trình -->
       <div id="post-route-controls" class="btn-group hidden">
-        <button id="btn-add-stop">+ Thêm điểm dừng</button>
+        <div class="row-btns">
+          <button id="btn-add-stop">+ Thêm điểm dừng</button>
+          <button id="btn-edit-route-line" class="secondary">✏️ Sửa đường line</button>
+        </div>
+
+        <!-- Bảng công cụ sửa đường line trực tiếp trên map -->
+        <div id="edit-line-panel" class="edit-line-box hidden">
+          <strong style="color:#92400e;">✏️ Đang sửa đường line trực tiếp trên bản đồ</strong>
+          <ul class="edit-line-tips">
+            <li><strong>Kéo điểm trắng / A / B</strong> để thay đổi vị trí đỉnh.</li>
+            <li><strong>Kéo điểm <code>+</code> xanh</strong> hoặc <strong>chạm lên đường line</strong> để thêm đỉnh mới.</li>
+            <li><strong>Nhấn đúp</strong> (hoặc <strong>chuột phải</strong>) vào đỉnh để xóa đỉnh đó.</li>
+          </ul>
+          <div id="edit-line-zoom-hint" class="hidden" style="color:#b45309; font-size:11.5px; font-weight:600;">
+            💡 Phóng to bản đồ hơn nữa để hiện đầy đủ từng đỉnh chi tiết.
+          </div>
+          <div class="row-btns">
+            <button type="button" id="btn-undo-line-edit" class="secondary" disabled>↩️ Hoàn tác</button>
+            <button type="button" id="btn-save-line-edit" class="success">💾 Lưu đường line</button>
+            <button type="button" id="btn-cancel-line-edit" class="danger">✖ Hủy</button>
+          </div>
+        </div>
+
         <div class="row-btns">
           <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất điểm dừng & GPX (.zip)</button>
           <button id="btn-import-stops" class="secondary">Nhập điểm dừng</button>
@@ -624,6 +868,9 @@
 
     <!-- VÙNG BẢN ĐỒ -->
     <div id="map-container">
+      <div id="map-edit-line-banner" class="hidden">
+        ✏️ <strong>Chế độ sửa đường line:</strong> Kéo đỉnh để dời • Kéo nút <strong>+</strong> (hoặc chạm line) để chèn đỉnh • Nhấn đúp đỉnh để xóa
+      </div>
       <button id="btn-admin-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
         📍 Vị trí hiện tại
       </button>
@@ -813,7 +1060,7 @@
     });
 
     // --- KHỞI TẠO BẢN ĐỒ LEAFLET + LỚP DỰ PHÒNG + THÍCH NGHI KÍCH THƯỚC MÀN HÌNH ---
-    const map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
+    const map = L.map('map', { attributionControl: false, doubleClickZoom: true }).setView([21.0285, 105.8542], 14);
     L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
 
     const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -882,7 +1129,7 @@
     }
 
     // Trạng thái hệ thống
-    let mode = 'IDLE'; // IDLE | DRAW | GPX_SELECT_AB | READY | ADD_STOP
+    let mode = 'IDLE'; // IDLE | DRAW | GPX_SELECT_AB | READY | ADD_STOP | EDIT_LINE
     let currentRouteGroupId = null;
     let currentGroupDocIds = [];
     let currentRouteTargetClients = [];
@@ -903,6 +1150,19 @@
     let adminPosMarker = null;
     let adminAccuracyCircle = null;
 
+    // Trạng thái biểu đồ độ cao
+    const routeElevationsCache = new Map();
+    let activeRouteElevations = [];
+    let isElevationCollapsed = false;
+    let currentElevationFetchToken = 0;
+    let elevationHoverMarker = null;
+
+    // Trạng thái sửa đường line trực tiếp trên map
+    const editLineLayerGroup = L.layerGroup().addTo(map);
+    let lineEditBackupSnapshot = null;
+    let lineEditUndoStack = [];
+    let isDraggingLineHandle = false;
+
     const ON_LINE_TOLERANCE_METERS = 30;
     const savedRoutesSearchInput = document.getElementById('saved-routes-search');
 
@@ -917,6 +1177,21 @@
     function formatDistance(meters) {
       if (meters < 1000) return `${Math.round(meters)} m`;
       return `${(meters / 1000).toFixed(2)} km`;
+    }
+
+    function serializeRoutePointsForStorage() {
+      return routePoints.map((p, idx) => {
+        const base = { lat: p.lat, lng: p.lng };
+        const eleVal = typeof p.ele === 'number' && Number.isFinite(p.ele)
+          ? p.ele
+          : (typeof activeRouteElevations[idx] === 'number' && Number.isFinite(activeRouteElevations[idx])
+              ? Number(activeRouteElevations[idx].toFixed(1))
+              : null);
+        if (eleVal !== null) {
+          base.ele = eleVal;
+        }
+        return base;
+      });
     }
 
     function getDistanceAlongLineFromAdmin(stopDistFromA) {
@@ -952,7 +1227,7 @@
           <div style="min-width:0; word-break:break-word;"><strong>Lộ trình:</strong> ${routeName}</div>
           <button type="button" id="btn-summary-rename-route" class="btn-rename-route" title="Đổi tên lộ trình">✏️ Đổi tên</button>
         </div>
-        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m) • <strong>Số đỉnh:</strong> ${routePoints.length}
         ${clientLine}
       `;
 
@@ -970,6 +1245,819 @@
         });
       }
     }
+
+    // --- BIỂU ĐỒ ĐỘ CAO LỘ TRÌNH ---
+    function getCachedElevationStorageKey(cacheKey) {
+      return `admin_route_elevations_${cacheKey}`;
+    }
+
+    function interpolateVertexElevations(sampledIndices, sampledEles, totalCount) {
+      const full = new Array(totalCount).fill(0);
+      for (let k = 0; k < sampledIndices.length - 1; k++) {
+        const idxA = sampledIndices[k];
+        const idxB = sampledIndices[k + 1];
+        const eleA = sampledEles[k];
+        const eleB = sampledEles[k + 1];
+        const span = Math.max(1, idxB - idxA);
+        for (let i = idxA; i <= idxB; i++) {
+          const ratio = (i - idxA) / span;
+          full[i] = eleA + ratio * (eleB - eleA);
+        }
+      }
+      return full;
+    }
+
+    async function fetchRouteElevations(cacheKey, pointsList) {
+      if (!pointsList || pointsList.length < 2) return [];
+
+      // 1. Nếu tất cả đỉnh đã có sẵn trường độ cao (ele / elevation / alt)
+      const embeddedEles = pointsList.map(p => {
+        const val = p.ele ?? p.elevation ?? p.alt;
+        return typeof val === 'number' && Number.isFinite(val) ? val : null;
+      });
+      if (embeddedEles.every(v => v !== null)) {
+        if (cacheKey) routeElevationsCache.set(cacheKey, embeddedEles);
+        return embeddedEles;
+      }
+
+      // 2. Kiểm tra bộ nhớ đệm RAM & localStorage
+      if (cacheKey && routeElevationsCache.has(cacheKey)) {
+        const cached = routeElevationsCache.get(cacheKey);
+        if (cached && cached.length === pointsList.length) return cached;
+      }
+      if (cacheKey) {
+        try {
+          const storedRaw = localStorage.getItem(getCachedElevationStorageKey(cacheKey));
+          if (storedRaw) {
+            const parsed = JSON.parse(storedRaw);
+            if (Array.isArray(parsed) && parsed.length === pointsList.length) {
+              routeElevationsCache.set(cacheKey, parsed);
+              return parsed;
+            }
+          }
+        } catch {}
+      }
+
+      // 3. Lấy mẫu tối đa 90 điểm dọc tuyến để truy vấn API độ cao
+      const maxSamples = 90;
+      const sampleIndices = [];
+      if (pointsList.length <= maxSamples) {
+        for (let i = 0; i < pointsList.length; i++) sampleIndices.push(i);
+      } else {
+        const step = (pointsList.length - 1) / (maxSamples - 1);
+        for (let s = 0; s < maxSamples; s++) {
+          const idx = Math.min(pointsList.length - 1, Math.round(s * step));
+          if (sampleIndices.length === 0 || sampleIndices[sampleIndices.length - 1] !== idx) {
+            sampleIndices.push(idx);
+          }
+        }
+        if (sampleIndices[sampleIndices.length - 1] !== pointsList.length - 1) {
+          sampleIndices.push(pointsList.length - 1);
+        }
+      }
+
+      const sampledPts = sampleIndices.map(idx => pointsList[idx]);
+      let sampledElevations = null;
+
+      // Nguồn chính: Open-Meteo Elevation API
+      try {
+        const lats = sampledPts.map(p => Number(p.lat).toFixed(6)).join(',');
+        const lngs = sampledPts.map(p => Number(p.lng).toFixed(6)).join(',');
+        const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
+        if (resp.ok) {
+          const json = await resp.json();
+          if (Array.isArray(json.elevation) && json.elevation.length === sampledPts.length) {
+            sampledElevations = json.elevation.map(v => Number(v) || 0);
+          }
+        }
+      } catch {}
+
+      // Nguồn dự phòng: Open-Elevation API
+      if (!sampledElevations) {
+        try {
+          const resp = await fetch('https://api.open-elevation.com/api/v1/lookup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              locations: sampledPts.map(p => ({ latitude: p.lat, longitude: p.lng }))
+            })
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            if (Array.isArray(json.results) && json.results.length === sampledPts.length) {
+              sampledElevations = json.results.map(r => Number(r.elevation) || 0);
+            }
+          }
+        } catch {}
+      }
+
+      if (!sampledElevations) {
+        throw new Error('Không thể tải dữ liệu độ cao');
+      }
+
+      const fullElevations = interpolateVertexElevations(sampleIndices, sampledElevations, pointsList.length);
+      if (cacheKey) {
+        routeElevationsCache.set(cacheKey, fullElevations);
+        try {
+          localStorage.setItem(getCachedElevationStorageKey(cacheKey), JSON.stringify(fullElevations));
+        } catch {}
+      }
+      return fullElevations;
+    }
+
+    function getElevationAtDistance(distFromA) {
+      if (!activeRouteElevations.length || !cumulativeDistances.length) return null;
+      if (distFromA <= 0) return activeRouteElevations[0];
+      if (distFromA >= totalRouteDistance) return activeRouteElevations[activeRouteElevations.length - 1];
+
+      for (let i = 0; i < cumulativeDistances.length - 1; i++) {
+        const d0 = cumulativeDistances[i];
+        const d1 = cumulativeDistances[i + 1];
+        if (distFromA >= d0 && distFromA <= d1) {
+          const span = Math.max(0.001, d1 - d0);
+          const ratio = (distFromA - d0) / span;
+          return activeRouteElevations[i] + ratio * (activeRouteElevations[i + 1] - activeRouteElevations[i]);
+        }
+      }
+      return activeRouteElevations[activeRouteElevations.length - 1];
+    }
+
+    function getLatLngAtDistance(distFromA) {
+      if (!routePoints.length) return null;
+      if (distFromA <= 0) return routePoints[0];
+      if (distFromA >= totalRouteDistance) return routePoints[routePoints.length - 1];
+
+      for (let i = 0; i < cumulativeDistances.length - 1; i++) {
+        const d0 = cumulativeDistances[i];
+        const d1 = cumulativeDistances[i + 1];
+        if (distFromA >= d0 && distFromA <= d1) {
+          const span = Math.max(0.001, d1 - d0);
+          const ratio = (distFromA - d0) / span;
+          return {
+            lat: routePoints[i].lat + ratio * (routePoints[i + 1].lat - routePoints[i].lat),
+            lng: routePoints[i].lng + ratio * (routePoints[i + 1].lng - routePoints[i].lng)
+          };
+        }
+      }
+      return routePoints[routePoints.length - 1];
+    }
+
+    function clearElevationHoverMarker() {
+      if (elevationHoverMarker) {
+        map.removeLayer(elevationHoverMarker);
+        elevationHoverMarker = null;
+      }
+    }
+
+    function renderElevationChartSvg() {
+      const svgEl = document.getElementById('elevation-svg');
+      const loadingEl = document.getElementById('elevation-loading-text');
+      const retryBtn = document.getElementById('btn-retry-elevation');
+
+      if (!activeRouteElevations || activeRouteElevations.length < 2 || totalRouteDistance <= 0) {
+        return;
+      }
+
+      retryBtn.classList.add('hidden');
+      loadingEl.classList.add('hidden');
+      svgEl.classList.remove('hidden');
+
+      let minEle = Infinity;
+      let maxEle = -Infinity;
+      let totalGain = 0;
+      let totalLoss = 0;
+
+      for (let i = 0; i < activeRouteElevations.length; i++) {
+        const e = activeRouteElevations[i];
+        if (e < minEle) minEle = e;
+        if (e > maxEle) maxEle = e;
+        if (i > 0) {
+          const diff = e - activeRouteElevations[i - 1];
+          if (diff > 0.8) totalGain += diff;
+          else if (diff < -0.8) totalLoss += Math.abs(diff);
+        }
+      }
+
+      document.getElementById('ele-stat-min').textContent = `${Math.round(minEle)} m`;
+      document.getElementById('ele-stat-max').textContent = `${Math.round(maxEle)} m`;
+      document.getElementById('ele-stat-gain').textContent = `+${Math.round(totalGain)} m`;
+      document.getElementById('ele-stat-loss').textContent = `-${Math.round(totalLoss)} m`;
+
+      const W = 360;
+      const H = 138;
+      const padL = 36;
+      const padR = 12;
+      const padT = 14;
+      const padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const eleRange = Math.max(10, maxEle - minEle);
+      const yMin = minEle - eleRange * 0.12;
+      const yMax = maxEle + eleRange * 0.15;
+      const ySpan = Math.max(1, yMax - yMin);
+
+      const toX = (dist) => padL + (Math.max(0, Math.min(totalRouteDistance, dist)) / totalRouteDistance) * plotW;
+      const toY = (ele) => padT + plotH - ((ele - yMin) / ySpan) * plotH;
+
+      const coords = activeRouteElevations.map((ele, idx) => ({
+        x: toX(cumulativeDistances[idx]),
+        y: toY(ele)
+      }));
+
+      const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      const midEle = (minEle + maxEle) / 2;
+      const yLevels = [minEle, midEle, maxEle];
+      const gridLinesHtml = yLevels.map(val => {
+        const y = toY(val).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="0.8" />
+          <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="9.5" fill="#475569" font-weight="600">${Math.round(val)}m</text>
+        `;
+      }).join('');
+
+      const midDistLabel = formatDistance(totalRouteDistance / 2);
+      const endDistLabel = formatDistance(totalRouteDistance);
+      const xAxisHtml = `
+        <text x="${padL}" y="${H - 5}" text-anchor="start" font-size="9.5" fill="#64748b">0 m (A)</text>
+        <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#64748b">${midDistLabel}</text>
+        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#64748b">${endDistLabel} (B)</text>
+      `;
+
+      // Đánh dấu các điểm dừng trên biểu đồ
+      const stopsHtml = stops.map((s, idx) => {
+        const sx = toX(s.distFromA);
+        const sEle = getElevationAtDistance(s.distFromA);
+        if (sEle === null) return '';
+        const sy = toY(sEle);
+        return `
+          <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#7c3aed" stroke-width="1" stroke-dasharray="2,2" opacity="0.7" />
+          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.3" />
+          <text x="${sx.toFixed(1)}" y="${Math.max(10, sy - 6).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5b21b6">#${idx + 1}</text>
+        `;
+      }).join('');
+
+      // Vị trí hiện tại của Admin nếu đang nằm trên line
+      let adminMarkerHtml = '';
+      if (adminCurrentPos && routePoints.length >= 2) {
+        const proj = projectPointOntoRoute(adminCurrentPos);
+        if (proj && proj.perpDist <= ON_LINE_TOLERANCE_METERS) {
+          const ux = toX(proj.distFromA);
+          const uEle = getElevationAtDistance(proj.distFromA);
+          if (uEle !== null) {
+            const uy = toY(uEle);
+            adminMarkerHtml = `
+              <line x1="${ux.toFixed(1)}" y1="${padT}" x2="${ux.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#16a34a" stroke-width="1.6" />
+              <circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="5" fill="#16a34a" stroke="#ffffff" stroke-width="1.5" />
+            `;
+          }
+        }
+      }
+
+      svgEl.innerHTML = `
+        <defs>
+          <linearGradient id="adminEleAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2563eb" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="#2563eb" stop-opacity="0.04" />
+          </linearGradient>
+        </defs>
+        ${gridLinesHtml}
+        ${xAxisHtml}
+        <path d="${areaPath}" fill="url(#adminEleAreaGrad)" />
+        <path d="${linePath}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        ${stopsHtml}
+        ${adminMarkerHtml}
+        <line id="ele-crosshair-line" class="hidden" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.4" />
+        <circle id="ele-crosshair-dot" class="hidden" cx="0" cy="0" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+      `;
+
+      const inspectAtClientX = (clientX) => {
+        const rect = svgEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = ((clientX - rect.left) / rect.width) * W;
+        const clampedX = Math.max(padL, Math.min(W - padR, svgX));
+        const ratio = (clampedX - padL) / plotW;
+        const distAtCursor = ratio * totalRouteDistance;
+        const eleAtCursor = getElevationAtDistance(distAtCursor);
+        if (eleAtCursor === null) return;
+
+        const cy = toY(eleAtCursor);
+        const crossLine = document.getElementById('ele-crosshair-line');
+        const crossDot = document.getElementById('ele-crosshair-dot');
+        if (crossLine && crossDot) {
+          crossLine.setAttribute('x1', clampedX.toFixed(1));
+          crossLine.setAttribute('x2', clampedX.toFixed(1));
+          crossLine.classList.remove('hidden');
+          crossDot.setAttribute('cx', clampedX.toFixed(1));
+          crossDot.setAttribute('cy', cy.toFixed(1));
+          crossDot.classList.remove('hidden');
+        }
+
+        const stepSample = Math.max(15, totalRouteDistance * 0.015);
+        const dPrev = Math.max(0, distAtCursor - stepSample);
+        const dNext = Math.min(totalRouteDistance, distAtCursor + stepSample);
+        const ePrev = getElevationAtDistance(dPrev) ?? eleAtCursor;
+        const eNext = getElevationAtDistance(dNext) ?? eleAtCursor;
+        const gradePct = dNext > dPrev ? ((eNext - ePrev) / (dNext - dPrev)) * 100 : 0;
+        const gradePrefix = gradePct > 0.2 ? '+' : '';
+
+        let nearbyStopNote = '';
+        for (let i = 0; i < stops.length; i++) {
+          if (Math.abs(stops[i].distFromA - distAtCursor) <= Math.max(25, totalRouteDistance * 0.025)) {
+            nearbyStopNote = ` • Điểm dừng #${i + 1}: ${stops[i].name}`;
+            break;
+          }
+        }
+
+        document.getElementById('elevation-hover-info').innerHTML = `
+          <span>📍 Cách A: <strong>${formatDistance(distAtCursor)}</strong> • Độ cao: <strong>${eleAtCursor.toFixed(1)} m</strong> (Dốc: ${gradePrefix}${gradePct.toFixed(1)}%)${nearbyStopNote}</span>
+        `;
+
+        const latLng = getLatLngAtDistance(distAtCursor);
+        if (latLng) {
+          if (!elevationHoverMarker) {
+            elevationHoverMarker = L.circleMarker([latLng.lat, latLng.lng], {
+              radius: 7,
+              color: '#ffffff',
+              weight: 2,
+              fillColor: '#f59e0b',
+              fillOpacity: 1
+            }).addTo(map);
+          } else {
+            elevationHoverMarker.setLatLng([latLng.lat, latLng.lng]);
+          }
+        }
+      };
+
+      svgEl.onmousemove = (e) => inspectAtClientX(e.clientX);
+      svgEl.ontouchstart = (e) => {
+        if (e.touches && e.touches[0]) inspectAtClientX(e.touches[0].clientX);
+      };
+      svgEl.ontouchmove = (e) => {
+        if (e.touches && e.touches[0]) inspectAtClientX(e.touches[0].clientX);
+      };
+      svgEl.onmouseleave = () => {
+        const crossLine = document.getElementById('ele-crosshair-line');
+        const crossDot = document.getElementById('ele-crosshair-dot');
+        if (crossLine) crossLine.classList.add('hidden');
+        if (crossDot) crossDot.classList.add('hidden');
+        clearElevationHoverMarker();
+        document.getElementById('elevation-hover-info').innerHTML =
+          '<span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>';
+      };
+    }
+
+    async function loadAndRenderRouteElevation(forceRefresh = false) {
+      const cardEl = document.getElementById('elevation-chart-card');
+      const loadingEl = document.getElementById('elevation-loading-text');
+      const svgEl = document.getElementById('elevation-svg');
+      const retryBtn = document.getElementById('btn-retry-elevation');
+
+      if (routePoints.length < 2) {
+        cardEl.classList.add('hidden');
+        return;
+      }
+
+      cardEl.classList.remove('hidden');
+      const token = ++currentElevationFetchToken;
+      const cacheKey = currentRouteGroupId || `tmp_${routePoints.length}_${Math.round(totalRouteDistance)}`;
+
+      if (forceRefresh) {
+        routeElevationsCache.delete(cacheKey);
+        try { localStorage.removeItem(getCachedElevationStorageKey(cacheKey)); } catch {}
+        routePoints.forEach(p => { delete p.ele; });
+      }
+
+      activeRouteElevations = [];
+      clearElevationHoverMarker();
+      retryBtn.classList.add('hidden');
+      svgEl.classList.add('hidden');
+      loadingEl.textContent = '⏳ Đang tải dữ liệu độ cao tuyến đường...';
+      loadingEl.classList.remove('hidden');
+
+      document.getElementById('ele-stat-min').textContent = '--';
+      document.getElementById('ele-stat-max').textContent = '--';
+      document.getElementById('ele-stat-gain').textContent = '--';
+      document.getElementById('ele-stat-loss').textContent = '--';
+
+      try {
+        const elevations = await fetchRouteElevations(cacheKey, routePoints);
+        if (token !== currentElevationFetchToken) return;
+        activeRouteElevations = elevations;
+        renderElevationChartSvg();
+      } catch {
+        if (token !== currentElevationFetchToken) return;
+        loadingEl.textContent = '⚠️ Không tải được dữ liệu độ cao (kiểm tra kết nối mạng).';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-toggle-elevation').addEventListener('click', () => {
+      isElevationCollapsed = !isElevationCollapsed;
+      const bodyEl = document.getElementById('elevation-body');
+      const btnEl = document.getElementById('btn-toggle-elevation');
+      if (isElevationCollapsed) {
+        bodyEl.classList.add('hidden');
+        btnEl.textContent = 'Mở rộng';
+      } else {
+        bodyEl.classList.remove('hidden');
+        btnEl.textContent = 'Thu gọn';
+      }
+    });
+
+    document.getElementById('btn-retry-elevation').addEventListener('click', () => {
+      loadAndRenderRouteElevation(true);
+    });
+
+    // --- TÍNH NĂNG SỬA ĐƯỜNG LINE TRỰC TIẾP TRÊN BẢN ĐỒ ---
+    function updateUndoLineEditButtonState() {
+      const btnUndo = document.getElementById('btn-undo-line-edit');
+      btnUndo.disabled = lineEditUndoStack.length === 0;
+    }
+
+    function pushLineEditUndoSnapshot() {
+      lineEditUndoStack.push({
+        points: routePoints.map(p => ({ ...p })),
+        stops: stops.map(s => ({
+          id: s.id,
+          name: s.name,
+          lat: s.lat,
+          lng: s.lng,
+          distFromA: s.distFromA
+        }))
+      });
+      if (lineEditUndoStack.length > 35) {
+        lineEditUndoStack.shift();
+      }
+      updateUndoLineEditButtonState();
+    }
+
+    function reprojectStopsAfterLineChange() {
+      if (routePoints.length < 2) return;
+      stops.forEach(stop => {
+        const proj = projectPointOntoRoute({ lat: stop.lat, lng: stop.lng });
+        if (proj) {
+          stop.lat = proj.snap.lat;
+          stop.lng = proj.snap.lng;
+          stop.distFromA = proj.distFromA;
+          if (stop.marker) {
+            stop.marker.setLatLng([stop.lat, stop.lng]);
+          }
+        }
+      });
+      stops.sort((a, b) => a.distFromA - b.distFromA);
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+    }
+
+    function onRouteGeometryEditedDuringEditMode() {
+      buildCumulativeDistances();
+      reprojectStopsAfterLineChange();
+      const routeName = document.getElementById('route-name-input').value.trim() || 'Lộ trình';
+      updateActiveRouteSummaryUI(routeName);
+      renderLineEditHandles();
+    }
+
+    function clearLineEditHandles() {
+      editLineLayerGroup.clearLayers();
+      document.getElementById('edit-line-zoom-hint').classList.add('hidden');
+    }
+
+    function renderLineEditHandles() {
+      clearLineEditHandles();
+      if (mode !== 'EDIT_LINE' || routePoints.length < 2) return;
+
+      // Ẩn marker A/B tĩnh khi đang sửa vì điểm đầu và cuối trở thành tay nắm kéo trực tiếp
+      if (markerA) { map.removeLayer(markerA); markerA = null; }
+      if (markerB) { map.removeLayer(markerB); markerB = null; }
+
+      const paddedBounds = map.getBounds().pad(0.25);
+      const visibleIndices = [];
+      for (let i = 0; i < routePoints.length; i++) {
+        const p = routePoints[i];
+        if (i === 0 || i === routePoints.length - 1 || paddedBounds.contains([p.lat, p.lng])) {
+          visibleIndices.push(i);
+        }
+      }
+
+      const MAX_VISIBLE_HANDLES = 130;
+      const step = visibleIndices.length > MAX_VISIBLE_HANDLES
+        ? Math.ceil(visibleIndices.length / MAX_VISIBLE_HANDLES)
+        : 1;
+
+      const zoomHintEl = document.getElementById('edit-line-zoom-hint');
+      if (step > 1) {
+        zoomHintEl.classList.remove('hidden');
+      } else {
+        zoomHintEl.classList.add('hidden');
+      }
+
+      const displayedIndices = [];
+      for (let k = 0; k < visibleIndices.length; k += step) {
+        displayedIndices.push(visibleIndices[k]);
+      }
+      const lastIdx = routePoints.length - 1;
+      if (displayedIndices[displayedIndices.length - 1] !== lastIdx) {
+        displayedIndices.push(lastIdx);
+      }
+
+      // 1. Vẽ tay nắm cho từng đỉnh
+      displayedIndices.forEach((ptIdx) => {
+        const pt = routePoints[ptIdx];
+        const isFirst = ptIdx === 0;
+        const isLast = ptIdx === lastIdx;
+
+        let icon;
+        if (isFirst) {
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="line-edit-endpoint marker-a">A</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          });
+        } else if (isLast) {
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="line-edit-endpoint marker-b">B</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          });
+        } else {
+          icon = L.divIcon({
+            className: '',
+            html: `<div class="line-edit-vertex"></div>`,
+            iconSize: [15, 15],
+            iconAnchor: [7.5, 7.5]
+          });
+        }
+
+        const vMarker = L.marker([pt.lat, pt.lng], {
+          icon,
+          draggable: true,
+          zIndexOffset: isFirst || isLast ? 1100 : 1000
+        });
+
+        const labelText = isFirst
+          ? 'Điểm đầu A (Kéo để dời vị trí)'
+          : isLast
+            ? 'Điểm cuối B (Kéo để dời vị trí)'
+            : `Đỉnh #${ptIdx + 1} (Kéo để dời • Nhấn đúp/chuột phải để xóa)`;
+        vMarker.bindTooltip(labelText, { direction: 'top', offset: [0, -8] });
+
+        vMarker.on('dragstart', () => {
+          isDraggingLineHandle = true;
+          pushLineEditUndoSnapshot();
+        });
+
+        vMarker.on('drag', (e) => {
+          const ll = e.target.getLatLng();
+          routePoints[ptIdx] = { lat: ll.lat, lng: ll.lng };
+          redrawPolyline();
+        });
+
+        vMarker.on('dragend', () => {
+          setTimeout(() => { isDraggingLineHandle = false; }, 60);
+          onRouteGeometryEditedDuringEditMode();
+        });
+
+        const deleteThisVertex = (ev) => {
+          if (ev) {
+            L.DomEvent.stopPropagation(ev);
+            if (ev.originalEvent) L.DomEvent.preventDefault(ev.originalEvent);
+          }
+          if (routePoints.length <= 2) {
+            alert('Lộ trình phải có tối thiểu 2 điểm (A và B)!');
+            return;
+          }
+          pushLineEditUndoSnapshot();
+          routePoints.splice(ptIdx, 1);
+          redrawPolyline();
+          onRouteGeometryEditedDuringEditMode();
+        };
+
+        vMarker.on('dblclick', deleteThisVertex);
+        vMarker.on('contextmenu', deleteThisVertex);
+
+        vMarker.addTo(editLineLayerGroup);
+      });
+
+      // 2. Vẽ tay nắm trung điểm (+) giữa hai đỉnh liền kề (ptIdx và ptIdx + 1)
+      if (step === 1) {
+        for (let k = 0; k < displayedIndices.length - 1; k++) {
+          const idxA = displayedIndices[k];
+          const idxB = displayedIndices[k + 1];
+          if (idxB !== idxA + 1) continue;
+
+          const pA = routePoints[idxA];
+          const pB = routePoints[idxB];
+          const midLat = (pA.lat + pB.lat) / 2;
+          const midLng = (pA.lng + pB.lng) / 2;
+
+          const midMarker = L.marker([midLat, midLng], {
+            icon: L.divIcon({
+              className: '',
+              html: `<div class="line-edit-midpoint">+</div>`,
+              iconSize: [14, 14],
+              iconAnchor: [7, 7]
+            }),
+            draggable: true,
+            zIndexOffset: 950
+          });
+
+          midMarker.bindTooltip('Kéo hoặc chạm để thêm đỉnh mới', { direction: 'top', offset: [0, -6] });
+
+          let insertedIndex = null;
+
+          midMarker.on('dragstart', (e) => {
+            isDraggingLineHandle = true;
+            pushLineEditUndoSnapshot();
+            const ll = e.target.getLatLng();
+            insertedIndex = idxA + 1;
+            routePoints.splice(insertedIndex, 0, { lat: ll.lat, lng: ll.lng });
+            redrawPolyline();
+          });
+
+          midMarker.on('drag', (e) => {
+            if (insertedIndex === null) return;
+            const ll = e.target.getLatLng();
+            routePoints[insertedIndex] = { lat: ll.lat, lng: ll.lng };
+            redrawPolyline();
+          });
+
+          midMarker.on('dragend', () => {
+            insertedIndex = null;
+            setTimeout(() => { isDraggingLineHandle = false; }, 60);
+            onRouteGeometryEditedDuringEditMode();
+          });
+
+          midMarker.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            if (isDraggingLineHandle) return;
+            pushLineEditUndoSnapshot();
+            routePoints.splice(idxA + 1, 0, { lat: midLat, lng: midLng });
+            redrawPolyline();
+            onRouteGeometryEditedDuringEditMode();
+          });
+
+          midMarker.addTo(editLineLayerGroup);
+        }
+      }
+    }
+
+    function enterLineEditMode() {
+      if (routePoints.length < 2) return;
+      mode = 'EDIT_LINE';
+      lineEditUndoStack = [];
+      lineEditBackupSnapshot = {
+        points: routePoints.map(p => ({ ...p })),
+        stops: stops.map(s => ({
+          id: s.id,
+          name: s.name,
+          lat: s.lat,
+          lng: s.lng,
+          distFromA: s.distFromA
+        }))
+      };
+
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+      document.getElementById('btn-edit-route-line').classList.add('active-mode');
+      document.getElementById('edit-line-panel').classList.remove('hidden');
+      document.getElementById('map-edit-line-banner').classList.remove('hidden');
+      updateUndoLineEditButtonState();
+
+      if (polylineLayer) {
+        polylineLayer.setStyle({ color: '#f59e0b', weight: 6 });
+      }
+      renderLineEditHandles();
+    }
+
+    function exitLineEditMode() {
+      clearLineEditHandles();
+      lineEditBackupSnapshot = null;
+      lineEditUndoStack = [];
+      mode = 'READY';
+      document.getElementById('btn-edit-route-line').classList.remove('active-mode');
+      document.getElementById('edit-line-panel').classList.add('hidden');
+      document.getElementById('map-edit-line-banner').classList.add('hidden');
+      if (polylineLayer) {
+        polylineLayer.setStyle({ color: '#2563eb', weight: 5 });
+      }
+      if (routePoints.length >= 2) {
+        placeFinalABMarkers();
+      }
+    }
+
+    map.on('moveend zoomend', () => {
+      if (mode === 'EDIT_LINE' && !isDraggingLineHandle) {
+        renderLineEditHandles();
+      }
+    });
+
+    document.getElementById('btn-edit-route-line').addEventListener('click', () => {
+      if (mode === 'EDIT_LINE') {
+        document.getElementById('btn-cancel-line-edit').click();
+      } else {
+        enterLineEditMode();
+      }
+    });
+
+    document.getElementById('btn-undo-line-edit').addEventListener('click', () => {
+      if (mode !== 'EDIT_LINE' || lineEditUndoStack.length === 0) return;
+      const prev = lineEditUndoStack.pop();
+      routePoints = prev.points.map(p => ({ ...p }));
+      redrawPolyline();
+      buildCumulativeDistances();
+
+      // Khôi phục lại danh sách điểm dừng tương ứng
+      stops.forEach(s => map.removeLayer(s.marker));
+      stops = [];
+      prev.stops.forEach(s => {
+        addStopToRoute(s.name, s.lat, s.lng, s.distFromA, true);
+      });
+
+      const routeName = document.getElementById('route-name-input').value.trim() || 'Lộ trình';
+      updateActiveRouteSummaryUI(routeName);
+      updateUndoLineEditButtonState();
+      renderLineEditHandles();
+    });
+
+    document.getElementById('btn-cancel-line-edit').addEventListener('click', () => {
+      if (mode !== 'EDIT_LINE') return;
+      if (lineEditBackupSnapshot) {
+        routePoints = lineEditBackupSnapshot.points.map(p => ({ ...p }));
+        redrawPolyline();
+        buildCumulativeDistances();
+
+        stops.forEach(s => map.removeLayer(s.marker));
+        stops = [];
+        lineEditBackupSnapshot.stops.forEach(s => {
+          addStopToRoute(s.name, s.lat, s.lng, s.distFromA, true);
+        });
+
+        const routeName = document.getElementById('route-name-input').value.trim() || 'Lộ trình';
+        updateActiveRouteSummaryUI(routeName);
+      }
+      exitLineEditMode();
+    });
+
+    document.getElementById('btn-save-line-edit').addEventListener('click', async () => {
+      if (mode !== 'EDIT_LINE') return;
+      if (routePoints.length < 2) {
+        alert('Lộ trình phải có ít nhất 2 điểm!');
+        return;
+      }
+
+      const btnSave = document.getElementById('btn-save-line-edit');
+      btnSave.disabled = true;
+      btnSave.textContent = 'Đang lưu...';
+
+      try {
+        buildCumulativeDistances();
+        reprojectStopsAfterLineChange();
+
+        // Cập nhật lại cache hiển thị tức thì và tải lại dữ liệu độ cao cho đường line mới
+        await loadAndRenderRouteElevation(true);
+
+        const serializedPoints = serializeRoutePointsForStorage();
+        const serializedStops = stops.map(s => ({
+          name: s.name,
+          lat: s.lat,
+          lng: s.lng,
+          distFromA: s.distFromA
+        }));
+
+        if (currentGroupDocIds && currentGroupDocIds.length > 0) {
+          await Promise.all(
+            currentGroupDocIds.map(docId =>
+              updateDoc(doc(db, 'routes', docId), {
+                points: serializedPoints,
+                totalDistance: totalRouteDistance,
+                stops: serializedStops
+              })
+            )
+          );
+        }
+
+        if (currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
+          const grp = allGroupedRoutesCache.get(currentRouteGroupId);
+          grp.points = serializedPoints;
+          grp.totalDistance = totalRouteDistance;
+          grp.stops = serializedStops;
+        }
+
+        const routeName = document.getElementById('route-name-input').value.trim() || 'Lộ trình';
+        updateActiveRouteSummaryUI(routeName);
+        renderCreatedRoutesList();
+        exitLineEditMode();
+      } catch (err) {
+        alert('Lỗi khi lưu thay đổi đường line: ' + err.message);
+      } finally {
+        btnSave.disabled = false;
+        btnSave.textContent = '💾 Lưu đường line';
+      }
+    });
 
     // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH ---
     let renameTargetGroup = null;
@@ -1401,6 +2489,7 @@
       document.getElementById('route-setup-box').classList.add('hidden');
       document.getElementById('post-route-controls').classList.add('hidden');
       document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('elevation-chart-card').classList.add('hidden');
       document.getElementById('stop-list-wrapper').classList.add('hidden');
       document.getElementById('nearest-stop-info').classList.add('hidden');
       document.getElementById('btn-finish-route').classList.add('hidden');
@@ -1412,7 +2501,12 @@
       currentRouteGroupId = grp.groupId;
       currentGroupDocIds = [...grp.docIds];
       currentRouteTargetClients = [...grp.targetClients];
-      routePoints = (grp.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
+      routePoints = (grp.points || []).map(p => {
+        const pt = { lat: p.lat, lng: p.lng };
+        const val = p.ele ?? p.elevation ?? p.alt;
+        if (typeof val === 'number' && Number.isFinite(val)) pt.ele = val;
+        return pt;
+      });
 
       if (routePoints.length < 2) return;
 
@@ -1438,6 +2532,7 @@
       document.getElementById('stop-list-wrapper').classList.remove('hidden');
       renderStopList();
       updateDistanceToNearestStopFromAdmin();
+      loadAndRenderRouteElevation(false);
 
       renderCreatedRoutesList();
     }
@@ -1477,6 +2572,9 @@
       }
       renderStopList();
       updateDistanceToNearestStopFromAdmin();
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg();
+      }
     }
 
     function startWatchingAdminPosition() {
@@ -1532,6 +2630,7 @@
       let bestDist = Infinity;
       let bestSnap = null;
       let bestDistFromA = 0;
+      let bestSegmentIndex = 0;
 
       const cosLat = Math.cos(pt.lat * Math.PI / 180);
       const toXY = (p) => ({ x: p.lng * cosLat, y: p.lat });
@@ -1556,19 +2655,43 @@
         if (perpDist < bestDist) {
           bestDist = perpDist;
           bestSnap = snapPt;
+          bestSegmentIndex = i;
           const segLen = cumulativeDistances[i + 1] - cumulativeDistances[i];
           bestDistFromA = cumulativeDistances[i] + t * segLen;
         }
       }
-      return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
+      return {
+        snap: bestSnap,
+        perpDist: bestDist,
+        distFromA: bestDistFromA,
+        segmentIndex: bestSegmentIndex
+      };
     }
 
     function clearMapData() {
-      if (polylineLayer) map.removeLayer(polylineLayer);
+      clearLineEditHandles();
+      clearElevationHoverMarker();
+      lineEditBackupSnapshot = null;
+      lineEditUndoStack = [];
+      activeRouteElevations = [];
+      document.getElementById('btn-edit-route-line').classList.remove('active-mode');
+      document.getElementById('edit-line-panel').classList.add('hidden');
+      document.getElementById('map-edit-line-banner').classList.add('hidden');
+
+      if (polylineLayer) {
+        map.removeLayer(polylineLayer);
+        polylineLayer = null;
+      }
       tempDotMarkers.forEach(m => map.removeLayer(m));
       tempDotMarkers = [];
-      if (markerA) map.removeLayer(markerA);
-      if (markerB) map.removeLayer(markerB);
+      if (markerA) {
+        map.removeLayer(markerA);
+        markerA = null;
+      }
+      if (markerB) {
+        map.removeLayer(markerB);
+        markerB = null;
+      }
       gpxCandidateMarkers.forEach(m => map.removeLayer(m));
       gpxCandidateMarkers = [];
       stops.forEach(s => map.removeLayer(s.marker));
@@ -1601,7 +2724,21 @@
     function redrawPolyline() {
       if (polylineLayer) map.removeLayer(polylineLayer);
       const latlngs = routePoints.map(p => [p.lat, p.lng]);
-      polylineLayer = L.polyline(latlngs, { color: '#2563eb', weight: 5 }).addTo(map);
+      const lineColor = mode === 'EDIT_LINE' ? '#f59e0b' : '#2563eb';
+      const lineWeight = mode === 'EDIT_LINE' ? 6 : 5;
+      polylineLayer = L.polyline(latlngs, { color: lineColor, weight: lineWeight }).addTo(map);
+
+      // Cho phép chạm trực tiếp lên đường line khi đang ở chế độ Sửa đường line để chèn đỉnh mới
+      polylineLayer.on('click', (e) => {
+        if (mode !== 'EDIT_LINE' || isDraggingLineHandle) return;
+        L.DomEvent.stopPropagation(e);
+        const proj = projectPointOntoRoute({ lat: e.latlng.lat, lng: e.latlng.lng });
+        if (!proj) return;
+        pushLineEditUndoSnapshot();
+        routePoints.splice(proj.segmentIndex + 1, 0, { lat: proj.snap.lat, lng: proj.snap.lng });
+        redrawPolyline();
+        onRouteGeometryEditedDuringEditMode();
+      });
     }
 
     // --- LUỒNG 1: THÊM LỘ TRÌNH ---
@@ -1616,6 +2753,7 @@
       document.getElementById('route-setup-box').classList.remove('hidden');
       document.getElementById('post-route-controls').classList.add('hidden');
       document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('elevation-chart-card').classList.add('hidden');
       document.getElementById('stop-list-wrapper').classList.add('hidden');
       document.getElementById('nearest-stop-info').classList.add('hidden');
       document.getElementById('btn-finish-route').classList.add('hidden');
@@ -1682,10 +2820,20 @@
         if (autoRouteName) {
           document.getElementById('route-name-input').value = autoRouteName;
         }
-        routePoints = pts.map(node => ({
-          lat: parseFloat(node.getAttribute('lat')),
-          lng: parseFloat(node.getAttribute('lon'))
-        }));
+        routePoints = pts.map(node => {
+          const item = {
+            lat: parseFloat(node.getAttribute('lat')),
+            lng: parseFloat(node.getAttribute('lon'))
+          };
+          const eleNode = node.querySelector('ele');
+          if (eleNode && eleNode.textContent) {
+            const parsedEle = parseFloat(eleNode.textContent);
+            if (Number.isFinite(parsedEle)) {
+              item.ele = parsedEle;
+            }
+          }
+          return item;
+        });
         redrawPolyline();
         map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
 
@@ -1762,6 +2910,10 @@
       buildCumulativeDistances();
 
       const newGroupId = 'grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      currentRouteGroupId = newGroupId;
+
+      await loadAndRenderRouteElevation(false);
+      const serializedPoints = serializeRoutePointsForStorage();
 
       try {
         const docRef = await addDoc(collection(db, 'routes'), {
@@ -1769,12 +2921,11 @@
           targetUsername: '',
           createdByAdmin: currentAdmin,
           routeName,
-          points: routePoints,
+          points: serializedPoints,
           totalDistance: totalRouteDistance,
           stops: [],
           createdAt: serverTimestamp()
         });
-        currentRouteGroupId = newGroupId;
         currentGroupDocIds = [docRef.id];
         currentRouteTargetClients = [];
       } catch (err) {
@@ -1796,6 +2947,10 @@
 
     // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG ---
     document.getElementById('btn-add-stop').addEventListener('click', () => {
+      if (mode === 'EDIT_LINE') {
+        alert('Vui lòng Lưu hoặc Hủy sửa đường line trước khi thêm điểm dừng.');
+        return;
+      }
       if (mode === 'ADD_STOP') {
         mode = 'READY';
         document.getElementById('btn-add-stop').classList.remove('active-mode');
@@ -1836,6 +2991,9 @@
       stops.sort((a, b) => a.distFromA - b.distFromA);
       renderStopList();
       updateDistanceToNearestStopFromAdmin();
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg();
+      }
       if (!skipSync) {
         syncCurrentRouteStopsToFirestore();
       }
@@ -1848,6 +3006,9 @@
         stops.splice(idx, 1);
         renderStopList();
         updateDistanceToNearestStopFromAdmin();
+        if (activeRouteElevations.length >= 2) {
+          renderElevationChartSvg();
+        }
         syncCurrentRouteStopsToFirestore();
       }
     }
@@ -1978,7 +3139,17 @@
       const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
 
       const trkptsXml = routePoints
-        .map(p => `      <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`)
+        .map((p, idx) => {
+          const eleVal = typeof p.ele === 'number' && Number.isFinite(p.ele)
+            ? p.ele
+            : (typeof activeRouteElevations[idx] === 'number' && Number.isFinite(activeRouteElevations[idx])
+                ? activeRouteElevations[idx]
+                : null);
+          if (eleVal !== null) {
+            return `      <trkpt lat="${p.lat}" lon="${p.lng}"><ele>${eleVal.toFixed(1)}</ele></trkpt>`;
+          }
+          return `      <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`;
+        })
         .join('\n');
 
       const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
@@ -2069,6 +3240,10 @@ ${trkptsXml}
     clientUsernamesTextarea.addEventListener('input', updateParsedUsersCounter);
 
     document.getElementById('btn-send-client').addEventListener('click', () => {
+      if (mode === 'EDIT_LINE') {
+        alert('Vui lòng Lưu hoặc Hủy sửa đường line trước khi gửi lộ trình sang Client.');
+        return;
+      }
       clientUsernamesTextarea.value = currentRouteTargetClients.join(', ');
       updateParsedUsersCounter();
       document.getElementById('modal-send').classList.remove('hidden');
@@ -2157,6 +3332,7 @@ ${trkptsXml}
       }
 
       const routeName = document.getElementById('route-name-input').value.trim();
+      const serializedPoints = serializeRoutePointsForStorage();
       const serializedStops = stops.map(s => ({
         name: s.name,
         lat: s.lat,
@@ -2206,7 +3382,7 @@ ${trkptsXml}
               targetUsername: uname,
               createdByAdmin: currentAdmin,
               routeName,
-              points: routePoints,
+              points: serializedPoints,
               totalDistance: totalRouteDistance,
               stops: serializedStops,
               createdAt: serverTimestamp()
