@@ -535,6 +535,20 @@
       flex: none;
     }
 
+    .bg-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-top: 4px;
+    }
+
     .elevation-card {
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -901,7 +915,7 @@
             <span>📢 Đọc điểm 200m</span>
             <span class="toggle-state-label">BẬT</span>
           </button>
-          <button id="btn-toggle-alert" class="success" title="Cảnh báo rung, âm thanh và thông báo kể cả khi thoát ứng dụng">
+          <button id="btn-toggle-alert" class="success" title="Cảnh báo giọng nói + rung kể cả khi thoát ra ngoài màn hình">
             <span>🚨 Cảnh báo lệch</span>
             <span class="toggle-state-label">BẬT</span>
           </button>
@@ -1006,6 +1020,20 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // --- ĐĂNG KÝ SERVICE WORKER NẾU CÓ ĐỂ ĐẨY THÔNG BÁO LÊN THANH THÔNG BÁO ĐIỆN THOẠI ---
+    let swRegistration = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(reg => {
+        if (reg) {
+          swRegistration = reg;
+        } else {
+          navigator.serviceWorker.register('./sw.js').then(newReg => {
+            swRegistration = newReg;
+          }).catch(() => {});
+        }
+      }).catch(() => {});
+    }
+
     // --- XỬ LÝ ĐĂNG NHẬP / ĐĂNG KÝ CLIENT ---
     let isClientRegister = false;
     let currentClient = localStorage.getItem('client_username') || null;
@@ -1074,7 +1102,8 @@
     document.getElementById('btn-client-logout').addEventListener('click', () => {
       if (unsubscribeClientRoutes) unsubscribeClientRoutes();
       stopNextStopAnnouncement();
-      stopBackgroundKeepAlive();
+      stopBackgroundExecution();
+      clearSystemGuidanceNotification();
       localStorage.removeItem('client_username');
       location.reload();
     });
@@ -1185,7 +1214,7 @@
     // Trạng thái các công tắc tính năng dẫn đường
     let followRouteEnabled = true;      // Bật/tắt dẫn theo hướng lộ trình
     let stopVoiceEnabled = true;        // Bật/tắt tự động đọc điểm dừng khi cách 200m
-    let offRouteAlertEnabled = true;    // Bật/tắt cảnh báo lệch đường (kể cả khi thoát app)
+    let offRouteAlertEnabled = true;    // Bật/tắt cảnh báo lệch đường (giọng nói + rung khi chạy ngầm)
 
     // Cấu hình đọc điểm dừng (200m đến điểm dừng): file "diemdungtieptheo" + nghỉ 0.5s + đọc tên điểm dừng
     const STOP_ANNOUNCE_TRIGGER_METERS = 200;
@@ -1202,7 +1231,8 @@
     let isAnnouncingNextStop = false;
     let announcedStopKeys = new Set();
 
-    // Biến theo dõi lệch tuyến & duy trì cảnh báo nền
+    // Biến theo dõi lệch tuyến, thanh thông báo hệ thống & chạy ngầm
+    const SYSTEM_NOTIF_TAG = 'client-route-guidance';
     let userManualDragUntil = 0;
     let consecutiveOffRouteCount = 0;
     let lastAlertTimestamp = 0;
@@ -1212,7 +1242,13 @@
     let backgroundMonitorTimer = null;
     let wakeLockSentinel = null;
     let sharedAudioCtx = null;
-    let keepAliveOscillator = null;
+    let silentLoopAudioEl = null;
+    let silentWavObjectUrl = null;
+    let activeNotificationInstance = null;
+    let lastNotifHeadline = '';
+    let lastNotifSubline = '';
+    let lastNotifUpdatedAt = 0;
+    let latestNextStopSummary = '';
 
     const ON_LINE_TOLERANCE_METERS = 30;
     const ARRIVAL_B_TOLERANCE_METERS = 30;
@@ -1246,7 +1282,135 @@
       } catch {}
     }
 
-    // --- GIỮ HOẠT ĐỘNG NỀN & AUDIO CONTEXT CHO CẢNH BÁO KHI THOÁT RA NGOÀI ---
+    // --- ĐẨY MỤC CHỈ ĐƯỜNG LÊN THANH THÔNG BÁO HỆ THỐNG & MEDIA SESSION ---
+    function requestSystemNotificationPermission() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch {}
+    }
+
+    function updateMediaSessionMetadata(title, subtitle, routeName) {
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: title || 'Đang dẫn đường lộ trình',
+            artist: subtitle || 'Theo hướng A → B',
+            album: routeName || 'Dẫn Đường Lộ Trình'
+          });
+          navigator.mediaSession.playbackState = 'playing';
+        }
+      } catch {}
+    }
+
+    async function pushGuidanceToSystemNotificationBar(headline, subline, options = {}) {
+      const {
+        isOffRoute = false,
+        forceUpdate = false,
+        routeName = ''
+      } = options;
+
+      updateMediaSessionMetadata(headline, subline, routeName);
+
+      if (!('Notification' in window) || Notification.permission !== 'granted') {
+        return;
+      }
+
+      const now = Date.now();
+      const textChanged = (headline !== lastNotifHeadline || subline !== lastNotifSubline);
+      if (!forceUpdate && !isOffRoute && !textChanged && (now - lastNotifUpdatedAt < 3500)) {
+        return;
+      }
+
+      lastNotifHeadline = headline;
+      lastNotifSubline = subline;
+      lastNotifUpdatedAt = now;
+
+      const notifOptions = {
+        body: subline,
+        tag: SYSTEM_NOTIF_TAG,
+        renotify: isOffRoute,
+        silent: !isOffRoute,
+        requireInteraction: true,
+        vibrate: isOffRoute ? [450, 150, 450, 150, 450] : undefined
+      };
+
+      try {
+        const reg = swRegistration || (navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null);
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(headline, notifOptions);
+          return;
+        }
+      } catch {}
+
+      try {
+        const notif = new Notification(headline, notifOptions);
+        notif.onclick = () => {
+          try { window.focus(); } catch {}
+        };
+        activeNotificationInstance = notif;
+      } catch {}
+    }
+
+    async function clearSystemGuidanceNotification() {
+      lastNotifHeadline = '';
+      lastNotifSubline = '';
+      lastNotifUpdatedAt = 0;
+
+      if (activeNotificationInstance) {
+        try { activeNotificationInstance.close(); } catch {}
+        activeNotificationInstance = null;
+      }
+
+      try {
+        const reg = swRegistration || (navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null);
+        if (reg && typeof reg.getNotifications === 'function') {
+          const list = await reg.getNotifications({ tag: SYSTEM_NOTIF_TAG });
+          list.forEach(n => {
+            try { n.close(); } catch {}
+          });
+        }
+      } catch {}
+
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'none';
+        }
+      } catch {}
+    }
+
+    // --- CHẠY NGẦM KHI THOÁT RA MÀN HÌNH (SILENT AUDIO LOOP + AUDIO CONTEXT + WATCHDOG) ---
+    function createSilentWavBlobUrl() {
+      if (silentWavObjectUrl) return silentWavObjectUrl;
+      const sampleRate = 8000;
+      const numSamples = sampleRate * 2; // 2 giây âm thanh im lặng lặp vòng
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      silentWavObjectUrl = URL.createObjectURL(blob);
+      return silentWavObjectUrl;
+    }
+
     function ensureAudioContext() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1263,29 +1427,68 @@
       }
     }
 
-    function startBackgroundKeepAlive() {
-      const ctx = ensureAudioContext();
-      if (!ctx || keepAliveOscillator) return;
+    function startBackgroundExecution() {
+      ensureAudioContext();
+
+      // 1. Phát audio im lặng vòng lặp để trình duyệt di động giữ tiến trình chạy ngầm khi thoát ra màn hình
       try {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = 120;
-        gain.gain.value = 0.0001; // Âm lượng siêu nhỏ giữ tiến trình âm thanh chạy nền trên trình duyệt di động
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        keepAliveOscillator = osc;
+        if (!silentLoopAudioEl) {
+          silentLoopAudioEl = document.createElement('audio');
+          silentLoopAudioEl.src = createSilentWavBlobUrl();
+          silentLoopAudioEl.loop = true;
+          silentLoopAudioEl.preload = 'auto';
+          silentLoopAudioEl.setAttribute('playsinline', '');
+          silentLoopAudioEl.volume = 0.01;
+        }
+        const playPromise = silentLoopAudioEl.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
       } catch {}
+
+      // 2. Đăng ký handler cho MediaSession để duy trì trạng thái active trên thanh thông báo
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.setActionHandler('play', () => {
+            if (silentLoopAudioEl) silentLoopAudioEl.play().catch(() => {});
+          });
+          navigator.mediaSession.setActionHandler('pause', () => {
+            // Giữ dẫn đường tiếp tục chạy ngầm
+            if (isNavigating && silentLoopAudioEl) {
+              setTimeout(() => silentLoopAudioEl.play().catch(() => {}), 200);
+            }
+          });
+        }
+      } catch {}
+
+      // 3. Vòng kiểm tra nền mỗi 4 giây: nếu đang lệch tuyến thì tiếp tục cảnh báo giọng nói + rung
+      stopBackgroundMonitorTimer();
+      backgroundMonitorTimer = setInterval(() => {
+        if (!isNavigating) return;
+        if (silentLoopAudioEl && silentLoopAudioEl.paused) {
+          silentLoopAudioEl.play().catch(() => {});
+        }
+        ensureAudioContext();
+        if (isCurrentlyOffRoute && offRouteAlertEnabled) {
+          triggerOffRouteAlert(lastKnownOffRouteDist, false);
+        }
+      }, 4000);
     }
 
-    function stopBackgroundKeepAlive() {
-      if (keepAliveOscillator) {
+    function stopBackgroundMonitorTimer() {
+      if (backgroundMonitorTimer) {
+        clearInterval(backgroundMonitorTimer);
+        backgroundMonitorTimer = null;
+      }
+    }
+
+    function stopBackgroundExecution() {
+      stopBackgroundMonitorTimer();
+      if (silentLoopAudioEl) {
         try {
-          keepAliveOscillator.stop();
-          keepAliveOscillator.disconnect();
+          silentLoopAudioEl.pause();
+          silentLoopAudioEl.currentTime = 0;
         } catch {}
-        keepAliveOscillator = null;
       }
     }
 
@@ -1311,27 +1514,6 @@
       } catch {}
     }
 
-    function requestSystemNotificationPermission() {
-      try {
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission().catch(() => {});
-        }
-      } catch {}
-    }
-
-    function showSystemOffRouteNotification(perpDistMeters) {
-      try {
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('⚠️ CẢNH BÁO LỆCH LỘ TRÌNH!', {
-            body: `Bạn đang đi lệch khỏi lộ trình ${Math.round(perpDistMeters)} m. Hãy quay lại tuyến đường!`,
-            tag: 'client-off-route-alert',
-            renotify: true,
-            requireInteraction: true
-          });
-        }
-      } catch {}
-    }
-
     async function requestWakeLock() {
       try {
         if ('wakeLock' in navigator && !wakeLockSentinel) {
@@ -1350,10 +1532,13 @@
       }
     }
 
-    // Khi thoát app ra ngoài (ẩn tab / khóa màn hình / chuyển ứng dụng), vẫn cảnh báo ngay lập tức nếu đang lệch tuyến
+    // Khi thoát ra ngoài màn hình hoặc chuyển ứng dụng: giữ audio chạy ngầm và kích hoạt cảnh báo ngay nếu đang lệch
     document.addEventListener('visibilitychange', () => {
       if (!activeRouteDocId || !isNavigating) return;
       if (document.visibilityState === 'hidden') {
+        if (silentLoopAudioEl && silentLoopAudioEl.paused) {
+          silentLoopAudioEl.play().catch(() => {});
+        }
         if (isCurrentlyOffRoute && offRouteAlertEnabled) {
           triggerOffRouteAlert(lastKnownOffRouteDist, true);
         }
@@ -1414,6 +1599,9 @@
       }
       try {
         if (interrupt) window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'vi-VN';
         utter.rate = 1.05;
@@ -1455,7 +1643,6 @@
           }
 
           if (candidateIndex >= NEXT_STOP_AUDIO_CANDIDATES.length) {
-            // Dự phòng nếu chưa có file âm thanh "diemdungtieptheo" trong thư mục
             speakVietnamese('Điểm dừng tiếp theo', true, () => {
               resolve(myToken === nextStopSequenceToken);
             });
@@ -1525,11 +1712,11 @@
       }, STOP_ANNOUNCE_PAUSE_MS);
     }
 
-    // --- QUẢN LÝ RUNG & CẢNH BÁO LIÊN TỤC KHI LỆCH TUYẾN (KỂ CẢ KHI THOÁT RA NGOÀI) ---
+    // --- QUẢN LÝ RUNG LIÊN TỤC KHI LỆCH TUYẾN ---
     function pulseDeviceVibration() {
       if (navigator.vibrate) {
         try {
-          navigator.vibrate([400, 150, 400, 150, 400]);
+          navigator.vibrate([450, 150, 450, 150, 450]);
         } catch {}
       }
     }
@@ -1558,22 +1745,6 @@
       }
       if (navigator.vibrate) {
         try { navigator.vibrate(0); } catch {}
-      }
-    }
-
-    function startBackgroundAlertMonitor() {
-      stopBackgroundAlertMonitor();
-      backgroundMonitorTimer = setInterval(() => {
-        if (isNavigating && isCurrentlyOffRoute && offRouteAlertEnabled) {
-          triggerOffRouteAlert(lastKnownOffRouteDist, false);
-        }
-      }, 6000);
-    }
-
-    function stopBackgroundAlertMonitor() {
-      if (backgroundMonitorTimer) {
-        clearInterval(backgroundMonitorTimer);
-        backgroundMonitorTimer = null;
       }
     }
 
@@ -1686,8 +1857,8 @@
             announcedStopKeys.clear();
             stopNextStopAnnouncement();
             stopOffRouteVibration();
-            stopBackgroundAlertMonitor();
-            stopBackgroundKeepAlive();
+            stopBackgroundExecution();
+            clearSystemGuidanceNotification();
             releaseWakeLock();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           }
@@ -2401,10 +2572,12 @@
       }
     }
 
-    // --- CẬP NHẬT THANH THÔNG BÁO CHỈ ĐƯỜNG TRÊN CÙNG (KHÔNG DÙNG GIỌNG NÓI) ---
+    // --- CẬP NHẬT MỤC CHỈ ĐƯỜNG TRÊN THANH THÔNG BÁO HỆ THỐNG & THANH HUD ---
     function updateTurnNotificationBar(userProj, isOnLine) {
       const mapHud = document.getElementById('map-turn-hud');
       const panelStrip = document.getElementById('panel-mode-turn-strip');
+      const activeRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      const routeTitle = activeRoute ? activeRoute.routeName : 'Lộ trình dẫn đường';
 
       if (!isNavigating || routePoints.length < 2) {
         mapHud.classList.add('hidden');
@@ -2415,7 +2588,7 @@
       mapHud.classList.remove('hidden');
       panelStrip.classList.add('is-active');
 
-      const setHudDisplay = (icon, tagText, mainText, subText, stateClass = '') => {
+      const setHudAndSystemNotification = (icon, tagText, mainText, subText, stateClass = '', forceNotif = false) => {
         mapHud.classList.remove('hud-offroute', 'hud-arrived');
         panelStrip.classList.remove('hud-offroute');
         if (stateClass) {
@@ -2431,26 +2604,51 @@
         document.getElementById('panel-turn-icon').textContent = icon;
         document.getElementById('panel-turn-main').textContent = mainText;
         document.getElementById('panel-turn-sub').textContent = subText;
+
+        pushGuidanceToSystemNotificationBar(
+          `${icon} ${mainText}`,
+          subText,
+          {
+            isOffRoute: stateClass === 'hud-offroute',
+            forceUpdate: forceNotif,
+            routeName: routeTitle
+          }
+        );
       };
 
       if (!clientCurrentPos || !userProj) {
-        setHudDisplay('📡', 'Tín hiệu GPS', 'Đang chờ định vị GPS...', 'Sẵn sàng hiển thị hướng rẽ khi có vị trí');
+        setHudAndSystemNotification(
+          '📡',
+          'Chỉ dẫn lộ trình',
+          'Đang chờ tín hiệu GPS...',
+          `Tuyến: ${routeTitle} • Sẵn sàng chỉ hướng khi có vị trí`,
+          '',
+          false
+        );
         return;
       }
 
       if (!isOnLine) {
-        setHudDisplay(
+        setHudAndSystemNotification(
           '⚠️',
           'Cảnh báo lệch lộ trình',
-          `Quay lại tuyến đường (${Math.round(userProj.perpDist)} m)`,
-          'Bạn đang ở ngoài lộ trình A → B',
-          'hud-offroute'
+          `CẢNH BÁO LỆCH TUYẾN (${Math.round(userProj.perpDist)} m)`,
+          `Bạn đang đi lệch khỏi lộ trình ${routeTitle}. Hãy quay lại tuyến đường!`,
+          'hud-offroute',
+          false
         );
         return;
       }
 
       if (hasArrivedAtB) {
-        setHudDisplay('🏁', 'Hoàn thành', 'Bạn đã đến điểm cuối B', 'Ấn Dừng dẫn đường để kết thúc', 'hud-arrived');
+        setHudAndSystemNotification(
+          '🏁',
+          'Hoàn thành lộ trình',
+          'Bạn đã đến điểm cuối B',
+          `Hoàn thành tuyến ${routeTitle}`,
+          'hud-arrived',
+          true
+        );
         return;
       }
 
@@ -2477,11 +2675,12 @@
       }
 
       const remainingToBStr = formatDistance(Math.max(0, totalRouteDistance - currentDistFromA));
+      const stopPart = latestNextStopSummary ? `${latestNextStopSummary} • ` : '';
       const subHeadline = followingTurn
-        ? `Tiếp theo: ${followingTurn.actionText} (${formatDistance(Math.max(0, followingTurn.distFromA - currentDistFromA))}) • Còn lại tới B: ${remainingToBStr}`
-        : `Còn lại tới điểm cuối B: ${remainingToBStr}`;
+        ? `${stopPart}Tiếp: ${followingTurn.actionText} (${formatDistance(Math.max(0, followingTurn.distFromA - currentDistFromA))}) • Tới B: ${remainingToBStr}`
+        : `${stopPart}Còn lại tới điểm cuối B: ${remainingToBStr}`;
 
-      setHudDisplay(displayIcon, 'Chỉ hướng lộ trình', mainHeadline, subHeadline);
+      setHudAndSystemNotification(displayIcon, 'Chỉ hướng lộ trình', mainHeadline, subHeadline, '', false);
     }
 
     function updateNavigationControlButtons() {
@@ -2496,7 +2695,8 @@
         syncToggleButtonsAppearance();
       } else {
         stopOffRouteVibration();
-        stopBackgroundAlertMonitor();
+        stopBackgroundExecution();
+        clearSystemGuidanceNotification();
         btnStart.classList.remove('hidden');
         btnStop.classList.add('hidden');
         togglesGrid.classList.add('hidden');
@@ -2530,10 +2730,12 @@
 
     function renderRouteSummaryBox(routeData) {
       let statusBadge = `<span class="status-pill-preview">👁️ Đang xem chi tiết (Ấn Bắt đầu để chạy dẫn đường)</span>`;
+      let bgBadge = '';
       if (isNavigating && hasArrivedAtB) {
         statusBadge = `<span class="status-pill-arrived">🏁 Đã đến điểm cuối B (Ấn Dừng dẫn đường để kết thúc)</span>`;
       } else if (isNavigating) {
         statusBadge = `<span class="status-pill-navigating">🟢 Đang dẫn đường theo hướng A → B</span>`;
+        bgBadge = `<br/><span class="bg-status-pill">🔔 Đã bật chỉ đường trên thanh thông báo & chạy ngầm</span>`;
       }
 
       document.getElementById('route-summary').innerHTML = `
@@ -2541,6 +2743,7 @@
         <strong>Lộ trình:</strong> ${routeData.routeName}<br/>
         <strong>Nhận lúc:</strong> ${formatReceivedTimestamp(routeData.createdMillis)} (từ ${routeData.createdByAdmin})<br/>
         <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+        ${bgBadge}
       `;
     }
 
@@ -2606,14 +2809,21 @@
       lastAlertTimestamp = 0;
       userManualDragUntil = 0;
       announcedStopKeys.clear();
+      latestNextStopSummary = '';
       stopNextStopAnnouncement();
       stopOffRouteVibration();
 
-      // Kích hoạt quyền thông báo, giữ màn hình sáng & âm thanh chạy nền cho cảnh báo khi thoát ra ngoài
+      // Kích hoạt quyền thông báo, giữ màn hình sáng & luồng chạy ngầm ngay trong thao tác chạm của người dùng
       requestSystemNotificationPermission();
       requestWakeLock();
-      startBackgroundKeepAlive();
-      startBackgroundAlertMonitor();
+      startBackgroundExecution();
+
+      // Đẩy ngay thông báo chỉ đường khởi đầu lên thanh thông báo hệ thống
+      pushGuidanceToSystemNotificationBar(
+        `🧭 Đang dẫn đường: ${routeData.routeName}`,
+        'Đang xác định hướng rẽ tiếp theo theo lộ trình A → B...',
+        { forceUpdate: true, routeName: routeData.routeName }
+      );
 
       // Thu gọn danh sách lộ trình để ưu tiên không gian điều khiển dẫn đường
       setRoutesBoxCollapsed(true);
@@ -2640,10 +2850,11 @@
       hasArrivedAtB = false;
       consecutiveOffRouteCount = 0;
       announcedStopKeys.clear();
+      latestNextStopSummary = '';
       stopNextStopAnnouncement();
       stopOffRouteVibration();
-      stopBackgroundAlertMonitor();
-      stopBackgroundKeepAlive();
+      stopBackgroundExecution();
+      clearSystemGuidanceNotification();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -2686,10 +2897,11 @@
       isNavigating = false;
       hasArrivedAtB = false;
       announcedStopKeys.clear();
+      latestNextStopSummary = '';
       stopNextStopAnnouncement();
       stopOffRouteVibration();
-      stopBackgroundAlertMonitor();
-      stopBackgroundKeepAlive();
+      stopBackgroundExecution();
+      clearSystemGuidanceNotification();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -2741,7 +2953,7 @@
       }
     });
 
-    // --- CẢNH BÁO LỆCH TUYẾN & CẬP NHẬT ĐIỂM DỪNG (200M) ---
+    // --- CẢNH BÁO LỆCH TUYẾN (GIỌNG NÓI + RUNG KỂ CẢ KHI CHẠY NGẦM) & ĐIỂM DỪNG ---
     function triggerOffRouteAlert(perpDistMeters, forceImmediate = false) {
       if (!isNavigating) return;
       lastKnownOffRouteDist = perpDistMeters;
@@ -2762,9 +2974,16 @@
       if (!forceImmediate && now - lastAlertTimestamp < 8000) return;
       lastAlertTimestamp = now;
 
+      const activeRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      const routeTitle = activeRoute ? activeRoute.routeName : 'Lộ trình dẫn đường';
+
       stopNextStopAnnouncement();
       playOffRouteAlarmTone();
-      showSystemOffRouteNotification(perpDistMeters);
+      pushGuidanceToSystemNotificationBar(
+        `⚠️ CẢNH BÁO LỆCH LỘ TRÌNH (${Math.round(perpDistMeters)} m)`,
+        `Bạn đang đi lệch khỏi tuyến ${routeTitle}. Hãy quay lại lộ trình!`,
+        { isOffRoute: true, forceUpdate: true, routeName: routeTitle }
+      );
       speakVietnamese(
         `Cảnh báo! Bạn đang đi lệch khỏi lộ trình ${Math.round(perpDistMeters)} mét.`,
         true
@@ -2851,8 +3070,7 @@
         renderElevationChartSvg(isOnLine && userProj ? userProj.distFromA : null);
       }
 
-      updateRouteFollowingVisuals(userProj);
-      updateTurnNotificationBar(userProj, isOnLine);
+      latestNextStopSummary = '';
 
       if (stops.length === 0) {
         nearestBox.classList.add('hidden');
@@ -2897,6 +3115,8 @@
             const stopKey = `${activeRouteDocId}_${nearestIdx}_${nearest.distFromA}_${nearest.name}`;
             const alreadyAnnounced = announcedStopKeys.has(stopKey);
 
+            latestNextStopSummary = `Điểm dừng: ${nearest.name} (${formatDistance(distAlongLine)})`;
+
             // Tự động đọc khi đến mốc 200m trước điểm dừng: file "diemdungtieptheo" + nghỉ 0.5s + tên điểm dừng
             if (
               stopVoiceEnabled &&
@@ -2933,6 +3153,9 @@
           }
         }
       }
+
+      updateRouteFollowingVisuals(userProj);
+      updateTurnNotificationBar(userProj, isOnLine);
 
       stops.forEach((stop, index) => {
         let distText = 'N/A';
