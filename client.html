@@ -241,7 +241,8 @@
       #sidebar button {
         min-height: 38px;
       }
-      #sidebar .btn-logout-mini {
+      #sidebar .btn-logout-mini,
+      #sidebar .btn-mini-inline {
         min-height: auto;
       }
     }
@@ -331,7 +332,7 @@
       list-style: none;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      max-height: 165px;
+      max-height: 155px;
       overflow-y: auto;
       background: #ffffff;
     }
@@ -408,6 +409,95 @@
       line-height: 1.5;
     }
 
+    /* Khung biểu đồ độ cao khi xem chi tiết */
+    .elevation-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0284c7;
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: none;
+    }
+    .elevation-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .elevation-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-mini-inline {
+      flex: none !important;
+      min-height: auto !important;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 5px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .btn-mini-inline:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+    }
+    .elevation-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .ele-stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .ele-stat-label {
+      font-size: 10px;
+      color: #64748b;
+      display: block;
+    }
+    .ele-stat-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .elevation-chart-container {
+      position: relative;
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    #elevation-svg {
+      width: 100%;
+      height: 138px;
+      display: block;
+      cursor: crosshair;
+    }
+    .elevation-hover-info {
+      font-size: 11.5px;
+      color: #0369a1;
+      font-weight: 600;
+      min-height: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     /* Khung chỉ dẫn hướng rẽ trong bảng điều khiển */
     .turn-guidance-card {
       background: #0f172a;
@@ -463,6 +553,40 @@
       background: #334155;
     }
 
+    /* Hộp điểm dừng tiếp theo */
+    .nearest-stop-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-speak-stop {
+      flex: none !important;
+      min-height: auto !important;
+      padding: 6px 9px;
+      background: #7c3aed;
+      color: #ffffff;
+      border-radius: 6px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .btn-speak-stop:hover {
+      background: #6d28d9;
+    }
+    .btn-stop-item-audio {
+      flex: none !important;
+      min-height: auto !important;
+      padding: 4px 7px;
+      background: #ede9fe;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+      border-radius: 5px;
+      font-size: 11.5px;
+    }
+    .btn-stop-item-audio:hover {
+      background: #ddd6fe;
+    }
+
     .status-pill-preview {
       display: inline-block;
       background: #fef3c7;
@@ -509,7 +633,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      min-height: 125px;
+      min-height: 145px;
     }
     #stop-list {
       list-style: none;
@@ -520,7 +644,7 @@
       margin-top: 6px;
     }
     #stop-list li {
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid #e2e8f0;
       cursor: pointer;
       display: flex;
@@ -651,6 +775,49 @@
       <!-- Khu vực chi tiết & dẫn đường khi người dùng đã ấn mở 1 lộ trình -->
       <div id="active-route-section" class="hidden" style="display:flex; flex-direction:column; gap:9px; flex:1; min-height:0;">
         <div id="route-summary" class="info-metric"></div>
+
+        <!-- Biểu đồ độ cao hiển thị khi xem chi tiết -->
+        <div id="elevation-chart-card" class="elevation-card">
+          <div class="elevation-card-header">
+            <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
+              <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
+            </div>
+          </div>
+
+          <div id="elevation-body" style="display:flex; flex-direction:column; gap:6px;">
+            <div class="elevation-stats-row">
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Thấp nhất</span>
+                <span id="ele-stat-min" class="ele-stat-val">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Cao nhất</span>
+                <span id="ele-stat-max" class="ele-stat-val">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Leo dốc</span>
+                <span id="ele-stat-gain" class="ele-stat-val" style="color:#16a34a;">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Xuống dốc</span>
+                <span id="ele-stat-loss" class="ele-stat-val" style="color:#dc2626;">--</span>
+              </div>
+            </div>
+
+            <div class="elevation-chart-container">
+              <div id="elevation-loading-text" style="font-size:12px; color:#64748b; text-align:center; padding:18px 8px;">
+                ⏳ Đang tải dữ liệu độ cao tuyến đường...
+              </div>
+              <svg id="elevation-svg" class="hidden" viewBox="0 0 360 138" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div id="elevation-hover-info" class="elevation-hover-info">
+              <span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>
+            </div>
+          </div>
+        </div>
 
         <!-- Cảnh báo lệch đường đặt ngay bên dưới thông tin lộ trình -->
         <div id="off-route-banner" class="hidden">
@@ -798,6 +965,7 @@
 
     document.getElementById('btn-client-logout').addEventListener('click', () => {
       if (unsubscribeClientRoutes) unsubscribeClientRoutes();
+      stopNextStopAnnouncement();
       localStorage.removeItem('client_username');
       location.reload();
     });
@@ -874,16 +1042,36 @@
     let markerA = null;
     let markerB = null;
     let stopMarkers = [];
+    let elevationHoverMarker = null;
 
     let clientCurrentPos = null;
     let clientPosMarker = null;
     let navArrowMarker = null;
     let clientAccuracyCircle = null;
 
+    // Trạng thái biểu đồ độ cao
+    const routeElevationsCache = new Map();
+    let activeRouteElevations = [];
+    let isElevationCollapsed = false;
+    let currentElevationFetchToken = 0;
+
     // Trạng thái các công tắc tính năng dẫn đường
     let followRouteEnabled = true;      // Bật/tắt dẫn đường theo hướng lộ trình
-    let voiceGuidanceEnabled = true;    // Bật/tắt chỉ đường rẽ trái/phải bằng giọng nói
+    let voiceGuidanceEnabled = true;    // Bật/tắt chỉ đường rẽ trái/phải & đọc điểm dừng bằng giọng nói
     let offRouteAlertEnabled = true;    // Bật/tắt cảnh báo lệch đường
+
+    // Trạng thái đọc điểm dừng tiếp theo: file "diemdungtieptheo" + nghỉ 2s + tên điểm dừng
+    const NEXT_STOP_AUDIO_CANDIDATES = [
+      'diemdungtieptheo.mp3',
+      'diemdungtieptheo.wav',
+      'diemdungtieptheo.ogg',
+      'diemdungtieptheo.m4a'
+    ];
+    let currentNextStopAudio = null;
+    let nextStopPauseTimer = null;
+    let nextStopSequenceToken = 0;
+    let isAnnouncingNextStop = false;
+    let lastAnnouncedNextStopKey = null;
 
     let userManualDragUntil = 0;
     let consecutiveOffRouteCount = 0;
@@ -988,15 +1176,122 @@
       return `${(meters / 1000).toFixed(2)} km`;
     }
 
-    function speakVietnamese(text, interrupt = true) {
-      if (!('speechSynthesis' in window) || !text) return;
+    function speakVietnamese(text, interrupt = true, onEndCallback = null) {
+      if (!('speechSynthesis' in window) || !text) {
+        if (typeof onEndCallback === 'function') onEndCallback();
+        return;
+      }
       try {
         if (interrupt) window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'vi-VN';
         utter.rate = 1.05;
+        if (typeof onEndCallback === 'function') {
+          utter.onend = () => onEndCallback();
+          utter.onerror = () => onEndCallback();
+        }
         window.speechSynthesis.speak(utter);
-      } catch {}
+      } catch {
+        if (typeof onEndCallback === 'function') onEndCallback();
+      }
+    }
+
+    // --- CHỨC NĂNG ĐỌC ĐIỂM DỪNG TIẾP THEO: FILE "diemdungtieptheo" + NGHỈ 2S + TÊN ĐIỂM DỪNG ---
+    function stopNextStopAnnouncement() {
+      nextStopSequenceToken++;
+      isAnnouncingNextStop = false;
+      if (nextStopPauseTimer) {
+        clearTimeout(nextStopPauseTimer);
+        nextStopPauseTimer = null;
+      }
+      if (currentNextStopAudio) {
+        try {
+          currentNextStopAudio.pause();
+          currentNextStopAudio.currentTime = 0;
+        } catch {}
+        currentNextStopAudio = null;
+      }
+    }
+
+    function playNextStopPromptAudio(myToken) {
+      return new Promise((resolve) => {
+        let candidateIndex = 0;
+
+        const tryNextCandidate = () => {
+          if (myToken !== nextStopSequenceToken) {
+            resolve(false);
+            return;
+          }
+
+          if (candidateIndex >= NEXT_STOP_AUDIO_CANDIDATES.length) {
+            // Dự phòng nếu chưa tìm thấy file âm thanh "diemdungtieptheo" trong thư mục
+            speakVietnamese('Điểm dừng tiếp theo', true, () => {
+              resolve(myToken === nextStopSequenceToken);
+            });
+            return;
+          }
+
+          const src = NEXT_STOP_AUDIO_CANDIDATES[candidateIndex++];
+          const audio = new Audio(src);
+          audio.preload = 'auto';
+          currentNextStopAudio = audio;
+
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            if (currentNextStopAudio === audio) {
+              currentNextStopAudio = null;
+            }
+            if (ok) {
+              resolve(myToken === nextStopSequenceToken);
+            } else {
+              tryNextCandidate();
+            }
+          };
+
+          audio.onended = () => finish(true);
+          audio.onerror = () => finish(false);
+
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => finish(false));
+          }
+        };
+
+        tryNextCandidate();
+      });
+    }
+
+    async function announceNextStop(stopName) {
+      if (!stopName) return;
+      stopNextStopAnnouncement();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+
+      const myToken = ++nextStopSequenceToken;
+      isAnnouncingNextStop = true;
+
+      // Bước 1: Đọc file "diemdungtieptheo"
+      const playedOk = await playNextStopPromptAudio(myToken);
+      if (!playedOk || myToken !== nextStopSequenceToken) {
+        if (myToken === nextStopSequenceToken) isAnnouncingNextStop = false;
+        return;
+      }
+
+      // Bước 2: Nghỉ 2 giây (2000ms)
+      nextStopPauseTimer = setTimeout(() => {
+        nextStopPauseTimer = null;
+        if (myToken !== nextStopSequenceToken) return;
+
+        // Bước 3: Đọc tên điểm dừng
+        speakVietnamese(stopName, true, () => {
+          if (myToken === nextStopSequenceToken) {
+            isAnnouncingNextStop = false;
+          }
+        });
+      }, 2000);
     }
 
     // --- QUẢN LÝ RUNG LIÊN TỤC KHI CÒN BÊN NGOÀI TUYẾN ĐƯỜNG ---
@@ -1141,7 +1436,9 @@
           if (activeRouteDocId !== route.docId) {
             isNavigating = false;
             hasArrivedAtB = false;
+            lastAnnouncedNextStopKey = null;
             spokenManeuverStages.clear();
+            stopNextStopAnnouncement();
             stopOffRouteVibration();
             releaseWakeLock();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1187,6 +1484,423 @@
       }
       totalRouteDistance = cumulativeDistances[cumulativeDistances.length - 1] || 0;
     }
+
+    // --- BIỂU ĐỒ ĐỘ CAO LỘ TRÌNH KHI XEM CHI TIẾT ---
+    function getCachedElevationStorageKey(docId) {
+      return `route_elevations_cache_${docId}`;
+    }
+
+    function interpolateVertexElevations(sampledIndices, sampledEles, totalCount) {
+      const full = new Array(totalCount).fill(0);
+      for (let k = 0; k < sampledIndices.length - 1; k++) {
+        const idxA = sampledIndices[k];
+        const idxB = sampledIndices[k + 1];
+        const eleA = sampledEles[k];
+        const eleB = sampledEles[k + 1];
+        const span = Math.max(1, idxB - idxA);
+        for (let i = idxA; i <= idxB; i++) {
+          const ratio = (i - idxA) / span;
+          full[i] = eleA + ratio * (eleB - eleA);
+        }
+      }
+      return full;
+    }
+
+    async function fetchRouteElevations(routeData) {
+      const docId = routeData.docId;
+      const rawPoints = routeData.points || [];
+      if (rawPoints.length < 2) return [];
+
+      // 1. Kiểm tra nếu dữ liệu điểm từ Firestore đã có sẵn trường độ cao (ele / elevation / alt)
+      const embeddedEles = rawPoints.map(p => {
+        const val = p.ele ?? p.elevation ?? p.alt;
+        return typeof val === 'number' && Number.isFinite(val) ? val : null;
+      });
+      if (embeddedEles.every(v => v !== null)) {
+        routeElevationsCache.set(docId, embeddedEles);
+        return embeddedEles;
+      }
+
+      // 2. Kiểm tra bộ nhớ cache RAM & localStorage
+      if (routeElevationsCache.has(docId)) {
+        const cached = routeElevationsCache.get(docId);
+        if (cached && cached.length === rawPoints.length) return cached;
+      }
+      try {
+        const storedRaw = localStorage.getItem(getCachedElevationStorageKey(docId));
+        if (storedRaw) {
+          const parsed = JSON.parse(storedRaw);
+          if (Array.isArray(parsed) && parsed.length === rawPoints.length) {
+            routeElevationsCache.set(docId, parsed);
+            return parsed;
+          }
+        }
+      } catch {}
+
+      // 3. Lấy mẫu tối đa 90 điểm dọc tuyến để truy vấn API độ cao nhanh & chính xác
+      const maxSamples = 90;
+      const sampleIndices = [];
+      if (rawPoints.length <= maxSamples) {
+        for (let i = 0; i < rawPoints.length; i++) sampleIndices.push(i);
+      } else {
+        const step = (rawPoints.length - 1) / (maxSamples - 1);
+        for (let s = 0; s < maxSamples; s++) {
+          const idx = Math.min(rawPoints.length - 1, Math.round(s * step));
+          if (sampleIndices.length === 0 || sampleIndices[sampleIndices.length - 1] !== idx) {
+            sampleIndices.push(idx);
+          }
+        }
+        if (sampleIndices[sampleIndices.length - 1] !== rawPoints.length - 1) {
+          sampleIndices.push(rawPoints.length - 1);
+        }
+      }
+
+      const sampledPts = sampleIndices.map(idx => rawPoints[idx]);
+      let sampledElevations = null;
+
+      // Nguồn chính: Open-Meteo Elevation API
+      try {
+        const lats = sampledPts.map(p => Number(p.lat).toFixed(6)).join(',');
+        const lngs = sampledPts.map(p => Number(p.lng).toFixed(6)).join(',');
+        const resp = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
+        if (resp.ok) {
+          const json = await resp.json();
+          if (Array.isArray(json.elevation) && json.elevation.length === sampledPts.length) {
+            sampledElevations = json.elevation.map(v => Number(v) || 0);
+          }
+        }
+      } catch {}
+
+      // Nguồn dự phòng: Open-Elevation API
+      if (!sampledElevations) {
+        try {
+          const resp = await fetch('https://api.open-elevation.com/api/v1/lookup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              locations: sampledPts.map(p => ({ latitude: p.lat, longitude: p.lng }))
+            })
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            if (Array.isArray(json.results) && json.results.length === sampledPts.length) {
+              sampledElevations = json.results.map(r => Number(r.elevation) || 0);
+            }
+          }
+        } catch {}
+      }
+
+      if (!sampledElevations) {
+        throw new Error('Không thể tải dữ liệu độ cao');
+      }
+
+      const fullElevations = interpolateVertexElevations(sampleIndices, sampledElevations, rawPoints.length);
+      routeElevationsCache.set(docId, fullElevations);
+      try {
+        localStorage.setItem(getCachedElevationStorageKey(docId), JSON.stringify(fullElevations));
+      } catch {}
+      return fullElevations;
+    }
+
+    function getElevationAtDistance(distFromA) {
+      if (!activeRouteElevations.length || !cumulativeDistances.length) return null;
+      if (distFromA <= 0) return activeRouteElevations[0];
+      if (distFromA >= totalRouteDistance) return activeRouteElevations[activeRouteElevations.length - 1];
+
+      for (let i = 0; i < cumulativeDistances.length - 1; i++) {
+        const d0 = cumulativeDistances[i];
+        const d1 = cumulativeDistances[i + 1];
+        if (distFromA >= d0 && distFromA <= d1) {
+          const span = Math.max(0.001, d1 - d0);
+          const ratio = (distFromA - d0) / span;
+          return activeRouteElevations[i] + ratio * (activeRouteElevations[i + 1] - activeRouteElevations[i]);
+        }
+      }
+      return activeRouteElevations[activeRouteElevations.length - 1];
+    }
+
+    function getLatLngAtDistance(distFromA) {
+      if (!routePoints.length) return null;
+      if (distFromA <= 0) return routePoints[0];
+      if (distFromA >= totalRouteDistance) return routePoints[routePoints.length - 1];
+
+      for (let i = 0; i < cumulativeDistances.length - 1; i++) {
+        const d0 = cumulativeDistances[i];
+        const d1 = cumulativeDistances[i + 1];
+        if (distFromA >= d0 && distFromA <= d1) {
+          const span = Math.max(0.001, d1 - d0);
+          const ratio = (distFromA - d0) / span;
+          return {
+            lat: routePoints[i].lat + ratio * (routePoints[i + 1].lat - routePoints[i].lat),
+            lng: routePoints[i].lng + ratio * (routePoints[i + 1].lng - routePoints[i].lng)
+          };
+        }
+      }
+      return routePoints[routePoints.length - 1];
+    }
+
+    function clearElevationHoverMarker() {
+      if (elevationHoverMarker) {
+        map.removeLayer(elevationHoverMarker);
+        elevationHoverMarker = null;
+      }
+    }
+
+    function renderElevationChartSvg(currentUserDistFromA = null) {
+      const svgEl = document.getElementById('elevation-svg');
+      const loadingEl = document.getElementById('elevation-loading-text');
+      const retryBtn = document.getElementById('btn-retry-elevation');
+
+      if (!activeRouteElevations || activeRouteElevations.length < 2 || totalRouteDistance <= 0) {
+        return;
+      }
+
+      retryBtn.classList.add('hidden');
+      loadingEl.classList.add('hidden');
+      svgEl.classList.remove('hidden');
+
+      let minEle = Infinity;
+      let maxEle = -Infinity;
+      let totalGain = 0;
+      let totalLoss = 0;
+
+      for (let i = 0; i < activeRouteElevations.length; i++) {
+        const e = activeRouteElevations[i];
+        if (e < minEle) minEle = e;
+        if (e > maxEle) maxEle = e;
+        if (i > 0) {
+          const diff = e - activeRouteElevations[i - 1];
+          // Lọc nhiễu nhỏ dưới 0.8m
+          if (diff > 0.8) totalGain += diff;
+          else if (diff < -0.8) totalLoss += Math.abs(diff);
+        }
+      }
+
+      document.getElementById('ele-stat-min').textContent = `${Math.round(minEle)} m`;
+      document.getElementById('ele-stat-max').textContent = `${Math.round(maxEle)} m`;
+      document.getElementById('ele-stat-gain').textContent = `+${Math.round(totalGain)} m`;
+      document.getElementById('ele-stat-loss').textContent = `-${Math.round(totalLoss)} m`;
+
+      const W = 360;
+      const H = 138;
+      const padL = 36;
+      const padR = 12;
+      const padT = 14;
+      const padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const eleRange = Math.max(10, maxEle - minEle);
+      const yMin = minEle - eleRange * 0.12;
+      const yMax = maxEle + eleRange * 0.15;
+      const ySpan = Math.max(1, yMax - yMin);
+
+      const toX = (dist) => padL + (Math.max(0, Math.min(totalRouteDistance, dist)) / totalRouteDistance) * plotW;
+      const toY = (ele) => padT + plotH - ((ele - yMin) / ySpan) * plotH;
+
+      const coords = activeRouteElevations.map((ele, idx) => ({
+        x: toX(cumulativeDistances[idx]),
+        y: toY(ele)
+      }));
+
+      const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      // Lưới ngang theo độ cao (3 mức: thấp, giữa, cao)
+      const midEle = (minEle + maxEle) / 2;
+      const yLevels = [minEle, midEle, maxEle];
+      const gridLinesHtml = yLevels.map(val => {
+        const y = toY(val).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="0.8" />
+          <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="9.5" fill="#475569" font-weight="600">${Math.round(val)}m</text>
+        `;
+      }).join('');
+
+      // Nhãn khoảng cách trục X (0 km, giữa tuyến, cuối tuyến)
+      const midDistLabel = formatDistance(totalRouteDistance / 2);
+      const endDistLabel = formatDistance(totalRouteDistance);
+      const xAxisHtml = `
+        <text x="${padL}" y="${H - 5}" text-anchor="start" font-size="9.5" fill="#64748b">0 m (A)</text>
+        <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#64748b">${midDistLabel}</text>
+        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#64748b">${endDistLabel} (B)</text>
+      `;
+
+      // Đánh dấu các điểm dừng trên biểu đồ độ cao
+      const stopsHtml = stops.map((s, idx) => {
+        const sx = toX(s.distFromA);
+        const sEle = getElevationAtDistance(s.distFromA);
+        if (sEle === null) return '';
+        const sy = toY(sEle);
+        return `
+          <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#7c3aed" stroke-width="1" stroke-dasharray="2,2" opacity="0.7" />
+          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.3" />
+          <text x="${sx.toFixed(1)}" y="${Math.max(10, sy - 6).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5b21b6">#${idx + 1}</text>
+        `;
+      }).join('');
+
+      // Vị trí hiện tại của người dùng trên biểu đồ khi đang dẫn đường
+      let userMarkerHtml = '';
+      if (isNavigating && typeof currentUserDistFromA === 'number' && Number.isFinite(currentUserDistFromA)) {
+        const ux = toX(currentUserDistFromA);
+        const uEle = getElevationAtDistance(currentUserDistFromA);
+        if (uEle !== null) {
+          const uy = toY(uEle);
+          userMarkerHtml = `
+            <line x1="${ux.toFixed(1)}" y1="${padT}" x2="${ux.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#16a34a" stroke-width="1.6" />
+            <circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="5" fill="#16a34a" stroke="#ffffff" stroke-width="1.5" />
+          `;
+        }
+      }
+
+      svgEl.innerHTML = `
+        <defs>
+          <linearGradient id="eleAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.04" />
+          </linearGradient>
+        </defs>
+        ${gridLinesHtml}
+        ${xAxisHtml}
+        <path d="${areaPath}" fill="url(#eleAreaGrad)" />
+        <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        ${stopsHtml}
+        ${userMarkerHtml}
+        <line id="ele-crosshair-line" class="hidden" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.4" />
+        <circle id="ele-crosshair-dot" class="hidden" cx="0" cy="0" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+      `;
+
+      // Tương tác rê chuột / chạm ngón tay để tra cứu độ cao & vị trí trên bản đồ
+      const inspectAtClientX = (clientX) => {
+        const rect = svgEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = ((clientX - rect.left) / rect.width) * W;
+        const clampedX = Math.max(padL, Math.min(W - padR, svgX));
+        const ratio = (clampedX - padL) / plotW;
+        const distAtCursor = ratio * totalRouteDistance;
+        const eleAtCursor = getElevationAtDistance(distAtCursor);
+        if (eleAtCursor === null) return;
+
+        const cy = toY(eleAtCursor);
+        const crossLine = document.getElementById('ele-crosshair-line');
+        const crossDot = document.getElementById('ele-crosshair-dot');
+        if (crossLine && crossDot) {
+          crossLine.setAttribute('x1', clampedX.toFixed(1));
+          crossLine.setAttribute('x2', clampedX.toFixed(1));
+          crossLine.classList.remove('hidden');
+          crossDot.setAttribute('cx', clampedX.toFixed(1));
+          crossDot.setAttribute('cy', cy.toFixed(1));
+          crossDot.classList.remove('hidden');
+        }
+
+        // Tính độ dốc cục bộ (%) quanh điểm đang trỏ
+        const stepSample = Math.max(15, totalRouteDistance * 0.015);
+        const dPrev = Math.max(0, distAtCursor - stepSample);
+        const dNext = Math.min(totalRouteDistance, distAtCursor + stepSample);
+        const ePrev = getElevationAtDistance(dPrev) ?? eleAtCursor;
+        const eNext = getElevationAtDistance(dNext) ?? eleAtCursor;
+        const gradePct = dNext > dPrev ? ((eNext - ePrev) / (dNext - dPrev)) * 100 : 0;
+        const gradePrefix = gradePct > 0.2 ? '+' : '';
+
+        // Kiểm tra xem có gần điểm dừng nào không
+        let nearbyStopNote = '';
+        for (let i = 0; i < stops.length; i++) {
+          if (Math.abs(stops[i].distFromA - distAtCursor) <= Math.max(25, totalRouteDistance * 0.025)) {
+            nearbyStopNote = ` • Điểm dừng #${i + 1}: ${stops[i].name}`;
+            break;
+          }
+        }
+
+        document.getElementById('elevation-hover-info').innerHTML = `
+          <span>📍 Cách A: <strong>${formatDistance(distAtCursor)}</strong> • Độ cao: <strong>${eleAtCursor.toFixed(1)} m</strong> (Dốc: ${gradePrefix}${gradePct.toFixed(1)}%)${nearbyStopNote}</span>
+        `;
+
+        const latLng = getLatLngAtDistance(distAtCursor);
+        if (latLng) {
+          if (!elevationHoverMarker) {
+            elevationHoverMarker = L.circleMarker([latLng.lat, latLng.lng], {
+              radius: 7,
+              color: '#ffffff',
+              weight: 2,
+              fillColor: '#f59e0b',
+              fillOpacity: 1
+            }).addTo(map);
+          } else {
+            elevationHoverMarker.setLatLng([latLng.lat, latLng.lng]);
+          }
+        }
+      };
+
+      svgEl.onmousemove = (e) => inspectAtClientX(e.clientX);
+      svgEl.ontouchstart = (e) => {
+        if (e.touches && e.touches[0]) inspectAtClientX(e.touches[0].clientX);
+      };
+      svgEl.ontouchmove = (e) => {
+        if (e.touches && e.touches[0]) inspectAtClientX(e.touches[0].clientX);
+      };
+      svgEl.onmouseleave = () => {
+        const crossLine = document.getElementById('ele-crosshair-line');
+        const crossDot = document.getElementById('ele-crosshair-dot');
+        if (crossLine) crossLine.classList.add('hidden');
+        if (crossDot) crossDot.classList.add('hidden');
+        clearElevationHoverMarker();
+        document.getElementById('elevation-hover-info').innerHTML =
+          '<span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>';
+      };
+    }
+
+    async function loadAndRenderRouteElevation(routeData) {
+      const loadingEl = document.getElementById('elevation-loading-text');
+      const svgEl = document.getElementById('elevation-svg');
+      const retryBtn = document.getElementById('btn-retry-elevation');
+      const token = ++currentElevationFetchToken;
+
+      activeRouteElevations = [];
+      clearElevationHoverMarker();
+      retryBtn.classList.add('hidden');
+      svgEl.classList.add('hidden');
+      loadingEl.textContent = '⏳ Đang tải dữ liệu độ cao tuyến đường...';
+      loadingEl.classList.remove('hidden');
+
+      document.getElementById('ele-stat-min').textContent = '--';
+      document.getElementById('ele-stat-max').textContent = '--';
+      document.getElementById('ele-stat-gain').textContent = '--';
+      document.getElementById('ele-stat-loss').textContent = '--';
+
+      try {
+        const elevations = await fetchRouteElevations(routeData);
+        if (token !== currentElevationFetchToken || activeRouteDocId !== routeData.docId) return;
+        activeRouteElevations = elevations;
+        renderElevationChartSvg();
+      } catch {
+        if (token !== currentElevationFetchToken || activeRouteDocId !== routeData.docId) return;
+        loadingEl.textContent = '⚠️ Không tải được dữ liệu độ cao (kiểm tra kết nối mạng).';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-toggle-elevation').addEventListener('click', () => {
+      isElevationCollapsed = !isElevationCollapsed;
+      const bodyEl = document.getElementById('elevation-body');
+      const btnEl = document.getElementById('btn-toggle-elevation');
+      if (isElevationCollapsed) {
+        bodyEl.classList.add('hidden');
+        btnEl.textContent = 'Mở rộng';
+      } else {
+        bodyEl.classList.remove('hidden');
+        btnEl.textContent = 'Thu gọn';
+      }
+    });
+
+    document.getElementById('btn-retry-elevation').addEventListener('click', () => {
+      if (!activeRouteDocId) return;
+      const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      if (routeData) {
+        routeElevationsCache.delete(routeData.docId);
+        try { localStorage.removeItem(getCachedElevationStorageKey(routeData.docId)); } catch {}
+        loadAndRenderRouteElevation(routeData);
+      }
+    });
 
     // Phân tích toàn bộ tuyến đường để rút trích các điểm rẽ trái/phải/chếch/quay đầu
     function extractRouteManeuvers() {
@@ -1320,7 +2034,7 @@
           const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
           if (routeData) renderRouteSummaryBox(routeData);
 
-          if (announceArrival && isNavigating && (voiceGuidanceEnabled || offRouteAlertEnabled)) {
+          if (announceArrival && isNavigating && (voiceGuidanceEnabled || offRouteAlertEnabled) && !isAnnouncingNextStop) {
             speakVietnamese('Bạn đã đến điểm cuối B.', true);
           }
         }
@@ -1356,6 +2070,7 @@
     function clearMapRouteLayers() {
       stopOffRouteVibration();
       clearRouteProgressLayers();
+      clearElevationHoverMarker();
       if (polylineLayer) {
         map.removeLayer(polylineLayer);
         polylineLayer = null;
@@ -1533,7 +2248,8 @@
 
       lastSpokenVoiceText = currentVoicePhrase;
 
-      if (!voiceGuidanceEnabled) return;
+      // Không cắt ngang nếu đang phát thông báo điểm dừng tiếp theo
+      if (!voiceGuidanceEnabled || isAnnouncingNextStop) return;
 
       const preWarnKey = `${nextTurn.id}_pre`;
       if (distToTurn >= 90 && distToTurn <= 145 && !spokenManeuverStages.has(preWarnKey)) {
@@ -1670,6 +2386,9 @@
       renderRouteSummaryBox(routeData);
       updateNavigationControlButtons();
 
+      // Hiển thị biểu đồ độ cao ngay khi ấn vào xem chi tiết lộ trình
+      loadAndRenderRouteElevation(routeData);
+
       if (fitBoundsToRoute) {
         map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
         activeSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1689,12 +2408,26 @@
       consecutiveOffRouteCount = 0;
       lastAlertTimestamp = 0;
       userManualDragUntil = 0;
+      lastAnnouncedNextStopKey = null;
       spokenManeuverStages.clear();
+      stopNextStopAnnouncement();
       stopOffRouteVibration();
 
       checkAndMarkArrivalAtB(false);
 
-      if (voiceGuidanceEnabled || offRouteAlertEnabled) {
+      // Xác định điểm dừng tiếp theo ngay khi bắt đầu để đọc nếu đã có vị trí trên tuyến
+      let hasInitialStopToAnnounce = false;
+      if (voiceGuidanceEnabled && clientCurrentPos && stops.length > 0) {
+        const initProj = projectPointOntoRoute(clientCurrentPos);
+        if (initProj && initProj.perpDist <= ON_LINE_TOLERANCE_METERS) {
+          const ahead = stops.filter(s => s.distFromA >= initProj.distFromA);
+          if (ahead.length > 0) {
+            hasInitialStopToAnnounce = true;
+          }
+        }
+      }
+
+      if (!hasInitialStopToAnnounce && (voiceGuidanceEnabled || offRouteAlertEnabled)) {
         speakVietnamese('Bắt đầu dẫn đường theo hướng lộ trình.', true);
       }
 
@@ -1719,7 +2452,9 @@
       isNavigating = false;
       hasArrivedAtB = false;
       consecutiveOffRouteCount = 0;
+      lastAnnouncedNextStopKey = null;
       spokenManeuverStages.clear();
+      stopNextStopAnnouncement();
       stopOffRouteVibration();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1760,7 +2495,9 @@
       activeRouteDocId = null;
       isNavigating = false;
       hasArrivedAtB = false;
+      lastAnnouncedNextStopKey = null;
       spokenManeuverStages.clear();
+      stopNextStopAnnouncement();
       stopOffRouteVibration();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1800,11 +2537,13 @@
           : 'Đã bật chỉ đường bằng giọng nói.';
         speakVietnamese(msg, true);
       } else {
+        stopNextStopAnnouncement();
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       }
     });
 
     document.getElementById('btn-replay-voice').addEventListener('click', () => {
+      stopNextStopAnnouncement();
       const textToRead = lastSpokenVoiceText || document.getElementById('turn-main-text').textContent;
       speakVietnamese(textToRead, true);
     });
@@ -1840,10 +2579,32 @@
       if (now - lastAlertTimestamp < 12000) return;
       lastAlertTimestamp = now;
 
+      stopNextStopAnnouncement();
       speakVietnamese(
         `Cảnh báo! Bạn đang đi lệch khỏi lộ trình ${Math.round(perpDistMeters)} mét.`,
         true
       );
+    }
+
+    function createStopListItemElement(stop, index, badgeText, badgeClass) {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <div style="min-width:0; flex:1;">
+          <div><strong>#${index + 1}</strong> ${stop.name}</div>
+          <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
+        </div>
+        <button type="button" class="btn-stop-item-audio" title="Đọc điểm dừng này (diemdungtieptheo + 2s + tên)">🔊</button>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      `;
+      li.querySelector('.btn-stop-item-audio').addEventListener('click', (e) => {
+        e.stopPropagation();
+        announceNextStop(stop.name);
+      });
+      li.addEventListener('click', () => {
+        map.flyTo([stop.lat, stop.lng], 17);
+        if (stopMarkers[index]) stopMarkers[index].openTooltip();
+      });
+      return li;
     }
 
     function refreshRouteStopsAndNavigation() {
@@ -1863,26 +2624,17 @@
         document.getElementById('turn-guidance-box').classList.add('hidden');
         document.getElementById('map-turn-hud').classList.add('hidden');
 
+        if (activeRouteElevations.length >= 2) {
+          renderElevationChartSvg(null);
+        }
+
         stops.forEach((stop, index) => {
           if (stopMarkers[index]) {
             stopMarkers[index].setTooltipContent(
               `#${index + 1}: ${stop.name} • Cách điểm đầu A: ${formatDistance(stop.distFromA)}`
             );
           }
-
-          const li = document.createElement('li');
-          li.innerHTML = `
-            <div style="min-width:0; flex:1;">
-              <div><strong>#${index + 1}</strong> ${stop.name}</div>
-              <small style="color:#64748b;">Từ điểm đầu A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
-            </div>
-            <span class="badge na-badge">Chưa dẫn đường</span>
-          `;
-          li.addEventListener('click', () => {
-            map.flyTo([stop.lat, stop.lng], 17);
-            if (stopMarkers[index]) stopMarkers[index].openTooltip();
-          });
-          stopListEl.appendChild(li);
+          stopListEl.appendChild(createStopListItemElement(stop, index, 'Chưa dẫn đường', 'na-badge'));
         });
         return;
       }
@@ -1907,6 +2659,10 @@
         }
       }
 
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg(isOnLine && userProj ? userProj.distFromA : null);
+      }
+
       updateRouteFollowingVisuals(userProj);
       updateTurnGuidance(userProj, isOnLine);
 
@@ -1915,18 +2671,56 @@
       } else {
         nearestBox.classList.remove('hidden');
         if (!clientCurrentPos) {
-          nearestBox.innerHTML = `<strong>Điểm dừng tiếp theo:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>`;
+          const fallbackFirstStop = stops[0];
+          nearestBox.innerHTML = `
+            <div class="nearest-stop-flex">
+              <div style="min-width:0; flex:1;">
+                <strong>Điểm dừng tiếp theo:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>
+              </div>
+              <button type="button" id="btn-read-next-stop-now" class="btn-speak-stop" title="Đọc file diemdungtieptheo + nghỉ 2s + tên điểm dừng">🔊 Đọc điểm dừng</button>
+            </div>
+          `;
+          document.getElementById('btn-read-next-stop-now').addEventListener('click', () => {
+            announceNextStop(fallbackFirstStop.name);
+          });
         } else if (!isOnLine) {
-          nearestBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Bạn đang đi lệch khỏi tuyến ${Math.round(userProj.perpDist)} m)</em>`;
+          const fallbackFirstStop = stops[0];
+          nearestBox.innerHTML = `
+            <div class="nearest-stop-flex">
+              <div style="min-width:0; flex:1;">
+                <strong>Khoảng cách theo line:</strong> N/A <em>(Đang đi lệch tuyến ${Math.round(userProj.perpDist)} m)</em>
+              </div>
+              <button type="button" id="btn-read-next-stop-now" class="btn-speak-stop" title="Đọc file diemdungtieptheo + nghỉ 2s + tên điểm dừng">🔊 Đọc điểm dừng</button>
+            </div>
+          `;
+          document.getElementById('btn-read-next-stop-now').addEventListener('click', () => {
+            announceNextStop(fallbackFirstStop.name);
+          });
         } else {
           const aheadStops = stops.filter(s => s.distFromA >= userProj.distFromA);
           if (aheadStops.length > 0) {
             const nearest = aheadStops[0];
             const distAlongLine = nearest.distFromA - userProj.distFromA;
+
             nearestBox.innerHTML = `
-              <strong>Điểm dừng tiếp theo (hướng A → B):</strong> ${nearest.name}<br/>
-              <strong>Khoảng cách theo line:</strong> ${formatDistance(distAlongLine)}
+              <div class="nearest-stop-flex">
+                <div style="min-width:0; flex:1;">
+                  <strong>Điểm dừng tiếp theo (hướng A → B):</strong> ${nearest.name}<br/>
+                  <strong>Khoảng cách theo line:</strong> ${formatDistance(distAlongLine)}
+                </div>
+                <button type="button" id="btn-read-next-stop-now" class="btn-speak-stop" title="Đọc file diemdungtieptheo + nghỉ 2s + tên điểm dừng">🔊 Đọc điểm dừng</button>
+              </div>
             `;
+            document.getElementById('btn-read-next-stop-now').addEventListener('click', () => {
+              announceNextStop(nearest.name);
+            });
+
+            // Tự động đọc điểm dừng tiếp theo khi bật giọng nói và chuyển sang điểm dừng mới
+            const nextStopKey = `${activeRouteDocId}_${nearest.distFromA}_${nearest.name}`;
+            if (voiceGuidanceEnabled && nextStopKey !== lastAnnouncedNextStopKey) {
+              lastAnnouncedNextStopKey = nextStopKey;
+              announceNextStop(nearest.name);
+            }
           } else {
             nearestBox.innerHTML = `<strong>Thông báo:</strong> Bạn đã đi qua tất cả điểm dừng theo hướng A → B.`;
           }
@@ -1954,19 +2748,7 @@
           );
         }
 
-        const li = document.createElement('li');
-        li.innerHTML = `
-          <div style="min-width:0; flex:1;">
-            <div><strong>#${index + 1}</strong> ${stop.name}</div>
-            <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
-          </div>
-          <span class="badge ${badgeClass}">Cách VTHT: ${distText}</span>
-        `;
-        li.addEventListener('click', () => {
-          map.flyTo([stop.lat, stop.lng], 17);
-          if (stopMarkers[index]) stopMarkers[index].openTooltip();
-        });
-        stopListEl.appendChild(li);
+        stopListEl.appendChild(createStopListItemElement(stop, index, `Cách VTHT: ${distText}`, badgeClass));
       });
     }
 
