@@ -93,9 +93,13 @@
       padding: 6px 10px;
       gap: 8px;
       z-index: 1100;
+      height: 44px;
+      align-items: center;
+      flex: none;
     }
     .mobile-view-bar button {
-      padding: 8px 10px;
+      padding: 7px 10px;
+      min-height: 32px;
       font-size: 12.5px;
       background: #334155;
       color: #e2e8f0;
@@ -160,24 +164,27 @@
       }
     }
 
-    /* Responsive cho Mobile (<= 768px) */
+    /* Responsive cho Mobile (<= 768px): Chế độ chia đôi -> Bản đồ ở trên, Bảng điều khiển ở dưới */
     @media (max-width: 768px) {
       #client-app-screen {
         flex-direction: column;
       }
       .mobile-view-bar {
         display: flex;
+        order: 1;
       }
       #map-container {
+        order: 2;
         width: 100%;
-        height: 44%;
+        height: calc((100dvh - 44px) * 0.44);
         flex: none;
       }
       #sidebar {
+        order: 3;
         width: 100%;
         min-width: 100%;
         max-width: 100%;
-        height: 56%;
+        height: calc((100dvh - 44px) * 0.56);
         border-right: none;
         border-top: 2px solid #cbd5e1;
         padding: 12px;
@@ -193,13 +200,17 @@
       }
       #client-app-screen.mobile-panel-only #sidebar {
         height: calc(100dvh - 44px);
+        border-top: none;
       }
       #off-route-banner {
         top: 54px;
         max-width: calc(100% - 24px);
       }
-      button {
+      #sidebar button {
         min-height: 40px;
+      }
+      #sidebar .btn-logout-mini {
+        min-height: auto;
       }
     }
 
@@ -210,6 +221,7 @@
       border-bottom: 2px solid #0284c7;
       padding-bottom: 8px;
       gap: 8px;
+      flex: none;
     }
     .sidebar-header h2 { font-size: 16.5px; color: #0f172a; }
     .client-user-bar {
@@ -248,6 +260,8 @@
     button.secondary:hover { background: #334155; }
     button.success { background: #16a34a; }
     button.success:hover { background: #15803d; }
+    button.warning { background: #d97706; }
+    button.warning:hover { background: #b45309; }
     button.danger { background: #dc2626; }
     button.danger:hover { background: #b91c1c; }
 
@@ -271,12 +285,13 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      flex: none;
     }
     .received-routes-list {
       list-style: none;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      max-height: 215px;
+      max-height: 185px;
       overflow-y: auto;
       background: #ffffff;
     }
@@ -352,6 +367,26 @@
       font-size: 13px;
       line-height: 1.5;
     }
+    .status-pill-preview {
+      display: inline-block;
+      background: #fef3c7;
+      color: #b45309;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
+    .status-pill-navigating {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
 
     .idle-hint-box {
       background: #f8fafc;
@@ -368,7 +403,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      min-height: 140px;
+      min-height: 130px;
     }
     #stop-list {
       list-style: none;
@@ -462,7 +497,7 @@
       <button id="btn-view-panel">Bảng điều khiển</button>
     </div>
 
-    <!-- BẢNG ĐIỀU KHIỂN -->
+    <!-- BẢNG ĐIỀU KHIỂN (Nằm dưới bản đồ khi chia đôi trên điện thoại) -->
     <div id="sidebar">
       <div class="sidebar-header">
         <h2>Dẫn Đường Lộ Trình</h2>
@@ -472,11 +507,11 @@
         </div>
       </div>
 
-      <!-- Danh sách lộ trình nhận từ Admin (mới nhất nằm trên, chỉ mở khi ấn vào) -->
+      <!-- Danh sách lộ trình nhận từ Admin (mới nhất nằm trên, chỉ mở chi tiết khi ấn vào) -->
       <div class="received-routes-box">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
           <strong>Lộ trình đã nhận (<span id="received-route-count">0</span>)</strong>
-          <small style="color:#64748b;">Chạm vào tuyến để mở</small>
+          <small style="color:#64748b;">Chạm vào tuyến để xem chi tiết</small>
         </div>
         <input
           type="search"
@@ -493,15 +528,18 @@
       <!-- Gợi ý khi chưa chọn lộ trình nào -->
       <div id="idle-route-hint" class="idle-hint-box">
         Chưa mở lộ trình nào.<br/>
-        Hãy chọn một lộ trình trong danh sách phía trên để bắt đầu dẫn đường.
+        Hãy chọn một lộ trình trong danh sách phía trên để xem chi tiết.
       </div>
 
-      <!-- Khu vực thông tin & dẫn đường khi người dùng đã ấn mở 1 lộ trình -->
+      <!-- Khu vực chi tiết & dẫn đường khi người dùng đã ấn mở 1 lộ trình -->
       <div id="active-route-section" class="hidden" style="display:flex; flex-direction:column; gap:10px; flex:1; min-height:0;">
         <div id="route-summary" class="info-metric"></div>
 
+        <!-- Thanh nút điều khiển: Khi mới mở chi tiết hiện [Bắt đầu] + [Đóng tuyến]; khi đang dẫn đường hiện [Dừng] + [Cảnh báo lệch đường] + [Đóng tuyến] -->
         <div class="row-btns">
-          <button id="btn-toggle-alert" class="success">🔊 Cảnh báo lệch tuyến: BẬT</button>
+          <button id="btn-start-navigation" class="success">▶ Bắt đầu</button>
+          <button id="btn-stop-navigation" class="warning hidden" style="flex:none; padding:9px 11px;">⏹ Dừng</button>
+          <button id="btn-toggle-alert" class="success hidden">🔊 Cảnh báo lệch đường: BẬT</button>
           <button id="btn-close-route" class="secondary" style="flex:none; padding:9px 12px;">Đóng tuyến</button>
         </div>
 
@@ -517,7 +555,7 @@
       </div>
     </div>
 
-    <!-- VÙNG BẢN ĐỒ -->
+    <!-- VÙNG BẢN ĐỒ (Nằm trên bảng điều khiển khi chia đôi trên điện thoại) -->
     <div id="map-container">
       <div id="off-route-banner" class="hidden">
         ⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình!
@@ -674,10 +712,11 @@
     btnViewMap.addEventListener('click', () => setMobileViewMode('map'));
     btnViewPanel.addEventListener('click', () => setMobileViewMode('panel'));
 
-    // --- TRẠNG THÁI LỘ TRÌNH & ĐỊNH VỊ CLIENT ---
+    // --- TRẠNG THÁI LỘ TRÌNH & DẪN ĐƯỜNG CLIENT ---
     let receivedRoutesList = [];
     let openedRouteDocIds = new Set();
-    let activeRouteDocId = null; // Mặc định null: KHÔNG tự động mở lộ trình khi mới nhận
+    let activeRouteDocId = null; // null = chưa mở tuyến; khác null = đang mở chi tiết tuyến
+    let isNavigating = false;    // false = mới mở chi tiết (chưa chạy dẫn đường); true = đã ấn Bắt đầu
     let routePoints = [];
     let cumulativeDistances = [];
     let totalRouteDistance = 0;
@@ -733,8 +772,15 @@
       } catch {}
     }
 
+    function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try { wakeLockSentinel.release(); } catch {}
+        wakeLockSentinel = null;
+      }
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && activeRouteDocId) {
+      if (document.visibilityState === 'visible' && activeRouteDocId && isNavigating) {
         requestWakeLock();
       }
     });
@@ -802,15 +848,13 @@
           });
         });
 
-        // Sắp xếp lộ trình mới nhận nằm phía trên (giảm dần theo thời gian nhận)
         items.sort((a, b) => b.createdMillis - a.createdMillis);
         receivedRoutesList = items;
 
-        // Nếu người dùng đang mở 1 lộ trình cụ thể, cập nhật dữ liệu mới nhất của đúng tuyến đó (hoặc đóng nếu đã bị Admin xóa)
         if (activeRouteDocId) {
           const stillActiveRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
           if (stillActiveRoute) {
-            renderActiveRouteOnMap(stillActiveRoute, false);
+            renderActiveRouteDetail(stillActiveRoute, false);
           } else {
             closeActiveRoute(true);
           }
@@ -859,11 +903,16 @@
         if (isSelected) li.classList.add('selected');
         if (!isOpened) li.classList.add('unread-item');
 
-        const statusBadge = isSelected
-          ? `<span class="badge-opened" style="background:#0284c7; color:#fff;">Đang mở</span>`
-          : (!isOpened
-              ? `<span class="badge-new">MỚI</span>`
-              : `<span class="badge-opened">Đã xem</span>`);
+        let statusBadge = '';
+        if (isSelected && isNavigating) {
+          statusBadge = `<span class="badge-opened" style="background:#16a34a; color:#fff;">Đang dẫn đường</span>`;
+        } else if (isSelected) {
+          statusBadge = `<span class="badge-opened" style="background:#0284c7; color:#fff;">Đang xem</span>`;
+        } else if (!isOpened) {
+          statusBadge = `<span class="badge-new">MỚI</span>`;
+        } else {
+          statusBadge = `<span class="badge-opened">Đã xem</span>`;
+        }
 
         li.innerHTML = `
           <div class="route-item-top">
@@ -876,13 +925,17 @@
           </div>
         `;
 
-        // Chỉ mở lộ trình khi người dùng ấn vào mục này
+        // Ấn vào lộ trình -> Mở chi tiết (CHƯA chạy dẫn đường)
         li.addEventListener('click', () => {
+          if (activeRouteDocId !== route.docId) {
+            isNavigating = false;
+            releaseWakeLock();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          }
           activeRouteDocId = route.docId;
           markRouteAsOpened(route.docId);
-          renderActiveRouteOnMap(route, true);
+          renderActiveRouteDetail(route, true);
           renderReceivedRoutesList();
-          requestWakeLock();
         });
 
         listEl.appendChild(li);
@@ -978,7 +1031,38 @@
       document.getElementById('off-route-banner').classList.add('hidden');
     }
 
-    function renderActiveRouteOnMap(routeData, fitBoundsToRoute = true) {
+    function updateNavigationControlButtons() {
+      const btnStart = document.getElementById('btn-start-navigation');
+      const btnStop = document.getElementById('btn-stop-navigation');
+      const btnAlert = document.getElementById('btn-toggle-alert');
+
+      if (isNavigating) {
+        btnStart.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+        btnAlert.classList.remove('hidden');
+      } else {
+        btnStart.classList.remove('hidden');
+        btnStop.classList.add('hidden');
+        btnAlert.classList.add('hidden');
+        document.getElementById('off-route-banner').classList.add('hidden');
+        document.getElementById('nearest-stop-info').classList.add('hidden');
+      }
+    }
+
+    function renderRouteSummaryBox(routeData) {
+      const statusBadge = isNavigating
+        ? `<span class="status-pill-navigating">🟢 Đang chạy dẫn đường & cảnh báo lệch đường</span>`
+        : `<span class="status-pill-preview">👁️ Đang xem chi tiết (Ấn Bắt đầu để chạy dẫn đường)</span>`;
+
+      document.getElementById('route-summary').innerHTML = `
+        ${statusBadge}<br/>
+        <strong>Lộ trình:</strong> ${routeData.routeName}<br/>
+        <strong>Nhận lúc:</strong> ${formatReceivedTimestamp(routeData.createdMillis)} (từ ${routeData.createdByAdmin})<br/>
+        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+      `;
+    }
+
+    function renderActiveRouteDetail(routeData, fitBoundsToRoute = true) {
       clearMapRouteLayers();
 
       routePoints = (routeData.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
@@ -1012,23 +1096,79 @@
       });
 
       document.getElementById('idle-route-hint').classList.add('hidden');
-      document.getElementById('active-route-section').classList.remove('hidden');
+      const activeSection = document.getElementById('active-route-section');
+      activeSection.classList.remove('hidden');
 
-      document.getElementById('route-summary').innerHTML = `
-        <strong>Đang mở lộ trình:</strong> ${routeData.routeName}<br/>
-        <strong>Nhận lúc:</strong> ${formatReceivedTimestamp(routeData.createdMillis)} (từ ${routeData.createdByAdmin})<br/>
-        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
-      `;
+      renderRouteSummaryBox(routeData);
+      updateNavigationControlButtons();
 
       if (fitBoundsToRoute) {
         map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
+        activeSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
-      refreshNavigationMetrics();
+      refreshRouteStopsAndNavigation();
     }
+
+    // --- BẮT ĐẦU / DỪNG DẪN ĐƯỜNG / ĐÓNG TUYẾN ---
+    document.getElementById('btn-start-navigation').addEventListener('click', () => {
+      if (!activeRouteDocId) return;
+      const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      if (!routeData) return;
+
+      isNavigating = true;
+      consecutiveOffRouteCount = 0;
+      lastAlertTimestamp = 0;
+
+      // Kích hoạt quyền âm thanh trên trình duyệt di động ngay tại thao tác chạm Bắt đầu
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const initUtter = new SpeechSynthesisUtterance('Bắt đầu dẫn đường.');
+          initUtter.lang = 'vi-VN';
+          initUtter.rate = 1.05;
+          window.speechSynthesis.speak(initUtter);
+        } catch {}
+      }
+
+      requestWakeLock();
+      renderRouteSummaryBox(routeData);
+      updateNavigationControlButtons();
+      renderReceivedRoutesList();
+      refreshRouteStopsAndNavigation();
+
+      if (clientCurrentPos) {
+        map.flyTo([clientCurrentPos.lat, clientCurrentPos.lng], 16);
+      } else if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => renderClientLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true),
+          () => {},
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+    });
+
+    document.getElementById('btn-stop-navigation').addEventListener('click', () => {
+      isNavigating = false;
+      consecutiveOffRouteCount = 0;
+      releaseWakeLock();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      if (routeData) {
+        renderRouteSummaryBox(routeData);
+      }
+      updateNavigationControlButtons();
+      renderReceivedRoutesList();
+      refreshRouteStopsAndNavigation();
+    });
 
     function closeActiveRoute(wasDeletedByAdmin = false) {
       activeRouteDocId = null;
+      isNavigating = false;
+      releaseWakeLock();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
       clearMapRouteLayers();
       document.getElementById('active-route-section').classList.add('hidden');
       document.getElementById('idle-route-hint').classList.remove('hidden');
@@ -1042,8 +1182,10 @@
       closeActiveRoute(false);
     });
 
-    // --- CẬP NHẬT KHOẢNG CÁCH ĐIỂM DỪNG & CẢNH BÁO LỆCH TUYẾN ---
+    // --- CẬP NHẬT DANH SÁCH ĐIỂM DỪNG & CHỈ CHẠY CẢNH BÁO KHI ĐÃ ẤN BẮT ĐẦU ---
     function triggerOffRouteAlert(perpDistMeters) {
+      if (!isNavigating) return;
+
       const banner = document.getElementById('off-route-banner');
       banner.textContent = `⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình (${Math.round(perpDistMeters)} m)!`;
       banner.classList.remove('hidden');
@@ -1071,7 +1213,7 @@
       }
     }
 
-    function refreshNavigationMetrics() {
+    function refreshRouteStopsAndNavigation() {
       if (!activeRouteDocId || routePoints.length < 2) return;
 
       const stopListEl = document.getElementById('stop-list');
@@ -1081,6 +1223,36 @@
       stopCountEl.textContent = stops.length;
       stopListEl.innerHTML = '';
 
+      // Nếu mới mở chi tiết (chưa ấn Bắt đầu): chỉ hiển thị danh sách điểm dừng tĩnh, không chạy dẫn đường/cảnh báo
+      if (!isNavigating) {
+        nearestBox.classList.add('hidden');
+        document.getElementById('off-route-banner').classList.add('hidden');
+
+        stops.forEach((stop, index) => {
+          if (stopMarkers[index]) {
+            stopMarkers[index].setTooltipContent(
+              `#${index + 1}: ${stop.name} • Cách điểm đầu A: ${formatDistance(stop.distFromA)}`
+            );
+          }
+
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div><strong>#${index + 1}</strong> ${stop.name}</div>
+              <small style="color:#64748b;">Từ điểm đầu A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
+            </div>
+            <span class="badge na-badge">Chưa dẫn đường</span>
+          `;
+          li.addEventListener('click', () => {
+            map.flyTo([stop.lat, stop.lng], 17);
+            if (stopMarkers[index]) stopMarkers[index].openTooltip();
+          });
+          stopListEl.appendChild(li);
+        });
+        return;
+      }
+
+      // Đã ấn Bắt đầu (isNavigating === true): chạy dẫn đường và kiểm tra lệch đường
       let userProj = null;
       let isOnLine = false;
 
@@ -1092,21 +1264,20 @@
           document.getElementById('off-route-banner').classList.add('hidden');
         } else if (userProj) {
           consecutiveOffRouteCount++;
-          if (consecutiveOffRouteCount >= 2) {
+          if (consecutiveOffRouteCount >= 2 || userProj.perpDist > 45) {
             triggerOffRouteAlert(userProj.perpDist);
           }
         }
       }
 
-      // Cập nhật thông tin điểm dừng gần nhất hướng A -> B
       if (stops.length === 0) {
         nearestBox.classList.add('hidden');
       } else {
         nearestBox.classList.remove('hidden');
         if (!clientCurrentPos) {
-          nearestBox.innerHTML = `<strong>Điểm dừng gần nhất:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>`;
+          nearestBox.innerHTML = `<strong>Điểm dừng tiếp theo:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>`;
         } else if (!isOnLine) {
-          nearestBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Bạn đang ở ngoài tuyến ${Math.round(userProj.perpDist)} m)</em>`;
+          nearestBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Bạn đang đi lệch khỏi tuyến ${Math.round(userProj.perpDist)} m)</em>`;
         } else {
           const aheadStops = stops.filter(s => s.distFromA >= userProj.distFromA);
           if (aheadStops.length > 0) {
@@ -1122,7 +1293,6 @@
         }
       }
 
-      // Render từng điểm dừng kèm khoảng cách theo line
       stops.forEach((stop, index) => {
         let distText = 'N/A';
         let badgeClass = 'na-badge';
@@ -1164,11 +1334,11 @@
       offRouteAlertEnabled = !offRouteAlertEnabled;
       const btn = document.getElementById('btn-toggle-alert');
       if (offRouteAlertEnabled) {
-        btn.textContent = '🔊 Cảnh báo lệch tuyến: BẬT';
+        btn.textContent = '🔊 Cảnh báo lệch đường: BẬT';
         btn.classList.remove('secondary');
         btn.classList.add('success');
       } else {
-        btn.textContent = '🔇 Cảnh báo lệch tuyến: TẮT';
+        btn.textContent = '🔇 Cảnh báo lệch đường: TẮT';
         btn.classList.remove('success');
         btn.classList.add('secondary');
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1194,7 +1364,9 @@
         map.flyTo([lat, lng], 17);
       }
 
-      refreshNavigationMetrics();
+      if (activeRouteDocId && isNavigating) {
+        refreshRouteStopsAndNavigation();
+      }
     }
 
     function startWatchingClientPosition() {
