@@ -132,7 +132,7 @@
     }
     .btn-locate-map:hover { background: #eff6ff; border-color: #0284c7; color: #0369a1; }
 
-    /* Thẻ chỉ hướng nổi trên bản đồ (hữu ích khi ẩn bảng điều khiển) */
+    /* Thẻ chỉ hướng nổi trên bản đồ */
     #map-turn-hud {
       position: absolute;
       top: 12px;
@@ -172,22 +172,18 @@
       text-overflow: ellipsis;
     }
 
-    /* Cảnh báo lệch tuyến nổi trên bản đồ */
+    /* Cảnh báo lệch tuyến đặt bên dưới thông tin lộ trình */
     #off-route-banner {
-      position: absolute;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 1050;
       background: #dc2626;
       color: #ffffff;
-      padding: 10px 16px;
-      border-radius: 8px;
+      padding: 10px 12px;
+      border-radius: 6px;
       font-weight: 700;
-      font-size: 13.5px;
-      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+      font-size: 13px;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35);
       text-align: center;
-      max-width: calc(100% - 24px);
+      line-height: 1.4;
+      flex: none;
       animation: pulseAlert 1.2s infinite;
     }
     @keyframes pulseAlert {
@@ -656,6 +652,11 @@
       <div id="active-route-section" class="hidden" style="display:flex; flex-direction:column; gap:9px; flex:1; min-height:0;">
         <div id="route-summary" class="info-metric"></div>
 
+        <!-- Cảnh báo lệch đường đặt ngay bên dưới thông tin lộ trình -->
+        <div id="off-route-banner" class="hidden">
+          ⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình!
+        </div>
+
         <!-- Nút chính: Bắt đầu / Dừng & Đóng tuyến -->
         <div class="row-btns">
           <button id="btn-start-navigation" class="success">▶ Bắt đầu</button>
@@ -702,9 +703,6 @@
           <div id="hud-turn-main" class="hud-main">Đi thẳng theo lộ trình</div>
           <div id="hud-turn-sub" class="hud-sub">Đang dẫn đường A → B</div>
         </div>
-      </div>
-      <div id="off-route-banner" class="hidden">
-        ⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình!
       </div>
       <button id="btn-client-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
         📍 Vị trí hiện tại
@@ -883,13 +881,15 @@
     let clientAccuracyCircle = null;
 
     // Trạng thái các công tắc tính năng dẫn đường
-    let followRouteEnabled = true;      // Bật/tắt dẫn đường theo hướng lộ trình (bám camera + mũi tên hướng + tô tiến trình)
+    let followRouteEnabled = true;      // Bật/tắt dẫn đường theo hướng lộ trình
     let voiceGuidanceEnabled = true;    // Bật/tắt chỉ đường rẽ trái/phải bằng giọng nói
     let offRouteAlertEnabled = true;    // Bật/tắt cảnh báo lệch đường
 
     let userManualDragUntil = 0;
     let consecutiveOffRouteCount = 0;
     let lastAlertTimestamp = 0;
+    let isCurrentlyOffRoute = false;
+    let offRouteVibrateTimer = null;
     let lastSpokenVoiceText = '';
     let spokenManeuverStages = new Set();
     let wakeLockSentinel = null;
@@ -999,6 +999,42 @@
       } catch {}
     }
 
+    // --- QUẢN LÝ RUNG LIÊN TỤC KHI CÒN BÊN NGOÀI TUYẾN ĐƯỜNG ---
+    function pulseDeviceVibration() {
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate([350, 150, 350]);
+        } catch {}
+      }
+    }
+
+    function startOffRouteVibration() {
+      isCurrentlyOffRoute = true;
+      if (!offRouteAlertEnabled || !isNavigating) return;
+
+      pulseDeviceVibration();
+      if (!offRouteVibrateTimer) {
+        offRouteVibrateTimer = setInterval(() => {
+          if (isNavigating && isCurrentlyOffRoute && offRouteAlertEnabled) {
+            pulseDeviceVibration();
+          } else {
+            stopOffRouteVibration();
+          }
+        }, 2500);
+      }
+    }
+
+    function stopOffRouteVibration() {
+      isCurrentlyOffRoute = false;
+      if (offRouteVibrateTimer) {
+        clearInterval(offRouteVibrateTimer);
+        offRouteVibrateTimer = null;
+      }
+      if (navigator.vibrate) {
+        try { navigator.vibrate(0); } catch {}
+      }
+    }
+
     // --- LẮNG NGHE LỘ TRÌNH GỬI TỚI CLIENT ---
     function subscribeReceivedRoutes(username) {
       if (unsubscribeClientRoutes) unsubscribeClientRoutes();
@@ -1106,6 +1142,7 @@
             isNavigating = false;
             hasArrivedAtB = false;
             spokenManeuverStages.clear();
+            stopOffRouteVibration();
             releaseWakeLock();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           }
@@ -1161,13 +1198,11 @@
       for (let i = 1; i < routePoints.length - 1; i++) {
         const distAtVertex = cumulativeDistances[i];
 
-        // Lấy điểm lùi lại ~18m trước đỉnh i để tránh nhiễu GPS
         let backIdx = i - 1;
         while (backIdx > 0 && (distAtVertex - cumulativeDistances[backIdx]) < WINDOW_METERS) {
           backIdx--;
         }
 
-        // Lấy điểm tiến tới ~18m sau đỉnh i
         let fwdIdx = i + 1;
         while (fwdIdx < routePoints.length - 1 && (cumulativeDistances[fwdIdx] - distAtVertex) < WINDOW_METERS) {
           fwdIdx++;
@@ -1319,6 +1354,7 @@
     }
 
     function clearMapRouteLayers() {
+      stopOffRouteVibration();
       clearRouteProgressLayers();
       if (polylineLayer) {
         map.removeLayer(polylineLayer);
@@ -1387,7 +1423,6 @@
         remainingPolylineLayer.setLatLngs(remainingCoords);
       }
 
-      // Tính góc hướng di chuyển dọc theo đoạn tuyến hiện tại (A -> B)
       const pFrom = routePoints[segIdx];
       const pTo = routePoints[Math.min(segIdx + 1, routePoints.length - 1)];
       const routeHeading = computeBearing(pFrom, pTo);
@@ -1491,7 +1526,6 @@
 
       setTurnDisplay(displayIcon, mainHeadline, subHeadline);
 
-      // Tạo câu đọc giọng nói tự nhiên & kích hoạt đúng ngưỡng khoảng cách
       const roundedMeters = Math.max(10, Math.round(distToTurn / 10) * 10);
       const currentVoicePhrase = nextTurn.isDestination
         ? (distToTurn <= 35 ? 'Bạn sắp đến điểm cuối B.' : `Đi thẳng khoảng ${roundedMeters} mét nữa để đến điểm cuối B.`)
@@ -1501,7 +1535,6 @@
 
       if (!voiceGuidanceEnabled) return;
 
-      // Mốc 1: Báo trước khi cách chỗ rẽ từ 90m đến 145m
       const preWarnKey = `${nextTurn.id}_pre`;
       if (distToTurn >= 90 && distToTurn <= 145 && !spokenManeuverStages.has(preWarnKey)) {
         spokenManeuverStages.add(preWarnKey);
@@ -1509,7 +1542,6 @@
         return;
       }
 
-      // Mốc 2: Báo chuẩn bị rẽ khi cách chỗ rẽ <= 38m
       const actWarnKey = `${nextTurn.id}_act`;
       if (distToTurn <= 38 && distToTurn >= 0 && !spokenManeuverStages.has(actWarnKey)) {
         spokenManeuverStages.add(actWarnKey);
@@ -1531,6 +1563,7 @@
         togglesGrid.classList.remove('hidden');
         syncToggleButtonsAppearance();
       } else {
+        stopOffRouteVibration();
         btnStart.classList.remove('hidden');
         btnStop.classList.add('hidden');
         togglesGrid.classList.add('hidden');
@@ -1657,6 +1690,7 @@
       lastAlertTimestamp = 0;
       userManualDragUntil = 0;
       spokenManeuverStages.clear();
+      stopOffRouteVibration();
 
       checkAndMarkArrivalAtB(false);
 
@@ -1686,6 +1720,7 @@
       hasArrivedAtB = false;
       consecutiveOffRouteCount = 0;
       spokenManeuverStages.clear();
+      stopOffRouteVibration();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -1726,6 +1761,7 @@
       isNavigating = false;
       hasArrivedAtB = false;
       spokenManeuverStages.clear();
+      stopOffRouteVibration();
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -1776,8 +1812,11 @@
     document.getElementById('btn-toggle-alert').addEventListener('click', () => {
       offRouteAlertEnabled = !offRouteAlertEnabled;
       syncToggleButtonsAppearance();
-      if (!offRouteAlertEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (!offRouteAlertEnabled) {
+        stopOffRouteVibration();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } else if (isNavigating && isCurrentlyOffRoute) {
+        startOffRouteVibration();
       }
     });
 
@@ -1789,15 +1828,17 @@
       banner.textContent = `⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình (${Math.round(perpDistMeters)} m)!`;
       banner.classList.remove('hidden');
 
-      if (!offRouteAlertEnabled) return;
+      if (!offRouteAlertEnabled) {
+        stopOffRouteVibration();
+        return;
+      }
+
+      // Duy trì rung liên tục khi còn ở bên ngoài tuyến đường
+      startOffRouteVibration();
 
       const now = Date.now();
       if (now - lastAlertTimestamp < 12000) return;
       lastAlertTimestamp = now;
-
-      if (navigator.vibrate) {
-        navigator.vibrate([300, 150, 300, 150, 400]);
-      }
 
       speakVietnamese(
         `Cảnh báo! Bạn đang đi lệch khỏi lộ trình ${Math.round(perpDistMeters)} mét.`,
@@ -1816,6 +1857,7 @@
       stopListEl.innerHTML = '';
 
       if (!isNavigating) {
+        stopOffRouteVibration();
         nearestBox.classList.add('hidden');
         document.getElementById('off-route-banner').classList.add('hidden');
         document.getElementById('turn-guidance-box').classList.add('hidden');
@@ -1855,6 +1897,7 @@
         if (userProj && userProj.perpDist <= ON_LINE_TOLERANCE_METERS) {
           isOnLine = true;
           consecutiveOffRouteCount = 0;
+          stopOffRouteVibration();
           document.getElementById('off-route-banner').classList.add('hidden');
         } else if (userProj) {
           consecutiveOffRouteCount++;
