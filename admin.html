@@ -301,13 +301,24 @@
     .route-item-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
+    .btn-rename-route {
+      flex: none;
+      min-height: auto;
+      padding: 5px 7px;
+      font-size: 11.5px;
+      background: #0284c7;
+      color: #ffffff;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-rename-route:hover { background: #0369a1; }
     .btn-delete-selective {
       flex: none;
       min-height: auto;
-      padding: 5px 8px;
+      padding: 5px 7px;
       font-size: 11.5px;
       background: #ea580c;
       color: #ffffff;
@@ -318,7 +329,7 @@
     .btn-delete-route {
       flex: none;
       min-height: auto;
-      padding: 5px 8px;
+      padding: 5px 7px;
       font-size: 11.5px;
       background: #dc2626;
       color: #ffffff;
@@ -552,7 +563,7 @@
       <div class="saved-routes-box">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
           <strong>Lộ trình đã tạo (<span id="created-route-count">0</span>)</strong>
-          <small style="color:#64748b;">Chạm xem • Xóa chọn máy / Tất cả</small>
+          <small style="color:#64748b;">Chạm xem / ẩn • Đổi tên • Xóa</small>
         </div>
         <input
           type="search"
@@ -629,6 +640,19 @@
       <div class="row-btns">
         <button id="btn-stop-ok" class="success">OK</button>
         <button id="btn-stop-cancel" class="secondary">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal đổi tên lộ trình -->
+  <div id="modal-rename-route" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Đổi tên lộ trình</h3>
+      <label>Tên lộ trình mới:</label>
+      <input type="text" id="rename-route-input" placeholder="Nhập tên lộ trình mới..." />
+      <div class="row-btns">
+        <button id="btn-rename-confirm" class="success">Lưu tên mới</button>
+        <button id="btn-rename-cancel" class="secondary">Hủy</button>
       </div>
     </div>
   </div>
@@ -924,10 +948,20 @@
         : `<br/><em>Chưa gửi tới máy Client nào</em>`;
 
       summaryEl.innerHTML = `
-        <strong>Lộ trình:</strong> ${routeName}<br/>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
+          <div style="min-width:0; word-break:break-word;"><strong>Lộ trình:</strong> ${routeName}</div>
+          <button type="button" id="btn-summary-rename-route" class="btn-rename-route" title="Đổi tên lộ trình">✏️ Đổi tên</button>
+        </div>
         <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
         ${clientLine}
       `;
+
+      const renameBtn = document.getElementById('btn-summary-rename-route');
+      if (renameBtn && currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
+        renameBtn.addEventListener('click', () => {
+          openRenameRouteModal(allGroupedRoutesCache.get(currentRouteGroupId));
+        });
+      }
 
       const inlineBtn = document.getElementById('btn-summary-selective-delete');
       if (inlineBtn && currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
@@ -936,6 +970,74 @@
         });
       }
     }
+
+    // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH ---
+    let renameTargetGroup = null;
+    const modalRenameRoute = document.getElementById('modal-rename-route');
+    const renameRouteInput = document.getElementById('rename-route-input');
+
+    function openRenameRouteModal(grp) {
+      if (!grp) return;
+      renameTargetGroup = grp;
+      renameRouteInput.value = grp.routeName || '';
+      modalRenameRoute.classList.remove('hidden');
+      renameRouteInput.focus();
+      renameRouteInput.select();
+    }
+
+    function closeRenameRouteModal() {
+      renameTargetGroup = null;
+      modalRenameRoute.classList.add('hidden');
+    }
+
+    async function confirmRenameRoute() {
+      if (!renameTargetGroup) return;
+      const newName = renameRouteInput.value.trim();
+      if (!newName) {
+        alert('Vui lòng nhập tên lộ trình mới!');
+        renameRouteInput.focus();
+        return;
+      }
+      if (newName === renameTargetGroup.routeName) {
+        closeRenameRouteModal();
+        return;
+      }
+
+      const btnConfirm = document.getElementById('btn-rename-confirm');
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = 'Đang lưu...';
+
+      try {
+        await Promise.all(
+          renameTargetGroup.docIds.map(docId =>
+            updateDoc(doc(db, 'routes', docId), { routeName: newName })
+          )
+        );
+
+        if (currentRouteGroupId === renameTargetGroup.groupId) {
+          document.getElementById('route-name-input').value = newName;
+          updateActiveRouteSummaryUI(newName);
+        }
+
+        closeRenameRouteModal();
+      } catch (err) {
+        alert('Lỗi khi đổi tên lộ trình: ' + err.message);
+      } finally {
+        btnConfirm.disabled = false;
+        btnConfirm.textContent = 'Lưu tên mới';
+      }
+    }
+
+    document.getElementById('btn-rename-confirm').addEventListener('click', confirmRenameRoute);
+    document.getElementById('btn-rename-cancel').addEventListener('click', closeRenameRouteModal);
+    renameRouteInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmRenameRoute();
+      } else if (e.key === 'Escape') {
+        closeRenameRouteModal();
+      }
+    });
 
     // --- RENDER DANH SÁCH LỘ TRÌNH ĐÃ TẠO (CÓ LỌC THEO Ô TÌM KIẾM NGAY BÊN DƯỚI) ---
     function renderCreatedRoutesList() {
@@ -978,8 +1080,12 @@
 
       filteredList.forEach(grp => {
         const li = document.createElement('li');
-        if (grp.groupId === currentRouteGroupId) {
+        const isSelected = grp.groupId === currentRouteGroupId;
+        if (isSelected) {
           li.classList.add('selected');
+          li.title = 'Ấn lại để ẩn thông tin chi tiết lộ trình';
+        } else {
+          li.title = 'Ấn để xem thông tin chi tiết lộ trình';
         }
 
         let clientStatus = '<em>Chưa gửi client</em>';
@@ -994,11 +1100,12 @@
           : '';
 
         li.innerHTML = `
-          <div style="flex:1; min-width:0; padding-right:6px;">
+          <div style="flex:1; min-width:0; padding-right:4px;">
             <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${grp.routeName}</div>
             <small style="color:#64748b;">${(grp.totalDistance / 1000).toFixed(2)} km • ${grp.stops.length} điểm dừng • ${clientStatus}</small>
           </div>
           <div class="route-item-actions">
+            <button type="button" class="btn-rename-route" title="Đổi tên lộ trình">Đổi tên</button>
             ${selectiveBtnHtml}
             <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và tất cả Client nhận">Xóa tất cả</button>
           </div>
@@ -1006,7 +1113,17 @@
 
         li.addEventListener('click', (e) => {
           if (e.target.closest('.route-item-actions')) return;
+          if (currentRouteGroupId === grp.groupId) {
+            resetWorkspaceToInitial();
+            renderCreatedRoutesList();
+            return;
+          }
           loadExistingRouteToAdminMap(grp);
+        });
+
+        li.querySelector('.btn-rename-route').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRenameRouteModal(grp);
         });
 
         const selectiveBtn = li.querySelector('.btn-delete-selective');
@@ -1029,6 +1146,7 @@
             await Promise.all(grp.docIds.map(id => deleteDoc(doc(db, 'routes', id))));
             if (currentRouteGroupId === grp.groupId) {
               resetWorkspaceToInitial();
+              renderCreatedRoutesList();
             }
           } catch (err) {
             alert('Lỗi khi xóa lộ trình: ' + err.message);
@@ -1092,6 +1210,7 @@
           const activeGrp = groupsMap.get(currentRouteGroupId);
           currentGroupDocIds = activeGrp.docIds;
           currentRouteTargetClients = activeGrp.targetClients;
+          document.getElementById('route-name-input').value = activeGrp.routeName;
           updateActiveRouteSummaryUI(activeGrp.routeName);
         }
 
@@ -1491,6 +1610,7 @@
       currentRouteGroupId = null;
       currentGroupDocIds = [];
       currentRouteTargetClients = [];
+      renderCreatedRoutesList();
       mode = 'IDLE';
       document.getElementById('route-name-input').value = '';
       document.getElementById('route-setup-box').classList.remove('hidden');
@@ -1549,6 +1669,7 @@
     document.getElementById('gpx-file-input').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      const autoRouteName = file.name.replace(/\.gpx$/i, '').trim();
       const reader = new FileReader();
       reader.onload = (ev) => {
         const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
@@ -1558,6 +1679,9 @@
           return;
         }
         clearMapData();
+        if (autoRouteName) {
+          document.getElementById('route-name-input').value = autoRouteName;
+        }
         routePoints = pts.map(node => ({
           lat: parseFloat(node.getAttribute('lat')),
           lng: parseFloat(node.getAttribute('lon'))
@@ -1660,7 +1784,7 @@
 
       mode = 'READY';
       document.getElementById('btn-finish-route').classList.add('hidden');
-      document.getElementById('setup-instruction').textContent = `Đã hoàn tất lộ trình: "${routeName}"`;
+      document.getElementById('route-setup-box').classList.add('hidden');
 
       const summaryEl = document.getElementById('route-summary');
       summaryEl.classList.remove('hidden');
