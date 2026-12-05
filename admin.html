@@ -327,65 +327,6 @@
     }
     .btn-delete-route:hover { background: #b91c1c; }
 
-    /* Khung tìm kiếm & gỡ nhanh user đã nhận lộ trình (đặt ngay trên nút Thêm điểm dừng) */
-    .assigned-users-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .assigned-users-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-      color: #334155;
-    }
-    .assigned-users-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      max-height: 110px;
-      overflow-y: auto;
-      padding-top: 2px;
-    }
-    .assigned-user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 16px;
-      padding: 3px 6px 3px 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #0f172a;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-    .btn-revoke-user-x {
-      flex: none;
-      min-height: auto;
-      width: 20px;
-      height: 20px;
-      padding: 0;
-      border-radius: 50%;
-      background: #fee2e2;
-      color: #dc2626;
-      font-weight: 800;
-      font-size: 12px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .btn-revoke-user-x:hover {
-      background: #dc2626;
-      color: #ffffff;
-    }
-
     #stop-list-wrapper {
       flex: 1;
       display: flex;
@@ -648,22 +589,6 @@
 
       <!-- Các nút chức năng chỉ khả dụng sau khi Hoàn tất lộ trình -->
       <div id="post-route-controls" class="btn-group hidden">
-        <!-- Thanh tìm kiếm các user đã được gửi lộ trình + nút X gỡ khỏi máy client (ngay trên nút Thêm điểm dừng) -->
-        <div class="assigned-users-box">
-          <div class="assigned-users-header">
-            <strong>User đã nhận lộ trình (<span id="assigned-users-count">0</span>)</strong>
-            <small style="color:#64748b;">Ấn X để gỡ khỏi máy client</small>
-          </div>
-          <input
-            type="search"
-            id="assigned-users-search"
-            class="compact-search-input"
-            placeholder="🔍 Tìm user đã được gửi lộ trình..."
-            autocomplete="off"
-          />
-          <div id="assigned-users-chips" class="assigned-users-chips"></div>
-        </div>
-
         <button id="btn-add-stop">+ Thêm điểm dừng</button>
         <div class="row-btns">
           <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất điểm dừng & GPX (.zip)</button>
@@ -956,7 +881,6 @@
 
     const ON_LINE_TOLERANCE_METERS = 30;
     const savedRoutesSearchInput = document.getElementById('saved-routes-search');
-    const assignedUsersSearchInput = document.getElementById('assigned-users-search');
 
     function normalizeSearchText(str) {
       return String(str || '')
@@ -986,90 +910,6 @@
       return `Đã qua (${formatDistance(Math.abs(diff))})`;
     }
 
-    // --- HIỂN THỊ & GỠ NHANH TỪNG USER ĐÃ NHẬN LỘ TRÌNH (NGAY TRÊN NÚT THÊM ĐIỂM DỪNG) ---
-    function renderAssignedUsersAboveAddStop() {
-      const countEl = document.getElementById('assigned-users-count');
-      const chipsContainer = document.getElementById('assigned-users-chips');
-      if (!countEl || !chipsContainer) return;
-
-      const rawKeyword = assignedUsersSearchInput.value.trim().toLowerCase();
-      const normKeyword = normalizeSearchText(rawKeyword);
-
-      const filteredUsers = !rawKeyword
-        ? [...currentRouteTargetClients]
-        : currentRouteTargetClients.filter(u =>
-            u.toLowerCase().includes(rawKeyword) || normalizeSearchText(u).includes(normKeyword)
-          );
-
-      countEl.textContent = rawKeyword
-        ? `${filteredUsers.length}/${currentRouteTargetClients.length}`
-        : `${currentRouteTargetClients.length}`;
-
-      chipsContainer.innerHTML = '';
-
-      if (currentRouteTargetClients.length === 0) {
-        chipsContainer.innerHTML = `<span style="font-size:12px; color:#64748b;">Chưa gửi lộ trình này cho user nào.</span>`;
-        return;
-      }
-
-      if (filteredUsers.length === 0) {
-        chipsContainer.innerHTML = `<span style="font-size:12px; color:#64748b;">Không tìm thấy user khớp từ khóa.</span>`;
-        return;
-      }
-
-      filteredUsers.forEach(uname => {
-        const chip = document.createElement('span');
-        chip.className = 'assigned-user-chip';
-        chip.innerHTML = `
-          <span>${uname}</span>
-          <button type="button" class="btn-revoke-user-x" title="Gỡ lộ trình khỏi máy của ${uname}">X</button>
-        `;
-
-        chip.querySelector('.btn-revoke-user-x').addEventListener('click', () => {
-          revokeSingleClientFromCurrentRoute(uname);
-        });
-
-        chipsContainer.appendChild(chip);
-      });
-    }
-
-    assignedUsersSearchInput.addEventListener('input', renderAssignedUsersAboveAddStop);
-
-    async function revokeSingleClientFromCurrentRoute(targetUname) {
-      if (!currentRouteGroupId || !allGroupedRoutesCache.has(currentRouteGroupId)) return;
-      const grp = allGroupedRoutesCache.get(currentRouteGroupId);
-      const docIds = grp.clientDocMap[targetUname] || [];
-      if (docIds.length === 0) return;
-
-      const confirmed = confirm(
-        `Gỡ lộ trình "${grp.routeName}" khỏi máy của client "${targetUname}"?\n` +
-        `(Lộ trình vẫn được giữ lại trên trang Admin)`
-      );
-      if (!confirmed) return;
-
-      const isLastClient = grp.targetClients.length === 1 && grp.targetClients[0] === targetUname;
-
-      try {
-        // Nếu gỡ user cuối cùng đang nhận tuyến, giữ lại 1 bản ghi gốc trên Admin để không mất lộ trình
-        if (isLastClient) {
-          await addDoc(collection(db, 'routes'), {
-            routeGroupId: grp.groupId,
-            targetUsername: '',
-            createdByAdmin: currentAdmin,
-            routeName: grp.routeName,
-            points: grp.points,
-            totalDistance: grp.totalDistance,
-            stops: grp.stops,
-            createdAt: grp.createdAt || serverTimestamp()
-          });
-        }
-
-        await Promise.all(docIds.map(id => deleteDoc(doc(db, 'routes', id))));
-      } catch (err) {
-        alert('Lỗi khi gỡ lộ trình khỏi máy client: ' + err.message);
-      }
-    }
-
     function updateActiveRouteSummaryUI(routeName) {
       const summaryEl = document.getElementById('route-summary');
       if (summaryEl.classList.contains('hidden')) return;
@@ -1095,8 +935,6 @@
           openSelectiveDeleteModal(allGroupedRoutesCache.get(currentRouteGroupId));
         });
       }
-
-      renderAssignedUsersAboveAddStop();
     }
 
     // --- RENDER DANH SÁCH LỘ TRÌNH ĐÃ TẠO (CÓ LỌC THEO Ô TÌM KIẾM NGAY BÊN DƯỚI) ---
@@ -1439,7 +1277,6 @@
       currentRouteGroupId = null;
       currentGroupDocIds = [];
       currentRouteTargetClients = [];
-      assignedUsersSearchInput.value = '';
       mode = 'IDLE';
       document.getElementById('route-name-input').value = '';
       document.getElementById('route-setup-box').classList.add('hidden');
@@ -1456,7 +1293,6 @@
       currentRouteGroupId = grp.groupId;
       currentGroupDocIds = [...grp.docIds];
       currentRouteTargetClients = [...grp.targetClients];
-      assignedUsersSearchInput.value = '';
       routePoints = (grp.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
 
       if (routePoints.length < 2) return;
@@ -1655,7 +1491,6 @@
       currentRouteGroupId = null;
       currentGroupDocIds = [];
       currentRouteTargetClients = [];
-      assignedUsersSearchInput.value = '';
       mode = 'IDLE';
       document.getElementById('route-name-input').value = '';
       document.getElementById('route-setup-box').classList.remove('hidden');
@@ -1818,7 +1653,6 @@
         currentRouteGroupId = newGroupId;
         currentGroupDocIds = [docRef.id];
         currentRouteTargetClients = [];
-        assignedUsersSearchInput.value = '';
       } catch (err) {
         alert('Lỗi lưu lộ trình lên Firebase: ' + err.message);
         return;
