@@ -387,6 +387,16 @@
       border-radius: 10px;
       margin-bottom: 4px;
     }
+    .status-pill-arrived {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
 
     .idle-hint-box {
       background: #f8fafc;
@@ -717,6 +727,7 @@
     let openedRouteDocIds = new Set();
     let activeRouteDocId = null; // null = chưa mở tuyến; khác null = đang mở chi tiết tuyến
     let isNavigating = false;    // false = mới mở chi tiết (chưa chạy dẫn đường); true = đã ấn Bắt đầu
+    let hasArrivedAtB = false;   // true = đã chạm tới vùng điểm cuối B trong lượt dẫn đường hiện tại
     let routePoints = [];
     let cumulativeDistances = [];
     let totalRouteDistance = 0;
@@ -737,6 +748,7 @@
     let wakeLockSentinel = null;
 
     const ON_LINE_TOLERANCE_METERS = 30;
+    const ARRIVAL_B_TOLERANCE_METERS = 30;
     const clientRoutesSearchInput = document.getElementById('client-routes-search');
 
     function getOpenedStorageKey(username) {
@@ -929,6 +941,7 @@
         li.addEventListener('click', () => {
           if (activeRouteDocId !== route.docId) {
             isNavigating = false;
+            hasArrivedAtB = false;
             releaseWakeLock();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           }
@@ -999,6 +1012,36 @@
       return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
     }
 
+    function getDistanceToPointB() {
+      if (!clientCurrentPos || routePoints.length < 2) return Infinity;
+      const pointB = routePoints[routePoints.length - 1];
+      return haversine(clientCurrentPos, pointB);
+    }
+
+    function checkAndMarkArrivalAtB(announceArrival = false) {
+      if (routePoints.length < 2 || !clientCurrentPos) return false;
+      const distToB = getDistanceToPointB();
+      if (distToB <= ARRIVAL_B_TOLERANCE_METERS) {
+        if (!hasArrivedAtB) {
+          hasArrivedAtB = true;
+          const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+          if (routeData) renderRouteSummaryBox(routeData);
+
+          if (announceArrival && isNavigating && offRouteAlertEnabled && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+              const utter = new SpeechSynthesisUtterance('Bạn đã đến điểm cuối B.');
+              utter.lang = 'vi-VN';
+              utter.rate = 1.05;
+              window.speechSynthesis.speak(utter);
+            } catch {}
+          }
+        }
+        return true;
+      }
+      return hasArrivedAtB;
+    }
+
     function createABIcon(label, cls) {
       return L.divIcon({
         className: '',
@@ -1050,9 +1093,12 @@
     }
 
     function renderRouteSummaryBox(routeData) {
-      const statusBadge = isNavigating
-        ? `<span class="status-pill-navigating">🟢 Đang chạy dẫn đường & cảnh báo lệch đường</span>`
-        : `<span class="status-pill-preview">👁️ Đang xem chi tiết (Ấn Bắt đầu để chạy dẫn đường)</span>`;
+      let statusBadge = `<span class="status-pill-preview">👁️ Đang xem chi tiết (Ấn Bắt đầu để chạy dẫn đường)</span>`;
+      if (isNavigating && hasArrivedAtB) {
+        statusBadge = `<span class="status-pill-arrived">🏁 Đã đến điểm cuối B (Ấn Dừng để kết thúc)</span>`;
+      } else if (isNavigating) {
+        statusBadge = `<span class="status-pill-navigating">🟢 Đang chạy dẫn đường & cảnh báo lệch đường</span>`;
+      }
 
       document.getElementById('route-summary').innerHTML = `
         ${statusBadge}<br/>
@@ -1117,8 +1163,11 @@
       if (!routeData) return;
 
       isNavigating = true;
+      hasArrivedAtB = false;
       consecutiveOffRouteCount = 0;
       lastAlertTimestamp = 0;
+
+      checkAndMarkArrivalAtB(false);
 
       // Kích hoạt quyền âm thanh trên trình duyệt di động ngay tại thao tác chạm Bắt đầu
       if ('speechSynthesis' in window) {
@@ -1148,8 +1197,9 @@
       }
     });
 
-    document.getElementById('btn-stop-navigation').addEventListener('click', () => {
+    function executeStopNavigation() {
       isNavigating = false;
+      hasArrivedAtB = false;
       consecutiveOffRouteCount = 0;
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1161,11 +1211,36 @@
       updateNavigationControlButtons();
       renderReceivedRoutesList();
       refreshRouteStopsAndNavigation();
+    }
+
+    // Nút Dừng: Nếu chưa đến điểm B -> cảnh báo (ấn OK thì dừng luôn); đã đến điểm B -> ấn 1 lần dừng luôn
+    document.getElementById('btn-stop-navigation').addEventListener('click', () => {
+      if (!isNavigating) return;
+
+      const arrivedAtB = checkAndMarkArrivalAtB(false);
+      if (arrivedAtB) {
+        executeStopNavigation();
+        return;
+      }
+
+      const distToB = getDistanceToPointB();
+      const distanceNote = Number.isFinite(distToB)
+        ? ` (còn cách điểm B khoảng ${formatDistance(distToB)})`
+        : '';
+
+      const confirmed = confirm(
+        `⚠️ Cảnh báo: Bạn chưa đến điểm cuối B${distanceNote}.\n` +
+        `Nhấn OK để dừng dẫn đường ngay.`
+      );
+      if (confirmed) {
+        executeStopNavigation();
+      }
     });
 
     function closeActiveRoute(wasDeletedByAdmin = false) {
       activeRouteDocId = null;
       isNavigating = false;
+      hasArrivedAtB = false;
       releaseWakeLock();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
@@ -1252,7 +1327,9 @@
         return;
       }
 
-      // Đã ấn Bắt đầu (isNavigating === true): chạy dẫn đường và kiểm tra lệch đường
+      // Đã ấn Bắt đầu (isNavigating === true): kiểm tra đã đến điểm B và kiểm tra lệch đường
+      checkAndMarkArrivalAtB(true);
+
       let userProj = null;
       let isOnLine = false;
 
