@@ -338,7 +338,7 @@
       button {
         min-height: 38px;
       }
-      .btn-mini-inline, .btn-logout-mini, .btn-rename-route, .btn-delete-selective, .btn-delete-route {
+      .btn-mini-inline, .btn-logout-mini, .btn-rename-route, .btn-delete-selective, .btn-delete-route, .btn-rename-stop, .btn-remove-stop {
         min-height: auto !important;
       }
     }
@@ -452,6 +452,21 @@
       margin-left: 16px;
       color: #78350f;
       line-height: 1.45;
+    }
+
+    /* Cảnh báo có thay đổi chưa đồng bộ */
+    .unsynced-banner {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 4px solid #d97706;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
     input[type="text"], input[type="search"], textarea {
@@ -670,7 +685,7 @@
     .stop-right-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
     .badge {
@@ -687,6 +702,24 @@
       background: var(--slate-100);
       color: var(--slate-500);
       border-color: var(--slate-200);
+    }
+    .btn-rename-stop {
+      flex: none;
+      min-height: auto;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      font-size: 11.5px;
+      line-height: 1;
+    }
+    .btn-rename-stop:hover {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
     }
     .btn-remove-stop {
       flex: none;
@@ -1083,7 +1116,7 @@
         <!-- 3. Thông tin tổng quan lộ trình đang chọn -->
         <div id="route-summary" class="info-metric hidden"></div>
 
-        <!-- 4. Bộ công cụ thao tác lộ trình (Đặt ngay dưới tóm tắt để truy cập nhanh) -->
+        <!-- 4. Bộ công cụ thao tác lộ trình -->
         <div id="post-route-controls" class="ui-card workspace-toolbar hidden">
           <div class="toolbar-section-label">Thao tác bản đồ & điểm dừng</div>
           <div class="row-btns">
@@ -1116,6 +1149,11 @@
           </div>
           <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
 
+          <div id="unsynced-changes-banner" class="unsynced-banner hidden">
+            <span>⚠️</span>
+            <span><strong>Có thay đổi chưa đồng bộ!</strong> Ấn nút <strong>Gửi</strong> bên dưới để cập nhật sang Client.</span>
+          </div>
+
           <button id="btn-send-client" class="warning" style="width: 100%;">🚀 Gửi thông tin sang nhiều Client</button>
         </div>
 
@@ -1126,7 +1164,7 @@
         <div id="stop-list-wrapper" class="ui-card hidden">
           <div class="ui-card-header" style="margin-bottom: 0;">
             <span class="ui-card-title">📍 Danh sách điểm dừng (<span id="stop-count">0</span>)</span>
-            <small style="color: var(--slate-500);">Chạm để xem • × để xóa</small>
+            <small style="color: var(--slate-500);">Chạm để xem • ✏️ đổi tên • × xóa</small>
           </div>
           <ul id="stop-list"></ul>
         </div>
@@ -1179,7 +1217,7 @@
     <!-- VÙNG BẢN ĐỒ -->
     <div id="map-container">
       <div id="map-edit-line-banner" class="hidden">
-        ✏️ <strong>Chế độ sửa đường line:</strong> Kéo đỉnh để dời • Kéo nút <strong>+</strong> (hoặc chạm line) để chèn đỉnh • Nhấn đúp đỉnh để xóa
+        ✏️ <strong>Chế độ sửa đường line:</strong> Kéo đỉnh để dời • Kéo nút <strong>+</strong> (hoặc chạm line) để chèn đỉnh • Nhấn đúp đỉnh để xóa (Sau khi Lưu line, ấn <strong>Gửi</strong> để đồng bộ)
       </div>
       <button id="btn-admin-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
         📍 Vị trí hiện tại
@@ -1201,6 +1239,20 @@
     </div>
   </div>
 
+  <!-- Modal đổi tên điểm dừng -->
+  <div id="modal-rename-stop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Đổi tên điểm dừng</h3>
+      <p id="rename-stop-meta" style="font-size: 12px; color: var(--slate-500); margin-bottom: 10px;"></p>
+      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên điểm dừng mới:</label>
+      <input type="text" id="rename-stop-input" placeholder="Nhập tên điểm dừng mới..." />
+      <div class="modal-footer-btns">
+        <button id="btn-rename-stop-cancel" class="secondary">Hủy</button>
+        <button id="btn-rename-stop-confirm" class="success">Lưu tên điểm dừng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal đổi tên lộ trình -->
   <div id="modal-rename-route" class="modal-backdrop hidden">
     <div class="modal">
@@ -1217,7 +1269,7 @@
   <!-- Modal gửi sang nhiều Client -->
   <div id="modal-send" class="modal-backdrop hidden">
     <div class="modal">
-      <h3>Gửi lộ trình cho nhiều Client</h3>
+      <h3>Gửi & Đồng bộ lộ trình cho Client</h3>
       <p style="font-size:12.5px; color:#475569; margin-bottom:10px; line-height: 1.45;">
         Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:
       </p>
@@ -1237,7 +1289,7 @@
 
       <div class="modal-footer-btns">
         <button id="btn-send-cancel" class="secondary">Hủy</button>
-        <button id="btn-send-confirm" class="warning">Gửi tất cả</button>
+        <button id="btn-send-confirm" class="warning">Gửi & Đồng bộ tất cả</button>
       </div>
     </div>
   </div>
@@ -1281,7 +1333,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      getFirestore, collection, addDoc, doc, getDoc, setDoc, deleteDoc,
       query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -1461,6 +1513,9 @@
     let adminPosMarker = null;
     let adminAccuracyCircle = null;
 
+    // Cờ theo dõi thay đổi cục bộ chưa ấn Gửi để đồng bộ
+    let hasUnsyncedChanges = false;
+
     // Trạng thái biểu đồ độ cao
     const routeElevationsCache = new Map();
     let activeRouteElevations = [];
@@ -1476,6 +1531,44 @@
 
     const ON_LINE_TOLERANCE_METERS = 30;
     const savedRoutesSearchInput = document.getElementById('saved-routes-search');
+
+    function setUnsyncedChanges(flag) {
+      hasUnsyncedChanges = Boolean(flag);
+      const bannerEl = document.getElementById('unsynced-changes-banner');
+      const btnSendEl = document.getElementById('btn-send-client');
+
+      if (hasUnsyncedChanges) {
+        bannerEl.classList.remove('hidden');
+        btnSendEl.textContent = '🚀 Gửi & Đồng bộ thay đổi sang Client';
+      } else {
+        bannerEl.classList.add('hidden');
+        btnSendEl.textContent = '🚀 Gửi thông tin sang nhiều Client';
+      }
+
+      if (currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
+        const grp = allGroupedRoutesCache.get(currentRouteGroupId);
+        const currentName = document.getElementById('route-name-input').value.trim() || grp.routeName;
+        grp.routeName = currentName;
+        grp.points = serializeRoutePointsForStorage();
+        grp.totalDistance = totalRouteDistance;
+        grp.stops = stops.map(s => ({
+          name: s.name,
+          lat: s.lat,
+          lng: s.lng,
+          distFromA: s.distFromA
+        }));
+        renderCreatedRoutesList();
+      }
+    }
+
+    function confirmDiscardUnsyncedChangesIfNeeded() {
+      if (!hasUnsyncedChanges) return true;
+      return confirm(
+        'Bạn đang có thay đổi chưa đồng bộ (chưa nhấn nút Gửi).\n' +
+        'Nếu rời khỏi lộ trình này ngay bây giờ, các thay đổi chưa gửi sẽ bị mất.\n\n' +
+        'Bạn có muốn tiếp tục không?'
+      );
+    }
 
     function normalizeSearchText(str) {
       return String(str || '')
@@ -2304,6 +2397,7 @@
       exitLineEditMode();
     });
 
+    // Lưu thay đổi đường line cục bộ (chưa đồng bộ lên Firestore cho đến khi ấn Gửi)
     document.getElementById('btn-save-line-edit').addEventListener('click', async () => {
       if (mode !== 'EDIT_LINE') return;
       if (routePoints.length < 2) {
@@ -2313,7 +2407,7 @@
 
       const btnSave = document.getElementById('btn-save-line-edit');
       btnSave.disabled = true;
-      btnSave.textContent = 'Đang lưu...';
+      btnSave.textContent = 'Đang cập nhật...';
 
       try {
         buildCumulativeDistances();
@@ -2321,54 +2415,31 @@
 
         await loadAndRenderRouteElevation(true);
 
-        const serializedPoints = serializeRoutePointsForStorage();
-        const serializedStops = stops.map(s => ({
-          name: s.name,
-          lat: s.lat,
-          lng: s.lng,
-          distFromA: s.distFromA
-        }));
-
-        if (currentGroupDocIds && currentGroupDocIds.length > 0) {
-          await Promise.all(
-            currentGroupDocIds.map(docId =>
-              updateDoc(doc(db, 'routes', docId), {
-                points: serializedPoints,
-                totalDistance: totalRouteDistance,
-                stops: serializedStops
-              })
-            )
-          );
-        }
-
-        if (currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
-          const grp = allGroupedRoutesCache.get(currentRouteGroupId);
-          grp.points = serializedPoints;
-          grp.totalDistance = totalRouteDistance;
-          grp.stops = serializedStops;
-        }
-
         const routeName = document.getElementById('route-name-input').value.trim() || 'Lộ trình';
         updateActiveRouteSummaryUI(routeName);
-        renderCreatedRoutesList();
         exitLineEditMode();
+        setUnsyncedChanges(true);
       } catch (err) {
-        alert('Lỗi khi lưu thay đổi đường line: ' + err.message);
+        alert('Lỗi khi cập nhật đường line: ' + err.message);
       } finally {
         btnSave.disabled = false;
         btnSave.textContent = '💾 Lưu line';
       }
     });
 
-    // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH ---
+    // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH (CHỈ ĐỒNG BỘ KHI ẤN GỬI) ---
     let renameTargetGroup = null;
     const modalRenameRoute = document.getElementById('modal-rename-route');
     const renameRouteInput = document.getElementById('rename-route-input');
 
     function openRenameRouteModal(grp) {
       if (!grp) return;
+      if (grp.groupId !== currentRouteGroupId) {
+        if (!confirmDiscardUnsyncedChangesIfNeeded()) return;
+        loadExistingRouteToAdminMap(grp);
+      }
       renameTargetGroup = grp;
-      renameRouteInput.value = grp.routeName || '';
+      renameRouteInput.value = document.getElementById('route-name-input').value.trim() || grp.routeName || '';
       modalRenameRoute.classList.remove('hidden');
       renameRouteInput.focus();
       renameRouteInput.select();
@@ -2379,7 +2450,7 @@
       modalRenameRoute.classList.add('hidden');
     }
 
-    async function confirmRenameRoute() {
+    function confirmRenameRoute() {
       if (!renameTargetGroup) return;
       const newName = renameRouteInput.value.trim();
       if (!newName) {
@@ -2387,34 +2458,16 @@
         renameRouteInput.focus();
         return;
       }
-      if (newName === renameTargetGroup.routeName) {
+      const oldName = document.getElementById('route-name-input').value.trim() || renameTargetGroup.routeName;
+      if (newName === oldName) {
         closeRenameRouteModal();
         return;
       }
 
-      const btnConfirm = document.getElementById('btn-rename-confirm');
-      btnConfirm.disabled = true;
-      btnConfirm.textContent = 'Đang lưu...';
-
-      try {
-        await Promise.all(
-          renameTargetGroup.docIds.map(docId =>
-            updateDoc(doc(db, 'routes', docId), { routeName: newName })
-          )
-        );
-
-        if (currentRouteGroupId === renameTargetGroup.groupId) {
-          document.getElementById('route-name-input').value = newName;
-          updateActiveRouteSummaryUI(newName);
-        }
-
-        closeRenameRouteModal();
-      } catch (err) {
-        alert('Lỗi khi đổi tên lộ trình: ' + err.message);
-      } finally {
-        btnConfirm.disabled = false;
-        btnConfirm.textContent = 'Lưu tên mới';
-      }
+      document.getElementById('route-name-input').value = newName;
+      updateActiveRouteSummaryUI(newName);
+      setUnsyncedChanges(true);
+      closeRenameRouteModal();
     }
 
     document.getElementById('btn-rename-confirm').addEventListener('click', confirmRenameRoute);
@@ -2425,6 +2478,68 @@
         confirmRenameRoute();
       } else if (e.key === 'Escape') {
         closeRenameRouteModal();
+      }
+    });
+
+    // --- LOGIC MODAL ĐỔI TÊN ĐIỂM DỪNG (CHỈ ĐỒNG BỘ KHI ẤN GỬI) ---
+    let renameTargetStopId = null;
+    const modalRenameStop = document.getElementById('modal-rename-stop');
+    const renameStopInput = document.getElementById('rename-stop-input');
+    const renameStopMetaEl = document.getElementById('rename-stop-meta');
+
+    function openRenameStopModal(stopId) {
+      const idx = stops.findIndex(s => s.id === stopId);
+      if (idx === -1) return;
+      const stop = stops[idx];
+      renameTargetStopId = stopId;
+      renameStopMetaEl.textContent = `Điểm dừng #${idx + 1} • Cách điểm đầu A: ${(stop.distFromA / 1000).toFixed(2)} km (${Math.round(stop.distFromA)} m)`;
+      renameStopInput.value = stop.name;
+      modalRenameStop.classList.remove('hidden');
+      renameStopInput.focus();
+      renameStopInput.select();
+    }
+
+    function closeRenameStopModal() {
+      renameTargetStopId = null;
+      modalRenameStop.classList.add('hidden');
+    }
+
+    function confirmRenameStop() {
+      if (!renameTargetStopId) return;
+      const newName = renameStopInput.value.trim();
+      if (!newName) {
+        alert('Vui lòng nhập tên điểm dừng mới!');
+        renameStopInput.focus();
+        return;
+      }
+      const stop = stops.find(s => s.id === renameTargetStopId);
+      if (!stop) {
+        closeRenameStopModal();
+        return;
+      }
+      if (newName === stop.name) {
+        closeRenameStopModal();
+        return;
+      }
+
+      stop.name = newName;
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg();
+      }
+      setUnsyncedChanges(true);
+      closeRenameStopModal();
+    }
+
+    document.getElementById('btn-rename-stop-confirm').addEventListener('click', confirmRenameStop);
+    document.getElementById('btn-rename-stop-cancel').addEventListener('click', closeRenameStopModal);
+    renameStopInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmRenameStop();
+      } else if (e.key === 'Escape') {
+        closeRenameStopModal();
       }
     });
 
@@ -2484,13 +2599,17 @@
           clientStatus = `Clients (${grp.targetClients.length}): <strong>${grp.targetClients.slice(0, 2).join(', ')}${grp.targetClients.length > 2 ? '...' : ''}</strong>`;
         }
 
+        const unsyncedBadgeHtml = isSelected && hasUnsyncedChanges
+          ? ` <span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:999px; font-size:10.5px; font-weight:700;">Chưa gửi</span>`
+          : '';
+
         const selectiveBtnHtml = grp.targetClients.length > 0
           ? `<button type="button" class="btn-delete-selective" title="Chọn từng máy Client để xóa lộ trình">Xóa chọn máy</button>`
           : '';
 
         li.innerHTML = `
           <div class="route-card-top">
-            <div class="route-card-title">${grp.routeName}</div>
+            <div class="route-card-title">${grp.routeName}${unsyncedBadgeHtml}</div>
             <span class="route-dist-pill">${(grp.totalDistance / 1000).toFixed(2)} km • ${grp.stops.length} điểm</span>
           </div>
           <div class="route-card-bottom">
@@ -2505,6 +2624,7 @@
 
         li.addEventListener('click', (e) => {
           if (e.target.closest('.route-item-actions')) return;
+          if (!confirmDiscardUnsyncedChangesIfNeeded()) return;
           if (currentRouteGroupId === grp.groupId) {
             resetWorkspaceToInitial();
             renderCreatedRoutesList();
@@ -2596,15 +2716,29 @@
           }
         });
 
-        allGroupedRoutesCache = groupsMap;
-
         if (currentRouteGroupId && groupsMap.has(currentRouteGroupId)) {
           const activeGrp = groupsMap.get(currentRouteGroupId);
           currentGroupDocIds = activeGrp.docIds;
           currentRouteTargetClients = activeGrp.targetClients;
-          document.getElementById('route-name-input').value = activeGrp.routeName;
+
+          if (hasUnsyncedChanges) {
+            // Bảo toàn các thay đổi cục bộ chưa nhấn Gửi
+            activeGrp.routeName = document.getElementById('route-name-input').value.trim() || activeGrp.routeName;
+            activeGrp.points = serializeRoutePointsForStorage();
+            activeGrp.totalDistance = totalRouteDistance;
+            activeGrp.stops = stops.map(s => ({
+              name: s.name,
+              lat: s.lat,
+              lng: s.lng,
+              distFromA: s.distFromA
+            }));
+          } else {
+            document.getElementById('route-name-input').value = activeGrp.routeName;
+          }
           updateActiveRouteSummaryUI(activeGrp.routeName);
         }
+
+        allGroupedRoutesCache = groupsMap;
 
         if (selectiveDeleteGroup) {
           if (groupsMap.has(selectiveDeleteGroup.groupId)) {
@@ -2789,6 +2923,7 @@
       currentGroupDocIds = [];
       currentRouteTargetClients = [];
       mode = 'IDLE';
+      setUnsyncedChanges(false);
       document.getElementById('route-name-input').value = '';
       document.getElementById('route-setup-box').classList.add('hidden');
       document.getElementById('post-route-controls').classList.add('hidden');
@@ -2820,10 +2955,11 @@
       map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
 
       (grp.stops || []).forEach(s => {
-        addStopToRoute(s.name, s.lat, s.lng, s.distFromA, true);
+        addStopToRoute(s.name, s.lat, s.lng, s.distFromA);
       });
 
       mode = 'READY';
+      setUnsyncedChanges(false);
       document.getElementById('route-name-input').value = grp.routeName;
       document.getElementById('route-setup-box').classList.add('hidden');
       document.getElementById('btn-add-stop').classList.remove('active-mode');
@@ -2839,23 +2975,6 @@
       loadAndRenderRouteElevation(false);
 
       renderCreatedRoutesList();
-    }
-
-    async function syncCurrentRouteStopsToFirestore() {
-      if (!currentGroupDocIds || currentGroupDocIds.length === 0) return;
-      const serializedStops = stops.map(s => ({
-        name: s.name,
-        lat: s.lat,
-        lng: s.lng,
-        distFromA: s.distFromA
-      }));
-      try {
-        await Promise.all(
-          currentGroupDocIds.map(docId => updateDoc(doc(db, 'routes', docId), { stops: serializedStops }))
-        );
-      } catch (err) {
-        console.warn('Không thể đồng bộ điểm dừng lên Firestore:', err.message);
-      }
     }
 
     function renderAdminLocation(lat, lng, accuracy = 15, flyToLocation = false) {
@@ -3046,10 +3165,12 @@
 
     // --- LUỒNG 1: THÊM LỘ TRÌNH ---
     document.getElementById('btn-add-route').addEventListener('click', () => {
+      if (!confirmDiscardUnsyncedChangesIfNeeded()) return;
       clearMapData();
       currentRouteGroupId = null;
       currentGroupDocIds = [];
       currentRouteTargetClients = [];
+      setUnsyncedChanges(false);
       renderCreatedRoutesList();
       mode = 'IDLE';
       document.getElementById('route-name-input').value = '';
@@ -3231,6 +3352,7 @@
         });
         currentGroupDocIds = [docRef.id];
         currentRouteTargetClients = [];
+        setUnsyncedChanges(false);
       } catch (err) {
         alert('Lỗi lưu lộ trình lên Firebase: ' + err.message);
         return;
@@ -3248,7 +3370,7 @@
       document.getElementById('stop-list-wrapper').classList.remove('hidden');
     });
 
-    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG ---
+    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG (XÓA CÓ XÁC NHẬN, ĐỔI TÊN, CHỈ ĐỒNG BỘ KHI ẤN GỬI) ---
     document.getElementById('btn-add-stop').addEventListener('click', () => {
       if (mode === 'EDIT_LINE') {
         alert('Vui lòng Lưu hoặc Hủy sửa đường line trước khi thêm điểm dừng.');
@@ -3264,7 +3386,7 @@
       }
     });
 
-    function addStopToRoute(name, lat, lng, distFromA, skipSync = false) {
+    function addStopToRoute(name, lat, lng, distFromA, markUnsynced = false) {
       const id = 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const stopObj = { id, name, lat, lng, distFromA, marker: null };
       const distFromCurrent = getDistanceAlongLineFromAdmin(distFromA);
@@ -3297,23 +3419,30 @@
       if (activeRouteElevations.length >= 2) {
         renderElevationChartSvg();
       }
-      if (!skipSync) {
-        syncCurrentRouteStopsToFirestore();
+      if (markUnsynced) {
+        setUnsyncedChanges(true);
       }
     }
 
     function removeStopById(id) {
       const idx = stops.findIndex(s => s.id === id);
-      if (idx !== -1) {
-        map.removeLayer(stops[idx].marker);
-        stops.splice(idx, 1);
-        renderStopList();
-        updateDistanceToNearestStopFromAdmin();
-        if (activeRouteElevations.length >= 2) {
-          renderElevationChartSvg();
-        }
-        syncCurrentRouteStopsToFirestore();
+      if (idx === -1) return;
+
+      const targetStop = stops[idx];
+      const confirmed = confirm(
+        `Bạn có chắc chắn muốn xóa điểm dừng #${idx + 1} "${targetStop.name}" không?\n\n` +
+        `(Lưu ý: Thay đổi sẽ chỉ đồng bộ sang Client khi bạn nhấn nút Gửi)`
+      );
+      if (!confirmed) return;
+
+      map.removeLayer(targetStop.marker);
+      stops.splice(idx, 1);
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg();
       }
+      setUnsyncedChanges(true);
     }
 
     function renderStopList() {
@@ -3335,18 +3464,23 @@
         const li = document.createElement('li');
         li.innerHTML = `
           <div style="min-width:0; flex:1;">
-            <div style="font-weight: 600; color: var(--slate-900);"><strong>#${index + 1}</strong> ${stop.name}</div>
+            <div style="font-weight: 600; color: var(--slate-900); word-break: break-word;"><strong>#${index + 1}</strong> ${stop.name}</div>
             <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
           </div>
           <div class="stop-right-actions">
             <span class="badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
+            <button type="button" class="btn-rename-stop" title="Đổi tên điểm dừng">✏️</button>
             <button type="button" class="btn-remove-stop" title="Xóa điểm dừng này">×</button>
           </div>
         `;
         li.addEventListener('click', (e) => {
-          if (e.target.classList.contains('btn-remove-stop')) return;
+          if (e.target.closest('.btn-remove-stop') || e.target.closest('.btn-rename-stop')) return;
           map.flyTo([stop.lat, stop.lng], 17);
           stop.marker.openTooltip();
+        });
+        li.querySelector('.btn-rename-stop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRenameStopModal(stop.id);
         });
         li.querySelector('.btn-remove-stop').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3395,7 +3529,7 @@
         return;
       }
       if (pendingStopSnap) {
-        addStopToRoute(name, pendingStopSnap.snap.lat, pendingStopSnap.snap.lng, pendingStopSnap.distFromA);
+        addStopToRoute(name, pendingStopSnap.snap.lat, pendingStopSnap.snap.lng, pendingStopSnap.distFromA, true);
       }
       document.getElementById('modal-stop').classList.add('hidden');
       mode = 'READY';
@@ -3510,20 +3644,26 @@ ${trkptsXml}
 
           const proj = projectPointOntoRoute({ lat, lng });
           if (proj && proj.perpDist <= 20) {
-            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA, true);
+            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA, false);
             addedCount++;
           } else {
             skippedCount++;
           }
         });
 
-        syncCurrentRouteStopsToFirestore();
-        alert(`Đã nhập ${addedCount} điểm dừng nằm trên lộ trình.${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}`);
+        if (addedCount > 0) {
+          setUnsyncedChanges(true);
+        }
+        alert(
+          `Đã nhập ${addedCount} điểm dừng nằm trên lộ trình.` +
+          `${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}` +
+          `${addedCount > 0 ? `\n\nNhấn nút Gửi để đồng bộ sang Client.` : ''}`
+        );
       };
       reader.readAsArrayBuffer(file);
     });
 
-    // --- LUỒNG 4: GỬI THÔNG TIN SANG NHIỀU CLIENT + NHẬP FILE EXCEL DANH SÁCH USER ---
+    // --- LUỒNG 4: GỬI & ĐỒNG BỘ THÔNG TIN SANG NHIỀU CLIENT + NHẬP FILE EXCEL DANH SÁCH USER ---
     const clientUsernamesTextarea = document.getElementById('client-usernames-input');
     const parsedUsersCountEl = document.getElementById('parsed-users-count');
 
@@ -3544,7 +3684,7 @@ ${trkptsXml}
 
     document.getElementById('btn-send-client').addEventListener('click', () => {
       if (mode === 'EDIT_LINE') {
-        alert('Vui lòng Lưu hoặc Hủy sửa đường line trước khi gửi lộ trình sang Client.');
+        alert('Vui lòng ấn Lưu line hoặc Hủy sửa đường line trước khi gửi lộ trình sang Client.');
         return;
       }
       clientUsernamesTextarea.value = currentRouteTargetClients.join(', ');
@@ -3635,6 +3775,11 @@ ${trkptsXml}
       }
 
       const routeName = document.getElementById('route-name-input').value.trim();
+      if (!routeName) {
+        alert('Vui lòng nhập tên lộ trình!');
+        return;
+      }
+
       const serializedPoints = serializeRoutePointsForStorage();
       const serializedStops = stops.map(s => ({
         name: s.name,
@@ -3645,7 +3790,7 @@ ${trkptsXml}
 
       const btnConfirm = document.getElementById('btn-send-confirm');
       btnConfirm.disabled = true;
-      btnConfirm.textContent = 'Đang kiểm tra & gửi...';
+      btnConfirm.textContent = 'Đang kiểm tra & đồng bộ...';
 
       try {
         const checks = await Promise.all(
@@ -3666,7 +3811,7 @@ ${trkptsXml}
         if (invalidUsers.length > 0) {
           const proceed = confirm(
             `Không tìm thấy các tài khoản sau: ${invalidUsers.join(', ')}.\n\n` +
-            `Bạn có muốn tiếp tục gửi lộ trình cho ${validUsers.length} tài khoản hợp lệ (${validUsers.join(', ')}) không?`
+            `Bạn có muốn tiếp tục gửi & đồng bộ lộ trình cho ${validUsers.length} tài khoản hợp lệ (${validUsers.join(', ')}) không?`
           );
           if (!proceed) return;
         }
@@ -3695,15 +3840,16 @@ ${trkptsXml}
 
         currentGroupDocIds = createdDocs.map(d => d.id);
         currentRouteTargetClients = [...validUsers];
+        setUnsyncedChanges(false);
         updateActiveRouteSummaryUI(routeName);
 
         document.getElementById('modal-send').classList.add('hidden');
-        alert(`Đã gửi lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản: ${validUsers.join(', ')}!`);
+        alert(`Đã gửi & đồng bộ lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản: ${validUsers.join(', ')}!`);
       } catch (err) {
         alert('Lỗi gửi dữ liệu lên Firebase: ' + err.message);
       } finally {
         btnConfirm.disabled = false;
-        btnConfirm.textContent = 'Gửi tất cả';
+        btnConfirm.textContent = 'Gửi & Đồng bộ tất cả';
       }
     });
   </script>
