@@ -3,103 +3,122 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Web Client - Điều Hướng Lộ Trình</title>
-
-  <!-- Cấu hình PWA -->
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="RunTracker" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-
+  <title>Web Admin - Quản Lý Lộ Trình & Điểm Dừng</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { height: 100dvh; display: flex; flex-direction: column; background: #f1f5f9; color: #0f172a; }
+    html, body { height: 100%; overflow: hidden; background: #f4f6f9; color: #1e293b; }
     .hidden { display: none !important; }
 
-    /* Màn hình Đăng nhập / Đăng ký */
-    #auth-screen {
-      flex: 1;
+    /* Màn hình Đăng nhập / Đăng ký Admin */
+    #admin-auth-screen {
+      width: 100vw;
+      height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      padding: 16px;
     }
     .auth-card {
-      background: #fff;
-      padding: 28px;
+      background: #ffffff;
+      padding: 26px;
       border-radius: 12px;
       width: 100%;
-      max-width: 380px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      max-width: 390px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.3);
     }
-    .auth-alert {
-      background: #fee2e2;
-      border-left: 4px solid #dc2626;
-      color: #7f1d1d;
-      padding: 9px 11px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      margin-bottom: 14px;
-      line-height: 1.4;
+    .auth-card h2 {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 20px;
+      color: #0f172a;
     }
-    .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .auth-tabs button {
       flex: 1; padding: 10px; border: none; border-radius: 6px;
       font-weight: 600; cursor: pointer; background: #e2e8f0; color: #334155;
     }
-    .auth-tabs button.active { background: #2563eb; color: #fff; }
+    .auth-tabs button.active { background: #2563eb; color: #ffffff; }
     .auth-card input {
       width: 100%; padding: 11px; margin-bottom: 12px;
       border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;
     }
-    .primary-btn {
+    .auth-submit-btn {
       width: 100%; padding: 12px; border: none; border-radius: 6px;
       background: #16a34a; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer;
     }
+    .auth-submit-btn:hover { background: #15803d; }
 
-    /* Giao diện chính sau đăng nhập */
-    #app-screen { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-    header {
-      background: #0f172a; color: #fff; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    /* Giao diện chính Admin - Thích nghi đa thiết bị */
+    #admin-app-screen {
+      display: flex;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
     }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .btn-install-pwa {
-      padding: 6px 10px; border: none; border-radius: 4px;
-      background: #2563eb; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
+
+    /* Bảng điều khiển bên trái (PC/Tablet) */
+    #sidebar {
+      width: 36%;
+      min-width: 350px;
+      max-width: 480px;
+      height: 100%;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px;
+      overflow-y: auto;
+      z-index: 1000;
+      -webkit-overflow-scrolling: touch;
     }
-    .main-layout { flex: 1; display: flex; min-height: 0; overflow: hidden; }
-    #left-panel {
-      width: 390px; max-width: 100%; background: #fff;
-      border-right: 1px solid #cbd5e1; padding: 14px;
-      display: flex; flex-direction: column; gap: 12px; overflow-y: auto; z-index: 1000;
-    }
-    #map-wrapper {
+
+    /* Vùng bản đồ bên phải */
+    #map-container {
       flex: 1;
       min-width: 0;
-      min-height: 0;
       height: 100%;
       position: relative;
     }
     #map { width: 100%; height: 100%; }
 
+    /* Thanh chuyển đổi nhanh trên thiết bị di động */
+    .mobile-view-bar {
+      display: none;
+      background: #0f172a;
+      padding: 6px 10px;
+      gap: 8px;
+      z-index: 1100;
+    }
+    .mobile-view-bar button {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+    }
+    .mobile-view-bar button.active-tab {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
     /* Nút xác định vị trí hiện tại nổi trên bản đồ */
     .btn-locate-map {
       position: absolute;
-      top: 14px;
-      right: 14px;
+      top: 12px;
+      right: 12px;
       z-index: 1000;
       background: #ffffff;
       color: #0f172a;
       border: 2px solid #cbd5e1;
       border-radius: 8px;
-      padding: 9px 14px;
+      padding: 9px 13px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
@@ -107,35 +126,129 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex: none;
     }
     .btn-locate-map:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
 
+    /* Responsive cho Tablet (<= 1024px) */
+    @media (max-width: 1024px) {
+      #sidebar {
+        width: 44%;
+        min-width: 310px;
+        padding: 12px;
+      }
+    }
+
+    /* Responsive cho Mobile (<= 768px) */
     @media (max-width: 768px) {
-      .main-layout { flex-direction: column-reverse; }
-      #left-panel { width: 100%; height: 52%; border-right: none; border-top: 1px solid #cbd5e1; }
-      #map-wrapper { height: 48%; }
+      #admin-app-screen {
+        flex-direction: column;
+      }
+      .mobile-view-bar {
+        display: flex;
+      }
+      #map-container {
+        width: 100%;
+        height: 44%;
+        flex: none;
+      }
+      #sidebar {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+        height: 56%;
+        border-right: none;
+        border-top: 2px solid #cbd5e1;
+        padding: 12px;
+      }
+      #admin-app-screen.mobile-map-only #map-container {
+        height: calc(100dvh - 44px);
+      }
+      #admin-app-screen.mobile-map-only #sidebar {
+        display: none;
+      }
+      #admin-app-screen.mobile-panel-only #map-container {
+        display: none;
+      }
+      #admin-app-screen.mobile-panel-only #sidebar {
+        height: calc(100dvh - 44px);
+      }
+      button {
+        min-height: 40px;
+      }
     }
 
-    .section-title { font-size: 14px; font-weight: 700; color: #1e293b; border-bottom: 2px solid #2563eb; padding-bottom: 4px; margin-bottom: 6px; }
-    .route-list { list-style: none; max-height: 140px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
-    .route-list li {
-      padding: 9px 10px; border-bottom: 1px solid #e2e8f0; cursor: pointer; font-size: 13px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .route-list li:last-child { border-bottom: none; }
-    .route-list li:hover, .route-list li.selected { background: #dbeafe; font-weight: 600; }
-
-    /* Khung Xem trước lộ trình & điểm dừng */
-    .preview-card {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px;
+    .sidebar-header {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #2563eb;
+      padding-bottom: 8px;
       gap: 8px;
     }
-    .preview-header {
+    .sidebar-header h2 { font-size: 16.5px; color: #0f172a; }
+    .admin-user-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .btn-logout-mini {
+      padding: 5px 10px;
+      min-height: auto;
+      font-size: 12px;
+      background: #dc2626;
+      color: #fff;
+      border-radius: 5px;
+      flex: none;
+    }
+    .btn-logout-mini:hover { background: #b91c1c; }
+
+    .btn-group { display: flex; flex-direction: column; gap: 8px; }
+    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s;
+      background: #2563eb;
+      color: #fff;
+      flex: 1;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    button.success { background: #16a34a; }
+    button.success:hover { background: #15803d; }
+    button.warning { background: #d97706; }
+    button.warning:hover { background: #b45309; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.active-mode { outline: 3px solid #f59e0b; background: #b45309; }
+
+    .panel-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    input[type="text"], input[type="search"], textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    .info-metric {
       background: #eff6ff;
       border-left: 4px solid #2563eb;
       padding: 8px 10px;
@@ -143,150 +256,443 @@
       font-size: 13px;
       line-height: 1.5;
     }
-    .preview-stops-list {
-      list-style: none;
-      max-height: 185px;
-      overflow-y: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
+
+    /* Danh sách lộ trình đã tạo & ô tìm kiếm nhanh */
+    .saved-routes-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .compact-search-input {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      padding: 7px 10px !important;
+      font-size: 13px !important;
+      background: #f8fafc;
+    }
+    .compact-search-input:focus {
+      outline: none;
+      border-color: #2563eb;
       background: #ffffff;
     }
-    .preview-stops-list li {
-      padding: 9px 11px;
+    .saved-routes-list {
+      list-style: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+      background: #ffffff;
+    }
+    .saved-routes-list li {
+      padding: 8px 10px;
       border-bottom: 1px solid #e2e8f0;
-      font-size: 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      font-size: 13px;
       cursor: pointer;
+      transition: 0.15s;
     }
-    .preview-stops-list li:last-child { border-bottom: none; }
-    .preview-stops-list li:hover { background: #e0f2fe; }
-    .preview-stops-list li.stop-passed {
-      background: #f0fdf4;
-      color: #15803d;
-    }
-    .stop-badge {
-      background: #2563eb;
-      color: #fff;
-      padding: 3px 9px;
-      border-radius: 12px;
-      font-size: 11.5px;
-      font-weight: 600;
-      white-space: nowrap;
+    .saved-routes-list li:last-child { border-bottom: none; }
+    .saved-routes-list li:hover { background: #f1f5f9; }
+    .saved-routes-list li.selected { background: #dbeafe; border-left: 4px solid #2563eb; }
+
+    .route-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       flex-shrink: 0;
     }
-    .stop-badge.na-badge {
+    .btn-delete-selective {
+      flex: none;
+      min-height: auto;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      background: #ea580c;
+      color: #ffffff;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-delete-selective:hover { background: #c2410c; }
+    .btn-delete-route {
+      flex: none;
+      min-height: auto;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      background: #dc2626;
+      color: #ffffff;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-delete-route:hover { background: #b91c1c; }
+
+    #stop-list-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 140px;
+    }
+    #stop-list {
+      list-style: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow-y: auto;
+      flex: 1;
+      margin-top: 6px;
+    }
+    #stop-list li {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    #stop-list li:hover { background: #e0f2fe; }
+    .stop-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .badge {
+      background: #2563eb;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.na-badge {
       background: #64748b;
     }
-
-    .nav-banner {
-      background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px;
-      border-radius: 6px; font-size: 13px; line-height: 1.45; transition: 0.2s;
+    .btn-remove-stop {
+      flex: none;
+      min-height: auto;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      background: #fee2e2;
+      color: #dc2626;
+      font-weight: bold;
+      font-size: 13px;
+      line-height: 1;
     }
-    .nav-banner.off-route-alert {
-      background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d;
-    }
-    .nav-banner.arrived-banner {
-      background: #dcfce7; border-left: 5px solid #16a34a; color: #14532d;
-    }
-
-    .controls-row { display: flex; gap: 8px; }
-    .btn {
-      flex: 1; padding: 13px 12px; border: none; border-radius: 6px;
-      font-weight: 700; font-size: 14.5px; cursor: pointer; color: #fff; transition: 0.2s;
-    }
-    .btn-start { background: #16a34a; }
-    .btn-start:hover { background: #15803d; }
-    .btn-finish { background: #dc2626; }
-    .btn-finish:hover { background: #b91c1c; }
-    .btn-finish.arrived-highlight {
-      background: #15803d;
-      box-shadow: 0 0 0 3px #86efac;
+    .btn-remove-stop:hover {
+      background: #dc2626;
+      color: #ffffff;
     }
 
     .marker-ab {
-      display: flex; align-items: center; justify-content: center;
-      width: 28px; height: 28px; border-radius: 50%; color: #fff;
-      font-weight: bold; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: #fff;
+      font-weight: bold;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
     }
     .marker-a { background: #16a34a; }
     .marker-b { background: #dc2626; }
+    .marker-candidate { background: #f59e0b; cursor: pointer; }
+    .marker-selected { outline: 4px solid #2563eb; transform: scale(1.15); }
     .marker-stop {
-      background: #7c3aed; color: #fff; width: 22px; height: 22px;
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: bold; border: 2px solid #fff;
+      background: #7c3aed;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: bold;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+
+    /* Modal thích nghi đa màn hình */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2000; padding: 14px;
+    }
+    .modal {
+      background: #fff; padding: 20px; border-radius: 10px;
+      width: 100%; max-width: 430px;
+      max-height: 90dvh; overflow-y: auto;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .modal h3 { margin-bottom: 10px; font-size: 16px; color: #0f172a; }
+    .user-import-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .user-count-hint {
+      font-size: 12px;
+      color: #2563eb;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    /* Danh sách chọn máy xóa có thanh tìm kiếm */
+    .selective-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px 6px 0 0;
+      font-size: 12.5px;
+    }
+    .selective-toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #334155;
+    }
+    .selective-client-list {
+      border: 1px solid #e2e8f0;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .selective-client-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      font-size: 13.5px;
+      transition: 0.12s;
+    }
+    .selective-client-item:last-child { border-bottom: none; }
+    .selective-client-item:hover { background: #fff7ed; }
+    .selective-client-item.checked-row { background: #ffedd5; }
+    .selective-client-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .selective-client-left input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #ea580c;
+      cursor: pointer;
+    }
+    .client-status-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
 
-  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
-  <div id="auth-screen">
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ ADMIN -->
+  <div id="admin-auth-screen">
     <div class="auth-card">
-      <h2 style="text-align:center; margin-bottom:14px;">Hệ Thống Điều Hướng Client</h2>
-      <div id="auth-alert-banner" class="auth-alert hidden"></div>
+      <h2>Đăng Nhập Quản Trị (Admin)</h2>
       <div class="auth-tabs">
-        <button id="tab-login" class="active">Đăng nhập</button>
-        <button id="tab-register">Đăng ký</button>
+        <button id="tab-admin-login" class="active">Đăng nhập</button>
+        <button id="tab-admin-register">Đăng ký Admin</button>
       </div>
-      <input type="text" id="auth-username" placeholder="Tên tài khoản..." />
-      <input type="password" id="auth-password" placeholder="Mật khẩu..." />
-      <button id="btn-auth-submit" class="primary-btn">Đăng nhập</button>
+      <input type="text" id="admin-username" placeholder="Tên tài khoản Admin..." />
+      <input type="password" id="admin-password" placeholder="Mật khẩu..." />
+      <button id="btn-admin-auth-submit" class="auth-submit-btn">Đăng nhập</button>
     </div>
   </div>
 
-  <!-- MÀN HÌNH CHÍNH CLIENT -->
-  <div id="app-screen" class="hidden">
-    <header>
-      <div>Xin chào, <strong id="display-username"></strong></div>
-      <div class="header-actions">
-        <button id="btn-install-pwa" class="btn-install-pwa hidden">📲 Cài App</button>
-        <button id="btn-logout" style="padding:6px 12px; border:none; border-radius:4px; background:#dc2626; color:#fff; cursor:pointer;">Đăng xuất</button>
-      </div>
-    </header>
+  <!-- GIAO DIỆN CHÍNH ADMIN -->
+  <div id="admin-app-screen" class="hidden">
+    <!-- Thanh chuyển đổi nhanh trên điện thoại -->
+    <div class="mobile-view-bar">
+      <button id="btn-view-split" class="active-tab">Chia đôi</button>
+      <button id="btn-view-map">Chỉ bản đồ</button>
+      <button id="btn-view-panel">Bảng điều khiển</button>
+    </div>
 
-    <div class="main-layout">
-      <div id="left-panel">
-        <!-- Danh sách lộ trình nhận từ Admin -->
-        <div>
-          <div class="section-title">Lộ trình của tôi (Nhận từ Admin)</div>
-          <ul id="my-routes-list" class="route-list">
-            <li style="color:#64748b; cursor:default;">Đang tải dữ liệu...</li>
-          </ul>
-        </div>
-
-        <!-- Khung Xem trước thông tin lộ trình, điểm dừng & Nút Bắt đầu / Kết thúc -->
-        <div id="route-active-panel" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="preview-card">
-            <div style="font-size:13px; font-weight:700; color:#0f172a;">📋 Xem trước thông tin lộ trình</div>
-            <div id="selected-route-details" class="preview-header"></div>
-
-            <div>
-              <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">
-                Danh sách điểm dừng (tính theo line từ vị trí hiện tại):
-              </div>
-              <ul id="preview-stops-list" class="preview-stops-list"></ul>
-            </div>
-          </div>
-
-          <div id="nav-instruction" class="nav-banner">
-            Kiểm tra lộ trình và các điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu</strong>.
-          </div>
-
-          <div class="controls-row">
-            <button id="btn-start-run" class="btn btn-start">▶ Bắt đầu</button>
-            <button id="btn-finish-run" class="btn btn-finish hidden">🏁 Kết thúc</button>
-          </div>
+    <!-- BẢNG ĐIỀU KHIỂN -->
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <h2>Điều Phối Lộ Trình</h2>
+        <div class="admin-user-bar">
+          <span>Admin: <strong id="display-admin-name"></strong></span>
+          <button id="btn-admin-logout" class="btn-logout-mini">Thoát</button>
         </div>
       </div>
 
-      <div id="map-wrapper">
-        <button id="btn-client-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
-          📍 Vị trí hiện tại
+      <!-- Nút Thêm lộ trình -->
+      <div class="btn-group">
+        <button id="btn-add-route">+ Thêm lộ trình</button>
+      </div>
+
+      <!-- Danh sách lộ trình đã tạo + Thanh tìm kiếm lộ trình ngay bên dưới -->
+      <div class="saved-routes-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+          <strong>Lộ trình đã tạo (<span id="created-route-count">0</span>)</strong>
+          <small style="color:#64748b;">Chạm xem • Xóa chọn máy / Tất cả</small>
+        </div>
+        <input
+          type="search"
+          id="saved-routes-search"
+          class="compact-search-input"
+          placeholder="🔍 Tìm lộ trình theo tên hoặc user..."
+          autocomplete="off"
+        />
+        <ul id="created-routes-list" class="saved-routes-list">
+          <li style="color:#64748b; cursor:default;">Đang tải lộ trình...</li>
+        </ul>
+      </div>
+
+      <!-- Khu vực thiết lập lộ trình -->
+      <div id="route-setup-box" class="panel-box hidden">
+        <label><strong>Tên lộ trình:</strong></label>
+        <input type="text" id="route-name-input" placeholder="Nhập tên lộ trình (VD: Tuyến Hồ Tây)..." />
+
+        <div class="row-btns">
+          <button id="btn-import-gpx" class="secondary">Nhập GPX</button>
+          <button id="btn-draw-route" class="secondary">Vẽ</button>
+        </div>
+        <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
+
+        <p id="setup-instruction" style="margin-top: 8px; color: #b45309; font-weight: 500;"></p>
+
+        <div style="margin-top: 10px;">
+          <button id="btn-finish-route" class="success hidden">Hoàn tất</button>
+        </div>
+      </div>
+
+      <!-- Thông tin khoảng cách lộ trình -->
+      <div id="route-summary" class="info-metric hidden"></div>
+
+      <!-- Các nút chức năng chỉ khả dụng sau khi Hoàn tất lộ trình -->
+      <div id="post-route-controls" class="btn-group hidden">
+        <button id="btn-add-stop">+ Thêm điểm dừng</button>
+        <div class="row-btns">
+          <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất điểm dừng & GPX (.zip)</button>
+          <button id="btn-import-stops" class="secondary">Nhập điểm dừng</button>
+        </div>
+        <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
+        <button id="btn-send-client" class="warning">Gửi thông tin sang nhiều Client</button>
+      </div>
+
+      <!-- Khoảng cách từ vị trí hiện tại theo line đến điểm dừng gần nhất hướng A-B -->
+      <div id="nearest-stop-info" class="info-metric hidden"></div>
+
+      <!-- Danh sách điểm dừng -->
+      <div id="stop-list-wrapper" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Danh sách điểm dừng (<span id="stop-count">0</span>)</strong>
+          <small style="color:#64748b;">Ấn × hoặc nháy đúp chuột phải để xóa</small>
+        </div>
+        <ul id="stop-list"></ul>
+      </div>
+    </div>
+
+    <!-- VÙNG BẢN ĐỒ -->
+    <div id="map-container">
+      <button id="btn-admin-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
+        📍 Vị trí hiện tại
+      </button>
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <!-- Modal nhập tên điểm dừng -->
+  <div id="modal-stop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Thêm điểm dừng mới</h3>
+      <label>Tên điểm dừng:</label>
+      <input type="text" id="stop-name-input" placeholder="Nhập tên điểm dừng..." />
+      <div class="row-btns">
+        <button id="btn-stop-ok" class="success">OK</button>
+        <button id="btn-stop-cancel" class="secondary">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal gửi sang nhiều Client (hỗ trợ nhập Excel danh sách user) -->
+  <div id="modal-send" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Gửi lộ trình cho nhiều Client</h3>
+      <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">
+        Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:
+      </p>
+
+      <div class="user-import-bar">
+        <button type="button" id="btn-import-users-excel" class="secondary" style="font-size:12px; padding:8px;">
+          📥 Nhập Excel danh sách user
         </button>
-        <div id="map"></div>
+        <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px; padding:8px; background:#64748b;">
+          📄 File Excel mẫu
+        </button>
+        <input type="file" id="user-excel-input" accept=".xlsx,.xls,.csv" class="hidden" />
+      </div>
+
+      <textarea id="client-usernames-input" rows="4" placeholder="Ví dụ:&#10;user1, user2&#10;user3"></textarea>
+      <div id="parsed-users-count" class="user-count-hint">Đã chọn: 0 tài khoản</div>
+
+      <div class="row-btns">
+        <button id="btn-send-confirm" class="warning">Gửi tất cả</button>
+        <button id="btn-send-cancel" class="secondary">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xóa lộ trình trên những máy Client được chọn (có thanh tìm kiếm) -->
+  <div id="modal-selective-delete" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Xóa lộ trình trên các máy chọn</h3>
+      <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">
+        Lộ trình: <strong id="selective-delete-route-name" style="color:#0f172a;"></strong>
+      </p>
+
+      <input
+        type="search"
+        id="selective-delete-search"
+        placeholder="🔍 Tìm kiếm tên tài khoản / máy Client..."
+        autocomplete="off"
+      />
+
+      <div class="selective-toolbar">
+        <label>
+          <input type="checkbox" id="select-all-visible-clients" />
+          <span>Chọn tất cả (đang hiển thị)</span>
+        </label>
+        <span id="selective-visible-count" style="color:#64748b; font-size:12px;">0 máy</span>
+      </div>
+
+      <div id="selective-delete-list" class="selective-client-list"></div>
+
+      <div id="selected-delete-count" class="user-count-hint" style="color:#c2410c;">
+        Đã chọn xóa: 0 máy
+      </div>
+
+      <div class="row-btns">
+        <button id="btn-selective-delete-confirm" class="danger">Xóa trên máy đã chọn</button>
+        <button id="btn-selective-delete-cancel" class="secondary">Đóng</button>
       </div>
     </div>
   </div>
@@ -294,7 +700,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, getDoc, setDoc, updateDoc, query, where, onSnapshot, serverTimestamp
+      getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -310,81 +717,27 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Đăng ký Service Worker & tự động làm mới trang khi có bản cập nhật mới
-    let swRegistration = null;
-    if ('serviceWorker' in navigator) {
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      });
+    // --- XỬ LÝ ĐĂNG NHẬP / ĐĂNG KÝ ADMIN ---
+    let isAdminRegister = false;
+    let currentAdmin = localStorage.getItem('admin_username') || null;
+    let unsubscribeAdminRoutes = null;
 
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-        .then(reg => {
-          swRegistration = reg;
-          reg.update();
-        })
-        .catch(err => console.warn('SW register failed:', err));
-    }
+    const tabAdminLogin = document.getElementById('tab-admin-login');
+    const tabAdminRegister = document.getElementById('tab-admin-register');
+    const btnAdminAuthSubmit = document.getElementById('btn-admin-auth-submit');
 
-    // --- XỬ LÝ CÀI ĐẶT PWA LÊN MÀN HÌNH CHÍNH ---
-    let deferredInstallPrompt = null;
-    const btnInstallPwa = document.getElementById('btn-install-pwa');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      btnInstallPwa.classList.remove('hidden');
+    tabAdminLogin.addEventListener('click', () => {
+      isAdminRegister = false;
+      tabAdminLogin.classList.add('active');
+      tabAdminRegister.classList.remove('active');
+      btnAdminAuthSubmit.textContent = 'Đăng nhập';
     });
 
-    btnInstallPwa.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        btnInstallPwa.classList.add('hidden');
-      }
-      deferredInstallPrompt = null;
-    });
-
-    window.addEventListener('appinstalled', () => {
-      btnInstallPwa.classList.add('hidden');
-      deferredInstallPrompt = null;
-    });
-
-    // --- QUẢN LÝ PHIÊN ĐĂNG NHẬP DUY NHẤT (1 TÀI KHOẢN / 1 MÁY TẠI 1 THỜI ĐIỂM) ---
-    let isRegisterMode = false;
-    let currentUser = localStorage.getItem('client_username') || null;
-    let currentSessionId = localStorage.getItem('client_session_id') || null;
-    let unsubscribeUserSession = null;
-    let unsubscribeRoutes = null;
-    let isLoggingOut = false;
-
-    function generateSessionId() {
-      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-        return window.crypto.randomUUID();
-      }
-      return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12);
-    }
-
-    const tabLogin = document.getElementById('tab-login');
-    const tabRegister = document.getElementById('tab-register');
-    const btnAuthSubmit = document.getElementById('btn-auth-submit');
-
-    tabLogin.addEventListener('click', () => {
-      isRegisterMode = false;
-      tabLogin.classList.add('active');
-      tabRegister.classList.remove('active');
-      btnAuthSubmit.textContent = 'Đăng nhập';
-    });
-
-    tabRegister.addEventListener('click', () => {
-      isRegisterMode = true;
-      tabRegister.classList.add('active');
-      tabLogin.classList.remove('active');
-      btnAuthSubmit.textContent = 'Đăng ký';
+    tabAdminRegister.addEventListener('click', () => {
+      isAdminRegister = true;
+      tabAdminRegister.classList.add('active');
+      tabAdminLogin.classList.remove('active');
+      btnAdminAuthSubmit.textContent = 'Đăng ký Admin';
     });
 
     async function hashPassword(pw) {
@@ -392,398 +745,149 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    btnAuthSubmit.addEventListener('click', async () => {
-      const username = document.getElementById('auth-username').value.trim().toLowerCase();
-      const password = document.getElementById('auth-password').value;
+    btnAdminAuthSubmit.addEventListener('click', async () => {
+      const username = document.getElementById('admin-username').value.trim().toLowerCase();
+      const password = document.getElementById('admin-password').value;
       if (!username || !password) {
-        alert('Vui lòng nhập đầy đủ tên tài khoản và mật khẩu!');
+        alert('Vui lòng nhập đầy đủ tên tài khoản và mật khẩu Admin!');
         return;
       }
 
-      btnAuthSubmit.disabled = true;
       try {
-        const userRef = doc(db, 'users', username);
-        const snap = await getDoc(userRef);
+        const adminRef = doc(db, 'admins', username);
+        const snap = await getDoc(adminRef);
         const pwHash = await hashPassword(password);
-        const newSessionId = generateSessionId();
 
-        if (isRegisterMode) {
+        if (isAdminRegister) {
           if (snap.exists()) {
-            alert('Tên tài khoản đã tồn tại! Vui lòng chọn tên khác.');
+            alert('Tài khoản Admin này đã tồn tại!');
             return;
           }
-          await setDoc(userRef, {
+          await setDoc(adminRef, {
             username,
             passwordHash: pwHash,
-            activeSessionId: newSessionId,
-            lastLoginAt: serverTimestamp(),
             createdAt: serverTimestamp()
           });
-          document.getElementById('auth-alert-banner').classList.add('hidden');
-          alert('Đăng ký thành công!');
-          enterApp(username, newSessionId);
+          alert('Đăng ký tài khoản Admin thành công!');
+          enterAdminApp(username);
         } else {
           if (!snap.exists() || snap.data().passwordHash !== pwHash) {
-            alert('Sai tên tài khoản hoặc mật khẩu!');
+            alert('Sai tên tài khoản hoặc mật khẩu Admin!');
             return;
           }
-          await updateDoc(userRef, {
-            activeSessionId: newSessionId,
-            lastLoginAt: serverTimestamp()
-          });
-          document.getElementById('auth-alert-banner').classList.add('hidden');
-          enterApp(username, newSessionId);
+          enterAdminApp(username);
         }
       } catch (err) {
         alert('Lỗi kết nối Firebase: ' + err.message);
-      } finally {
-        btnAuthSubmit.disabled = false;
       }
     });
 
-    function forceLogout(reasonMessage = '') {
-      if (isLoggingOut) return;
-      isLoggingOut = true;
-
-      if (unsubscribeUserSession) {
-        unsubscribeUserSession();
-        unsubscribeUserSession = null;
-      }
-      if (unsubscribeRoutes) {
-        unsubscribeRoutes();
-        unsubscribeRoutes = null;
-      }
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
-      if (passiveWatchId !== null) {
-        navigator.geolocation.clearWatch(passiveWatchId);
-        passiveWatchId = null;
-      }
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-        wakeLock = null;
-      }
-
-      stopBackgroundKeepAlive();
-      clearAllBackgroundNotifications();
-
-      runState = 'IDLE';
-      clearOffRouteState();
-      clearActiveRunSession();
-      localStorage.removeItem('client_username');
-      localStorage.removeItem('client_session_id');
-      currentUser = null;
-      currentSessionId = null;
-
-      document.getElementById('app-screen').classList.add('hidden');
-      document.getElementById('auth-screen').classList.remove('hidden');
-
-      if (reasonMessage) {
-        const banner = document.getElementById('auth-alert-banner');
-        banner.textContent = reasonMessage;
-        banner.classList.remove('hidden');
-        alert(reasonMessage);
-      }
-      isLoggingOut = false;
-    }
-
-    function watchSingleDeviceSession(username, sessionId) {
-      if (unsubscribeUserSession) {
-        unsubscribeUserSession();
-      }
-      const userRef = doc(db, 'users', username);
-      unsubscribeUserSession = onSnapshot(userRef, (snap) => {
-        if (isLoggingOut) return;
-        if (!snap.exists()) {
-          forceLogout('Tài khoản không còn tồn tại trên hệ thống.');
-          return;
-        }
-        const remoteSessionId = snap.data().activeSessionId;
-        if (remoteSessionId && remoteSessionId !== sessionId) {
-          forceLogout('⚠️ Tài khoản của bạn vừa được đăng nhập trên một thiết bị khác. Phiên làm việc trên máy này đã tự động đăng xuất!');
-        }
-      });
-    }
-
-    document.getElementById('btn-logout').addEventListener('click', () => {
-      forceLogout('');
+    document.getElementById('btn-admin-logout').addEventListener('click', () => {
+      if (unsubscribeAdminRoutes) unsubscribeAdminRoutes();
+      localStorage.removeItem('admin_username');
       location.reload();
     });
 
-    // --- KHỞI TẠO BẢN ĐỒ LEAFLET | MAPDATA© & ĐIỀU HƯỚNG (KHÔNG GHI TRACKLOG) ---
-    let map = null;
-    let selectedRoute = null;
+    // --- KHỞI TẠO BẢN ĐỒ LEAFLET + LỚP DỰ PHÒNG + THÍCH NGHI KÍCH THƯỚC MÀN HÌNH ---
+    const map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
+    L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
+
+    const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'Mapdata©'
+    });
+    const backupLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      subdomains: 'abcd',
+      attribution: 'Mapdata©'
+    });
+    let switchedToBackup = false;
+    osmLayer.on('tileerror', () => {
+      if (!switchedToBackup) {
+        switchedToBackup = true;
+        map.removeLayer(osmLayer);
+        backupLayer.addTo(map);
+      }
+    });
+    osmLayer.addTo(map);
+
+    const mapContainerEl = document.getElementById('map-container');
+    if ('ResizeObserver' in window && mapContainerEl) {
+      new ResizeObserver(() => map.invalidateSize()).observe(mapContainerEl);
+    }
+    window.addEventListener('orientationchange', () => setTimeout(() => map.invalidateSize(), 200));
+
+    // Chuyển đổi chế độ hiển thị trên điện thoại
+    const adminScreenEl = document.getElementById('admin-app-screen');
+    const btnViewSplit = document.getElementById('btn-view-split');
+    const btnViewMap = document.getElementById('btn-view-map');
+    const btnViewPanel = document.getElementById('btn-view-panel');
+
+    function setMobileViewMode(modeName) {
+      adminScreenEl.classList.remove('mobile-map-only', 'mobile-panel-only');
+      [btnViewSplit, btnViewMap, btnViewPanel].forEach(b => b.classList.remove('active-tab'));
+      if (modeName === 'map') {
+        adminScreenEl.classList.add('mobile-map-only');
+        btnViewMap.classList.add('active-tab');
+      } else if (modeName === 'panel') {
+        adminScreenEl.classList.add('mobile-panel-only');
+        btnViewPanel.classList.add('active-tab');
+      } else {
+        btnViewSplit.classList.add('active-tab');
+      }
+      setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    btnViewSplit.addEventListener('click', () => setMobileViewMode('split'));
+    btnViewMap.addEventListener('click', () => setMobileViewMode('map'));
+    btnViewPanel.addEventListener('click', () => setMobileViewMode('panel'));
+
+    function enterAdminApp(username) {
+      currentAdmin = username;
+      localStorage.setItem('admin_username', username);
+      document.getElementById('admin-auth-screen').classList.add('hidden');
+      document.getElementById('admin-app-screen').classList.remove('hidden');
+      document.getElementById('display-admin-name').textContent = username;
+      setTimeout(() => map.invalidateSize(), 120);
+      startWatchingAdminPosition();
+      subscribeCreatedRoutes(username);
+    }
+
+    if (currentAdmin) {
+      enterAdminApp(currentAdmin);
+    }
+
+    // Trạng thái hệ thống
+    let mode = 'IDLE'; // IDLE | DRAW | GPX_SELECT_AB | READY | ADD_STOP
+    let currentRouteGroupId = null;
+    let currentGroupDocIds = [];
+    let currentRouteTargetClients = [];
+    let allGroupedRoutesCache = new Map();
+    let routePoints = [];
     let cumulativeDistances = [];
-    let routeLayers = [];
-    let stopMarkers = [];
-    let clientCurrentPos = null;
-    let userMarker = null;
-    let userAccuracyCircle = null;
+    let totalRouteDistance = 0;
+    let polylineLayer = null;
+    let tempDotMarkers = [];
+    let markerA = null;
+    let markerB = null;
+    let gpxCandidateMarkers = [];
+    let selectedGpxEndpointIndex = null;
 
-    let runState = 'IDLE'; // IDLE | RUNNING
-    let passiveWatchId = null;
-    let watchId = null;
-    let wakeLock = null;
-    let activeBgNotification = null;
-
-    // Giữ tiến trình chạy ngầm khi thoát ra màn hình chính (Silent AudioContext + MediaSession)
-    let keepAliveAudioCtx = null;
-    let keepAliveSource = null;
-
-    // Dữ liệu hiển thị liên tục trên thanh thông báo chạy ngầm
-    let currentBgNavInfo = {
-      title: 'Điểm dừng tiếp theo: Đang đồng bộ...',
-      body: 'Khoảng cách: --'
-    };
+    let stops = [];
+    let pendingStopSnap = null;
+    let adminCurrentPos = null;
+    let adminPosMarker = null;
+    let adminAccuracyCircle = null;
 
     const ON_LINE_TOLERANCE_METERS = 30;
-    const FINISH_ARRIVAL_RADIUS_METERS = 25;
+    const savedRoutesSearchInput = document.getElementById('saved-routes-search');
 
-    // Trạng thái cảnh báo lệch đường (Rung + Giọng nói) & Về đích
-    let isOffRoute = false;
-    let lastOffRouteAlertTime = 0;
-    const OFF_ROUTE_ALERT_COOLDOWN_MS = 6000;
-    let hasAnnouncedFinish = false;
-
-    function startBackgroundKeepAlive() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx && !keepAliveAudioCtx) {
-          keepAliveAudioCtx = new AudioCtx();
-        }
-        if (keepAliveAudioCtx) {
-          if (keepAliveAudioCtx.state === 'suspended') {
-            keepAliveAudioCtx.resume().catch(() => {});
-          }
-          if (!keepAliveSource) {
-            const buffer = keepAliveAudioCtx.createBuffer(1, keepAliveAudioCtx.sampleRate, keepAliveAudioCtx.sampleRate);
-            const src = keepAliveAudioCtx.createBufferSource();
-            src.buffer = buffer;
-            src.loop = true;
-            const gain = keepAliveAudioCtx.createGain();
-            gain.gain.value = 0.0001;
-            src.connect(gain);
-            gain.connect(keepAliveAudioCtx.destination);
-            src.start();
-            keepAliveSource = src;
-          }
-        }
-      } catch (err) {
-        console.warn('KeepAlive audio không khả dụng:', err);
-      }
-
-      if ('mediaSession' in navigator) {
-        try {
-          navigator.mediaSession.playbackState = 'playing';
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: currentBgNavInfo.title,
-            artist: currentBgNavInfo.body,
-            album: selectedRoute ? selectedRoute.routeName : 'Điều Hướng Lộ Trình'
-          });
-        } catch (e) {}
-      }
-    }
-
-    function stopBackgroundKeepAlive() {
-      if (keepAliveSource) {
-        try { keepAliveSource.stop(); } catch (e) {}
-        keepAliveSource = null;
-      }
-      if (keepAliveAudioCtx) {
-        try { keepAliveAudioCtx.close(); } catch (e) {}
-        keepAliveAudioCtx = null;
-      }
-      if ('mediaSession' in navigator) {
-        try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
-      }
-    }
-
-    function updateMediaSessionMetadata() {
-      if ('mediaSession' in navigator && runState === 'RUNNING') {
-        try {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: currentBgNavInfo.title,
-            artist: currentBgNavInfo.body,
-            album: selectedRoute ? selectedRoute.routeName : 'Điều Hướng Lộ Trình'
-          });
-        } catch (e) {}
-      }
-    }
-
-    function playOffRouteBeep() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = keepAliveAudioCtx || new AudioCtx();
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.45);
-      } catch (e) {}
-    }
-
-    function pushBackgroundNotification(title, body) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
-      if (swRegistration && swRegistration.active) {
-        swRegistration.active.postMessage({
-          type: 'UPDATE_BG_NOTIFICATION',
-          title,
-          body
-        });
-      } else if (swRegistration && swRegistration.showNotification) {
-        swRegistration.showNotification(title, {
-          body,
-          tag: 'active-run-notification',
-          icon: './icon.svg',
-          silent: true,
-          renotify: false
-        });
-      } else {
-        if (activeBgNotification) {
-          activeBgNotification.close();
-        }
-        activeBgNotification = new Notification(title, {
-          body,
-          tag: 'active-run-notification'
-        });
-        activeBgNotification.onclick = () => { window.focus(); };
-      }
-    }
-
-    function clearAllBackgroundNotifications() {
-      if (activeBgNotification) {
-        activeBgNotification.close();
-        activeBgNotification = null;
-      }
-      if (swRegistration && swRegistration.active) {
-        swRegistration.active.postMessage({ type: 'CLEAR_BG_NOTIFICATIONS' });
-      }
-      if (swRegistration && swRegistration.getNotifications) {
-        swRegistration.getNotifications().then(list => {
-          list.forEach(n => n.close());
-        });
-      }
-    }
-
-    // --- LƯU & KHÔI PHỤC TIẾN TRÌNH ĐANG CHẠY KHI TẢI LẠI TRANG ---
-    function getSessionStorageKey(username = currentUser) {
-      return username ? `active_run_session_${username}` : null;
-    }
-
-    function saveActiveRunSession() {
-      const key = getSessionStorageKey();
-      if (!key || runState !== 'RUNNING' || !selectedRoute) return;
-      try {
-        const payload = {
-          runState: 'RUNNING',
-          hasAnnouncedFinish,
-          savedAt: Date.now(),
-          routeSnapshot: {
-            id: selectedRoute.id,
-            routeName: selectedRoute.routeName,
-            createdByAdmin: selectedRoute.createdByAdmin || '',
-            totalDistance: selectedRoute.totalDistance,
-            points: selectedRoute.points,
-            stops: selectedRoute.stops.map(s => ({
-              name: s.name,
-              lat: s.lat,
-              lng: s.lng,
-              distFromA: s.distFromA,
-              announced: !!s.announced,
-              passed: !!s.passed
-            }))
-          }
-        };
-        localStorage.setItem(key, JSON.stringify(payload));
-      } catch (err) {
-        console.warn('Không thể lưu trạng thái phiên chạy:', err);
-      }
-    }
-
-    function clearActiveRunSession() {
-      const key = getSessionStorageKey();
-      if (key) {
-        localStorage.removeItem(key);
-      }
-    }
-
-    function restoreActiveRunSession(username) {
-      const key = getSessionStorageKey(username);
-      if (!key) return false;
-      const raw = localStorage.getItem(key);
-      if (!raw) return false;
-
-      try {
-        const saved = JSON.parse(raw);
-        if (saved?.runState !== 'RUNNING' || !saved?.routeSnapshot?.points?.length) {
-          clearActiveRunSession();
-          return false;
-        }
-
-        loadRoutePreview(saved.routeSnapshot, true);
-
-        runState = 'RUNNING';
-        isOffRoute = false;
-        lastOffRouteAlertTime = 0;
-        hasAnnouncedFinish = !!saved.hasAnnouncedFinish;
-
-        document.getElementById('btn-start-run').classList.add('hidden');
-        document.getElementById('btn-finish-run').classList.remove('hidden');
-
-        const finishBtn = document.getElementById('btn-finish-run');
-        if (hasAnnouncedFinish) {
-          finishBtn.classList.add('arrived-highlight');
-          finishBtn.textContent = '🏁 Kết thúc (Đã về đích)';
-        } else {
-          finishBtn.classList.remove('arrived-highlight');
-          finishBtn.textContent = '🏁 Kết thúc';
-        }
-
-        const navEl = document.getElementById('nav-instruction');
-        navEl.className = 'nav-banner';
-        navEl.innerHTML = `🔄 Đã khôi phục tiến trình đang chạy sau khi tải lại trang. Đang đồng bộ vị trí GPS...`;
-
-        if ('wakeLock' in navigator) {
-          navigator.wakeLock.request('screen').then(wl => { wakeLock = wl; }).catch(() => {});
-        }
-
-        startActiveRunTracking();
-        return true;
-      } catch (err) {
-        console.warn('Lỗi khôi phục tiến trình:', err);
-        clearActiveRunSession();
-        return false;
-      }
-    }
-
-    function startActiveRunTracking() {
-      if (!navigator.geolocation) return;
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => handleRunningPosition(pos),
-        (err) => console.warn(err),
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-
-      watchId = navigator.geolocation.watchPosition(
-        handleRunningPosition,
-        (err) => console.warn(err),
-        { enableHighAccuracy: true, maximumAge: 1000 }
-      );
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
     }
 
     function formatDistance(meters) {
@@ -791,187 +895,491 @@
       return `${(meters / 1000).toFixed(2)} km`;
     }
 
-    function getDistanceAlongLineFromClient(stopDistFromA) {
-      if (!clientCurrentPos || !selectedRoute || selectedRoute.points.length < 2) {
+    function getDistanceAlongLineFromAdmin(stopDistFromA) {
+      if (!adminCurrentPos || routePoints.length < 2) {
         return 'N/A';
       }
-      const proj = projectPointOntoRoute(clientCurrentPos, selectedRoute.points, cumulativeDistances);
-      if (!proj || proj.perpDist > ON_LINE_TOLERANCE_METERS) {
+      const userProj = projectPointOntoRoute(adminCurrentPos);
+      if (!userProj || userProj.perpDist > ON_LINE_TOLERANCE_METERS) {
         return 'N/A';
       }
-      const diff = stopDistFromA - proj.distFromA;
+      const diff = stopDistFromA - userProj.distFromA;
       if (diff >= 0) {
         return formatDistance(diff);
       }
       return `Đã qua (${formatDistance(Math.abs(diff))})`;
     }
 
-    function speakVietnamese(text, interrupt = true) {
-      if (!('speechSynthesis' in window)) return;
-      if (interrupt) {
-        window.speechSynthesis.cancel();
+    function updateActiveRouteSummaryUI(routeName) {
+      const summaryEl = document.getElementById('route-summary');
+      if (summaryEl.classList.contains('hidden')) return;
+
+      const clientLine = currentRouteTargetClients.length > 0
+        ? `<br/><strong>Đã gửi tới (${currentRouteTargetClients.length} Client):</strong> ${currentRouteTargetClients.join(', ')}
+           <div style="margin-top:6px;">
+             <button type="button" id="btn-summary-selective-delete" class="btn-delete-selective" style="padding:5px 10px;">
+               🗑️ Xóa lộ trình trên nhiều máy chọn...
+             </button>
+           </div>`
+        : `<br/><em>Chưa gửi tới máy Client nào</em>`;
+
+      summaryEl.innerHTML = `
+        <strong>Lộ trình:</strong> ${routeName}<br/>
+        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+        ${clientLine}
+      `;
+
+      const inlineBtn = document.getElementById('btn-summary-selective-delete');
+      if (inlineBtn && currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
+        inlineBtn.addEventListener('click', () => {
+          openSelectiveDeleteModal(allGroupedRoutesCache.get(currentRouteGroupId));
+        });
       }
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'vi-VN';
-      utter.rate = 1.0;
-      window.speechSynthesis.speak(utter);
     }
 
-    function triggerOffRouteAlert(deviationMeters, nextStopSummary = '') {
-      const now = Date.now();
-      const roundedMeters = Math.round(deviationMeters);
+    // --- RENDER DANH SÁCH LỘ TRÌNH ĐÃ TẠO (CÓ LỌC THEO Ô TÌM KIẾM NGAY BÊN DƯỚI) ---
+    function renderCreatedRoutesList() {
+      const listEl = document.getElementById('created-routes-list');
+      const countEl = document.getElementById('created-route-count');
+      listEl.innerHTML = '';
 
-      // Rung ngay lập tức khi vừa phát hiện lệch đường hoặc lặp lại theo chu kỳ nếu vẫn lệch
-      if (!isOffRoute || now - lastOffRouteAlertTime >= OFF_ROUTE_ALERT_COOLDOWN_MS) {
-        isOffRoute = true;
-        lastOffRouteAlertTime = now;
+      if (allGroupedRoutesCache.size === 0) {
+        countEl.textContent = '0';
+        listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Chưa có lộ trình nào được tạo.</li>';
+        return;
+      }
 
-        // 1. Rung phần cứng trực tiếp ngay lập tức
-        if ('vibrate' in navigator) {
-          navigator.vibrate([500, 150, 500, 150, 800]);
+      const rawKeyword = savedRoutesSearchInput.value.trim().toLowerCase();
+      const normKeyword = normalizeSearchText(rawKeyword);
+
+      const allGroupedList = Array.from(allGroupedRoutesCache.values())
+        .sort((a, b) => b.createdAtSeconds - a.createdAtSeconds);
+
+      const filteredList = !rawKeyword
+        ? allGroupedList
+        : allGroupedList.filter(grp => {
+            const nameRaw = grp.routeName.toLowerCase();
+            const nameNorm = normalizeSearchText(grp.routeName);
+            const matchName = nameRaw.includes(rawKeyword) || nameNorm.includes(normKeyword);
+            const matchClient = grp.targetClients.some(u =>
+              u.toLowerCase().includes(rawKeyword) || normalizeSearchText(u).includes(normKeyword)
+            );
+            return matchName || matchClient;
+          });
+
+      countEl.textContent = rawKeyword
+        ? `${filteredList.length}/${allGroupedList.length}`
+        : `${allGroupedList.length}`;
+
+      if (filteredList.length === 0) {
+        listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Không tìm thấy lộ trình hoặc Client khớp với từ khóa.</li>';
+        return;
+      }
+
+      filteredList.forEach(grp => {
+        const li = document.createElement('li');
+        if (grp.groupId === currentRouteGroupId) {
+          li.classList.add('selected');
         }
 
-        // 2. Kích hoạt rung & thông báo khẩn qua Service Worker (hoạt động ngay cả khi đã thoát ra màn hình chính)
-        if (swRegistration && swRegistration.active) {
-          swRegistration.active.postMessage({
-            type: 'OFF_ROUTE_VIBRATE',
-            title: `⚠️ LỆCH KHỎI ĐƯỜNG (${roundedMeters}m)!`,
-            body: nextStopSummary
-              ? `Quay lại tuyến • ${nextStopSummary}`
-              : `Bạn đang đi lệch khỏi lộ trình ${roundedMeters}m! Quay lại đường chạy.`
+        let clientStatus = '<em>Chưa gửi client</em>';
+        if (grp.targetClients.length === 1) {
+          clientStatus = `Client: <strong>${grp.targetClients[0]}</strong>`;
+        } else if (grp.targetClients.length > 1) {
+          clientStatus = `Clients (${grp.targetClients.length}): <strong>${grp.targetClients.slice(0, 3).join(', ')}${grp.targetClients.length > 3 ? '...' : ''}</strong>`;
+        }
+
+        const selectiveBtnHtml = grp.targetClients.length > 0
+          ? `<button type="button" class="btn-delete-selective" title="Chọn từng máy Client để xóa lộ trình">Xóa chọn máy</button>`
+          : '';
+
+        li.innerHTML = `
+          <div style="flex:1; min-width:0; padding-right:6px;">
+            <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${grp.routeName}</div>
+            <small style="color:#64748b;">${(grp.totalDistance / 1000).toFixed(2)} km • ${grp.stops.length} điểm dừng • ${clientStatus}</small>
+          </div>
+          <div class="route-item-actions">
+            ${selectiveBtnHtml}
+            <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và tất cả Client nhận">Xóa tất cả</button>
+          </div>
+        `;
+
+        li.addEventListener('click', (e) => {
+          if (e.target.closest('.route-item-actions')) return;
+          loadExistingRouteToAdminMap(grp);
+        });
+
+        const selectiveBtn = li.querySelector('.btn-delete-selective');
+        if (selectiveBtn) {
+          selectiveBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openSelectiveDeleteModal(grp);
           });
         }
 
-        // 3. Âm báo & Giọng nói cảnh báo tiếng Việt
-        playOffRouteBeep();
-        speakVietnamese(`Cảnh báo! Bạn đang đi lệch khỏi lộ trình khoảng ${roundedMeters} mét. Vui lòng quay lại đường chạy.`);
+        li.querySelector('.btn-delete-route').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const clientNote = grp.targetClients.length > 0
+            ? `\nLộ trình này cũng sẽ bị xóa đồng thời khỏi TẤT CẢ ${grp.targetClients.length} tài khoản Client (${grp.targetClients.join(', ')}).`
+            : '';
+          const confirmed = confirm(`Bạn có chắc muốn xóa TẤT CẢ lộ trình "${grp.routeName}"?${clientNote}`);
+          if (!confirmed) return;
+
+          try {
+            await Promise.all(grp.docIds.map(id => deleteDoc(doc(db, 'routes', id))));
+            if (currentRouteGroupId === grp.groupId) {
+              resetWorkspaceToInitial();
+            }
+          } catch (err) {
+            alert('Lỗi khi xóa lộ trình: ' + err.message);
+          }
+        });
+
+        listEl.appendChild(li);
+      });
+    }
+
+    savedRoutesSearchInput.addEventListener('input', renderCreatedRoutesList);
+
+    // --- LẮNG NGHE DỮ LIỆU LỘ TRÌNH TỪ FIRESTORE ---
+    function subscribeCreatedRoutes(adminUsername) {
+      if (unsubscribeAdminRoutes) unsubscribeAdminRoutes();
+      const q = query(collection(db, 'routes'), where('createdByAdmin', '==', adminUsername));
+      unsubscribeAdminRoutes = onSnapshot(q, (snapshot) => {
+        if (snapshot.empty) {
+          allGroupedRoutesCache.clear();
+          renderCreatedRoutesList();
+          if (selectiveDeleteGroup) {
+            closeSelectiveDeleteModal();
+          }
+          return;
+        }
+
+        const groupsMap = new Map();
+        snapshot.forEach(docSnap => {
+          const data = docSnap.data();
+          const groupKey = data.routeGroupId || docSnap.id;
+          if (!groupsMap.has(groupKey)) {
+            groupsMap.set(groupKey, {
+              groupId: groupKey,
+              docIds: [],
+              clientDocMap: {},
+              targetClients: [],
+              routeName: data.routeName,
+              points: data.points || [],
+              totalDistance: data.totalDistance || 0,
+              stops: data.stops || [],
+              createdAt: data.createdAt || null,
+              createdAtSeconds: data.createdAt?.seconds || 0
+            });
+          }
+          const grp = groupsMap.get(groupKey);
+          grp.docIds.push(docSnap.id);
+
+          const targetUname = (data.targetUsername || '').trim();
+          if (targetUname) {
+            if (!grp.clientDocMap[targetUname]) {
+              grp.clientDocMap[targetUname] = [];
+              grp.targetClients.push(targetUname);
+            }
+            grp.clientDocMap[targetUname].push(docSnap.id);
+          }
+        });
+
+        allGroupedRoutesCache = groupsMap;
+
+        if (currentRouteGroupId && groupsMap.has(currentRouteGroupId)) {
+          const activeGrp = groupsMap.get(currentRouteGroupId);
+          currentGroupDocIds = activeGrp.docIds;
+          currentRouteTargetClients = activeGrp.targetClients;
+          updateActiveRouteSummaryUI(activeGrp.routeName);
+        }
+
+        if (selectiveDeleteGroup) {
+          if (groupsMap.has(selectiveDeleteGroup.groupId)) {
+            selectiveDeleteGroup = groupsMap.get(selectiveDeleteGroup.groupId);
+            for (const u of Array.from(selectedClientsForDeletion)) {
+              if (!selectiveDeleteGroup.targetClients.includes(u)) {
+                selectedClientsForDeletion.delete(u);
+              }
+            }
+            if (selectiveDeleteGroup.targetClients.length === 0) {
+              closeSelectiveDeleteModal();
+            } else {
+              renderSelectiveDeleteList();
+            }
+          } else {
+            closeSelectiveDeleteModal();
+          }
+        }
+
+        renderCreatedRoutesList();
+      });
+    }
+
+    // --- LOGIC MODAL XÓA TRÊN NHỮNG MÁY CHỌN + THANH TÌM KIẾM ---
+    let selectiveDeleteGroup = null;
+    let selectedClientsForDeletion = new Set();
+
+    const modalSelectiveDelete = document.getElementById('modal-selective-delete');
+    const selectiveSearchInput = document.getElementById('selective-delete-search');
+    const selectAllVisibleCheckbox = document.getElementById('select-all-visible-clients');
+    const selectiveListEl = document.getElementById('selective-delete-list');
+    const selectiveVisibleCountEl = document.getElementById('selective-visible-count');
+    const selectedDeleteCountEl = document.getElementById('selected-delete-count');
+
+    function openSelectiveDeleteModal(grp) {
+      if (!grp || grp.targetClients.length === 0) {
+        alert('Lộ trình này hiện chưa được gửi tới máy Client nào.');
+        return;
+      }
+      selectiveDeleteGroup = grp;
+      selectedClientsForDeletion.clear();
+      document.getElementById('selective-delete-route-name').textContent = grp.routeName;
+      selectiveSearchInput.value = '';
+      renderSelectiveDeleteList();
+      modalSelectiveDelete.classList.remove('hidden');
+      selectiveSearchInput.focus();
+    }
+
+    function closeSelectiveDeleteModal() {
+      selectiveDeleteGroup = null;
+      selectedClientsForDeletion.clear();
+      modalSelectiveDelete.classList.add('hidden');
+    }
+
+    function getFilteredClientsForSelectiveDelete() {
+      if (!selectiveDeleteGroup) return [];
+      const rawKeyword = selectiveSearchInput.value.trim().toLowerCase();
+      const normKeyword = normalizeSearchText(rawKeyword);
+      if (!rawKeyword) return [...selectiveDeleteGroup.targetClients];
+      return selectiveDeleteGroup.targetClients.filter(u =>
+        u.toLowerCase().includes(rawKeyword) || normalizeSearchText(u).includes(normKeyword)
+      );
+    }
+
+    function renderSelectiveDeleteList() {
+      if (!selectiveDeleteGroup) return;
+      const filteredClients = getFilteredClientsForSelectiveDelete();
+      selectiveVisibleCountEl.textContent = `${filteredClients.length} / ${selectiveDeleteGroup.targetClients.length} máy`;
+
+      if (filteredClients.length === 0) {
+        selectAllVisibleCheckbox.checked = false;
+        selectAllVisibleCheckbox.indeterminate = false;
+      } else {
+        const selectedVisibleCount = filteredClients.filter(u => selectedClientsForDeletion.has(u)).length;
+        selectAllVisibleCheckbox.checked = selectedVisibleCount === filteredClients.length;
+        selectAllVisibleCheckbox.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < filteredClients.length;
+      }
+
+      selectiveListEl.innerHTML = '';
+      if (filteredClients.length === 0) {
+        selectiveListEl.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:13px;">Không tìm thấy máy Client nào khớp với từ khóa.</div>`;
+      } else {
+        filteredClients.forEach(uname => {
+          const isChecked = selectedClientsForDeletion.has(uname);
+          const rowLabel = document.createElement('label');
+          rowLabel.className = 'selective-client-item' + (isChecked ? ' checked-row' : '');
+          rowLabel.innerHTML = `
+            <span class="selective-client-left">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} />
+              <span>${uname}</span>
+            </span>
+            <span class="client-status-pill">Đang nhận tuyến</span>
+          `;
+
+          const cb = rowLabel.querySelector('input[type="checkbox"]');
+          cb.addEventListener('change', () => {
+            if (cb.checked) {
+              selectedClientsForDeletion.add(uname);
+            } else {
+              selectedClientsForDeletion.delete(uname);
+            }
+            renderSelectiveDeleteList();
+          });
+
+          selectiveListEl.appendChild(rowLabel);
+        });
+      }
+
+      selectedDeleteCountEl.textContent = `Đã chọn xóa: ${selectedClientsForDeletion.size} / ${selectiveDeleteGroup.targetClients.length} máy`;
+    }
+
+    selectiveSearchInput.addEventListener('input', renderSelectiveDeleteList);
+
+    selectAllVisibleCheckbox.addEventListener('change', () => {
+      const filteredClients = getFilteredClientsForSelectiveDelete();
+      if (selectAllVisibleCheckbox.checked) {
+        filteredClients.forEach(u => selectedClientsForDeletion.add(u));
+      } else {
+        filteredClients.forEach(u => selectedClientsForDeletion.delete(u));
+      }
+      renderSelectiveDeleteList();
+    });
+
+    document.getElementById('btn-selective-delete-cancel').addEventListener('click', closeSelectiveDeleteModal);
+
+    document.getElementById('btn-selective-delete-confirm').addEventListener('click', async () => {
+      if (!selectiveDeleteGroup) return;
+      const chosenClients = Array.from(selectedClientsForDeletion);
+      if (chosenClients.length === 0) {
+        alert('Vui lòng tích chọn ít nhất 1 máy Client cần xóa lộ trình!');
+        return;
+      }
+
+      const routeName = selectiveDeleteGroup.routeName;
+      const removingAllAssigned = chosenClients.length >= selectiveDeleteGroup.targetClients.length;
+      const confirmed = confirm(
+        `Xác nhận xóa lộ trình "${routeName}" trên ${chosenClients.length} máy đã chọn:\n` +
+        `${chosenClients.join(', ')}\n\n` +
+        `(Lộ trình vẫn được giữ lại trên trang Admin)`
+      );
+      if (!confirmed) return;
+
+      const btnConfirm = document.getElementById('btn-selective-delete-confirm');
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = 'Đang xóa...';
+
+      try {
+        if (removingAllAssigned) {
+          await addDoc(collection(db, 'routes'), {
+            routeGroupId: selectiveDeleteGroup.groupId,
+            targetUsername: '',
+            createdByAdmin: currentAdmin,
+            routeName: selectiveDeleteGroup.routeName,
+            points: selectiveDeleteGroup.points,
+            totalDistance: selectiveDeleteGroup.totalDistance,
+            stops: selectiveDeleteGroup.stops,
+            createdAt: selectiveDeleteGroup.createdAt || serverTimestamp()
+          });
+        }
+
+        const docIdsToDelete = [];
+        chosenClients.forEach(uname => {
+          const ids = selectiveDeleteGroup.clientDocMap[uname] || [];
+          docIdsToDelete.push(...ids);
+        });
+
+        await Promise.all(docIdsToDelete.map(id => deleteDoc(doc(db, 'routes', id))));
+
+        closeSelectiveDeleteModal();
+        alert(`Đã xóa lộ trình "${routeName}" trên ${chosenClients.length} máy đã chọn!`);
+      } catch (err) {
+        alert('Lỗi khi xóa lộ trình trên các máy đã chọn: ' + err.message);
+      } finally {
+        btnConfirm.disabled = false;
+        btnConfirm.textContent = 'Xóa trên máy đã chọn';
+      }
+    });
+
+    function resetWorkspaceToInitial() {
+      clearMapData();
+      currentRouteGroupId = null;
+      currentGroupDocIds = [];
+      currentRouteTargetClients = [];
+      mode = 'IDLE';
+      document.getElementById('route-name-input').value = '';
+      document.getElementById('route-setup-box').classList.add('hidden');
+      document.getElementById('post-route-controls').classList.add('hidden');
+      document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('stop-list-wrapper').classList.add('hidden');
+      document.getElementById('nearest-stop-info').classList.add('hidden');
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+    }
+
+    function loadExistingRouteToAdminMap(grp) {
+      clearMapData();
+      currentRouteGroupId = grp.groupId;
+      currentGroupDocIds = [...grp.docIds];
+      currentRouteTargetClients = [...grp.targetClients];
+      routePoints = (grp.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
+
+      if (routePoints.length < 2) return;
+
+      redrawPolyline();
+      placeFinalABMarkers();
+      buildCumulativeDistances();
+      map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
+
+      (grp.stops || []).forEach(s => {
+        addStopToRoute(s.name, s.lat, s.lng, s.distFromA, true);
+      });
+
+      mode = 'READY';
+      document.getElementById('route-name-input').value = grp.routeName;
+      document.getElementById('route-setup-box').classList.add('hidden');
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+
+      const summaryEl = document.getElementById('route-summary');
+      summaryEl.classList.remove('hidden');
+      updateActiveRouteSummaryUI(grp.routeName);
+
+      document.getElementById('post-route-controls').classList.remove('hidden');
+      document.getElementById('stop-list-wrapper').classList.remove('hidden');
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+
+      renderCreatedRoutesList();
+    }
+
+    async function syncCurrentRouteStopsToFirestore() {
+      if (!currentGroupDocIds || currentGroupDocIds.length === 0) return;
+      const serializedStops = stops.map(s => ({
+        name: s.name,
+        lat: s.lat,
+        lng: s.lng,
+        distFromA: s.distFromA
+      }));
+      try {
+        await Promise.all(
+          currentGroupDocIds.map(docId => updateDoc(doc(db, 'routes', docId), { stops: serializedStops }))
+        );
+      } catch (err) {
+        console.warn('Không thể đồng bộ điểm dừng lên Firestore:', err.message);
       }
     }
 
-    function clearOffRouteState() {
-      if (isOffRoute) {
-        isOffRoute = false;
-        if ('vibrate' in navigator) {
-          navigator.vibrate(0);
-        }
-        if (swRegistration && swRegistration.active) {
-          swRegistration.active.postMessage({ type: 'CLEAR_OFF_ROUTE_ALERT' });
-        }
-      }
-    }
-
-    function renderClientLocationMarker(lat, lng, accuracy = 15, flyToLocation = false) {
-      clientCurrentPos = { lat, lng };
-      if (!map) return;
-      if (!userMarker) {
-        userMarker = L.circleMarker([lat, lng], {
-          radius: 8, color: '#ffffff', weight: 2, fillColor: '#dc2626', fillOpacity: 1
+    function renderAdminLocation(lat, lng, accuracy = 15, flyToLocation = false) {
+      adminCurrentPos = { lat, lng };
+      if (!adminPosMarker) {
+        adminPosMarker = L.circleMarker([lat, lng], {
+          radius: 8, color: '#ffffff', weight: 2, fillColor: '#2563eb', fillOpacity: 1
         }).addTo(map).bindTooltip('Vị trí hiện tại của bạn');
-        userAccuracyCircle = L.circle([lat, lng], {
-          radius: accuracy, color: '#ef4444', weight: 1, fillColor: '#fca5a5', fillOpacity: 0.2
+        adminAccuracyCircle = L.circle([lat, lng], {
+          radius: accuracy, color: '#3b82f6', weight: 1, fillColor: '#60a5fa', fillOpacity: 0.18
         }).addTo(map);
       } else {
-        userMarker.setLatLng([lat, lng]);
-        userAccuracyCircle.setLatLng([lat, lng]).setRadius(accuracy);
+        adminPosMarker.setLatLng([lat, lng]);
+        adminAccuracyCircle.setLatLng([lat, lng]).setRadius(accuracy);
       }
       if (flyToLocation) {
         map.flyTo([lat, lng], 17);
       }
-      if (selectedRoute) {
-        renderPreviewStopsList();
-      }
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
     }
 
-    function startPassiveClientLocationWatch() {
+    function startWatchingAdminPosition() {
       if (!navigator.geolocation) return;
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          if (runState === 'IDLE') {
-            renderClientLocationMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
-          }
-        },
-        () => {},
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-
-      if (passiveWatchId !== null) return;
-      passiveWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          if (runState === 'IDLE') {
-            renderClientLocationMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
-          }
-        },
-        (err) => console.warn('Không lấy được GPS Client:', err.message),
-        { enableHighAccuracy: true, maximumAge: 2000 }
+      navigator.geolocation.watchPosition(
+        (pos) => renderAdminLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false),
+        (err) => console.warn('Không lấy được GPS Admin:', err.message),
+        { enableHighAccuracy: true }
       );
     }
 
-    function enterApp(username, sessionId) {
-      currentUser = username;
-      currentSessionId = sessionId;
-      localStorage.setItem('client_username', username);
-      localStorage.setItem('client_session_id', sessionId);
-
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app-screen').classList.remove('hidden');
-      document.getElementById('display-username').textContent = username;
-
-      if (!map) {
-        map = L.map('map', { attributionControl: false }).setView([21.0285, 105.8542], 14);
-        L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
-
-        const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: 'Mapdata©'
-        });
-        const backupLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19,
-          subdomains: 'abcd',
-          attribution: 'Mapdata©'
-        });
-        let switchedToBackup = false;
-        osmLayer.on('tileerror', () => {
-          if (!switchedToBackup) {
-            switchedToBackup = true;
-            map.removeLayer(osmLayer);
-            backupLayer.addTo(map);
-          }
-        });
-        osmLayer.addTo(map);
-
-        const mapWrapperEl = document.getElementById('map-wrapper');
-        if ('ResizeObserver' in window && mapWrapperEl) {
-          new ResizeObserver(() => map.invalidateSize()).observe(mapWrapperEl);
-        }
-      }
-      setTimeout(() => map.invalidateSize(), 120);
-
-      watchSingleDeviceSession(username, sessionId);
-      restoreActiveRunSession(username);
-
-      startPassiveClientLocationWatch();
-      subscribeMyRoutes(username);
-    }
-
-    if (currentUser && currentSessionId) {
-      enterApp(currentUser, currentSessionId);
-    } else {
-      localStorage.removeItem('client_username');
-      localStorage.removeItem('client_session_id');
-    }
-
-    document.getElementById('btn-client-locate').addEventListener('click', () => {
+    document.getElementById('btn-admin-locate').addEventListener('click', () => {
       if (!navigator.geolocation) {
         alert('Trình duyệt không hỗ trợ định vị GPS!');
         return;
       }
-      const btn = document.getElementById('btn-client-locate');
+      const btn = document.getElementById('btn-admin-locate');
       btn.textContent = '⏳ Đang định vị...';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           btn.textContent = '📍 Vị trí hiện tại';
-          renderClientLocationMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true);
+          renderAdminLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true);
         },
         (err) => {
           btn.textContent = '📍 Vị trí hiện tại';
@@ -981,85 +1389,7 @@
       );
     });
 
-    function subscribeMyRoutes(username) {
-      if (unsubscribeRoutes) {
-        unsubscribeRoutes();
-      }
-      const q = query(collection(db, 'routes'), where('targetUsername', '==', username));
-      unsubscribeRoutes = onSnapshot(q, (snapshot) => {
-        const listEl = document.getElementById('my-routes-list');
-        listEl.innerHTML = '';
-
-        if (snapshot.empty) {
-          listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Chưa có lộ trình nào từ Admin.</li>';
-          if (selectedRoute) {
-            if (runState === 'RUNNING') {
-              runState = 'IDLE';
-              stopBackgroundKeepAlive();
-              clearAllBackgroundNotifications();
-              clearOffRouteState();
-              clearActiveRunSession();
-              if (watchId !== null) {
-                navigator.geolocation.clearWatch(watchId);
-                watchId = null;
-              }
-              alert('Lộ trình đang chạy đã bị Admin xóa khỏi hệ thống.');
-            }
-            selectedRoute = null;
-            routeLayers.forEach(l => map.removeLayer(l));
-            routeLayers = [];
-            stopMarkers = [];
-            document.getElementById('route-active-panel').classList.add('hidden');
-          }
-          return;
-        }
-
-        const routesData = [];
-        snapshot.forEach(docSnap => {
-          routesData.push({ id: docSnap.id, ...docSnap.data() });
-        });
-
-        routesData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-        if (runState === 'IDLE' && (!selectedRoute || !routesData.some(r => r.id === selectedRoute.id))) {
-          loadRoutePreview(routesData[0], false);
-        } else if (runState === 'RUNNING' && selectedRoute && !routesData.some(r => r.id === selectedRoute.id)) {
-          runState = 'IDLE';
-          stopBackgroundKeepAlive();
-          clearAllBackgroundNotifications();
-          clearOffRouteState();
-          clearActiveRunSession();
-          if (watchId !== null) {
-            navigator.geolocation.clearWatch(watchId);
-            watchId = null;
-          }
-          alert('Lộ trình đang chạy đã bị Admin xóa khỏi hệ thống.');
-          loadRoutePreview(routesData[0], false);
-        }
-
-        routesData.forEach(data => {
-          const li = document.createElement('li');
-          if (selectedRoute && selectedRoute.id === data.id) {
-            li.classList.add('selected');
-          }
-          li.innerHTML = `
-            <span>${data.routeName}</span>
-            <small>${(data.totalDistance / 1000).toFixed(2)} km • ${data.stops?.length || 0} điểm dừng</small>
-          `;
-          li.addEventListener('click', () => {
-            if (runState !== 'IDLE') {
-              alert('Hãy nhấn Kết thúc lộ trình hiện tại trước khi chuyển sang lộ trình khác!');
-              return;
-            }
-            document.querySelectorAll('#my-routes-list li').forEach(el => el.classList.remove('selected'));
-            li.classList.add('selected');
-            loadRoutePreview(data, false);
-          });
-          listEl.appendChild(li);
-        });
-      });
-    }
-
+    // --- HÀM TOÁN HÌNH HỌC TRÊN LINE ---
     function haversine(p1, p2) {
       const R = 6371000;
       const toRad = (deg) => deg * Math.PI / 180;
@@ -1070,7 +1400,16 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function projectPointOntoRoute(pt, pts, cumDist) {
+    function buildCumulativeDistances() {
+      cumulativeDistances = [0];
+      for (let i = 1; i < routePoints.length; i++) {
+        cumulativeDistances.push(cumulativeDistances[i - 1] + haversine(routePoints[i - 1], routePoints[i]));
+      }
+      totalRouteDistance = cumulativeDistances[cumulativeDistances.length - 1] || 0;
+    }
+
+    function projectPointOntoRoute(pt) {
+      if (routePoints.length < 2) return null;
       let bestDist = Infinity;
       let bestSnap = null;
       let bestDistFromA = 0;
@@ -1079,386 +1418,689 @@
       const toXY = (p) => ({ x: p.lng * cosLat, y: p.lat });
       const P = toXY(pt);
 
-      for (let i = 0; i < pts.length - 1; i++) {
-        const A = toXY(pts[i]);
-        const B = toXY(pts[i + 1]);
+      for (let i = 0; i < routePoints.length - 1; i++) {
+        const A = toXY(routePoints[i]);
+        const B = toXY(routePoints[i + 1]);
         const dx = B.x - A.x;
         const dy = B.y - A.y;
         const lenSq = dx * dx + dy * dy;
-        let t = lenSq > 0 ? ((P.x - A.x) * dx + (P.y - A.y) * dy) / lenSq : 0;
-        t = Math.max(0, Math.min(1, t));
-
-        const snapPt = {
-          lat: pts[i].lat + t * (pts[i + 1].lat - pts[i].lat),
-          lng: pts[i].lng + t * (pts[i + 1].lng - pts[i].lng)
-        };
+        let t = 0;
+        if (lenSq > 0) {
+          t = ((P.x - A.x) * dx + (P.y - A.y) * dy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+        }
+        const snapLat = routePoints[i].lat + t * (routePoints[i + 1].lat - routePoints[i].lat);
+        const snapLng = routePoints[i].lng + t * (routePoints[i + 1].lng - routePoints[i].lng);
+        const snapPt = { lat: snapLat, lng: snapLng };
         const perpDist = haversine(pt, snapPt);
+
         if (perpDist < bestDist) {
           bestDist = perpDist;
           bestSnap = snapPt;
-          bestDistFromA = cumDist[i] + t * (cumDist[i + 1] - cumDist[i]);
+          const segLen = cumulativeDistances[i + 1] - cumulativeDistances[i];
+          bestDistFromA = cumulativeDistances[i] + t * segLen;
         }
       }
       return { snap: bestSnap, perpDist: bestDist, distFromA: bestDistFromA };
     }
 
-    function loadRoutePreview(routeData, preserveStopStates = false) {
-      routeLayers.forEach(l => map.removeLayer(l));
-      routeLayers = [];
-      stopMarkers = [];
-
-      selectedRoute = {
-        ...routeData,
-        stops: (routeData.stops || [])
-          .map(s => ({
-            ...s,
-            announced: preserveStopStates ? !!s.announced : false,
-            passed: preserveStopStates ? !!s.passed : false
-          }))
-          .sort((a, b) => a.distFromA - b.distFromA)
-      };
-
-      cumulativeDistances = [0];
-      for (let i = 1; i < selectedRoute.points.length; i++) {
-        cumulativeDistances.push(
-          cumulativeDistances[i - 1] + haversine(selectedRoute.points[i - 1], selectedRoute.points[i])
-        );
-      }
-
-      const latlngs = selectedRoute.points.map(p => [p.lat, p.lng]);
-      const poly = L.polyline(latlngs, { color: '#2563eb', weight: 5, opacity: 0.85 }).addTo(map);
-      routeLayers.push(poly);
-      map.fitBounds(poly.getBounds(), { padding: [35, 35] });
-
-      const start = selectedRoute.points[0];
-      const end = selectedRoute.points[selectedRoute.points.length - 1];
-      routeLayers.push(
-        L.marker([start.lat, start.lng], {
-          icon: L.divIcon({ className: '', html: '<div class="marker-ab marker-a">A</div>', iconSize: [28, 28], iconAnchor: [14, 14] })
-        }).addTo(map).bindTooltip('Điểm xuất phát (A)')
-      );
-      routeLayers.push(
-        L.marker([end.lat, end.lng], {
-          icon: L.divIcon({ className: '', html: '<div class="marker-ab marker-b">B</div>', iconSize: [28, 28], iconAnchor: [14, 14] })
-        }).addTo(map).bindTooltip('Điểm đích (B)')
-      );
-
-      selectedRoute.stops.forEach((s, idx) => {
-        const distText = getDistanceAlongLineFromClient(s.distFromA);
-        const sm = L.marker([s.lat, s.lng], {
-          icon: L.divIcon({ className: '', html: `<div class="marker-stop">${idx + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] })
-        }).addTo(map).bindTooltip(`#${idx + 1}: ${s.name} • Cách VTHT: ${distText} (Từ A: ${(s.distFromA / 1000).toFixed(2)} km)`);
-        routeLayers.push(sm);
-        stopMarkers.push(sm);
-      });
-
-      document.getElementById('route-active-panel').classList.remove('hidden');
-
-      if (!preserveStopStates) {
-        document.getElementById('btn-start-run').classList.remove('hidden');
-        document.getElementById('btn-finish-run').classList.add('hidden');
-        document.getElementById('btn-finish-run').classList.remove('arrived-highlight');
-        document.getElementById('btn-finish-run').textContent = '🏁 Kết thúc';
-
-        const navEl = document.getElementById('nav-instruction');
-        navEl.className = 'nav-banner';
-        navEl.innerHTML = `Kiểm tra thông tin lộ trình và danh sách điểm dừng phía trên, sau đó nhấn <strong>Bắt đầu</strong>.`;
-      }
-
-      const adminInfo = selectedRoute.createdByAdmin ? ` • <strong>Admin:</strong> ${selectedRoute.createdByAdmin}` : '';
-      document.getElementById('selected-route-details').innerHTML = `
-        <strong>Tên lộ trình:</strong> ${selectedRoute.routeName}${adminInfo}<br/>
-        <strong>Tổng chiều dài (A → B):</strong> ${(selectedRoute.totalDistance / 1000).toFixed(2)} km (${Math.round(selectedRoute.totalDistance)} m)<br/>
-        <strong>Tổng số điểm dừng:</strong> ${selectedRoute.stops.length} điểm
-      `;
-
-      renderPreviewStopsList();
+    function clearMapData() {
+      if (polylineLayer) map.removeLayer(polylineLayer);
+      tempDotMarkers.forEach(m => map.removeLayer(m));
+      tempDotMarkers = [];
+      if (markerA) map.removeLayer(markerA);
+      if (markerB) map.removeLayer(markerB);
+      gpxCandidateMarkers.forEach(m => map.removeLayer(m));
+      gpxCandidateMarkers = [];
+      stops.forEach(s => map.removeLayer(s.marker));
+      stops = [];
+      routePoints = [];
+      cumulativeDistances = [];
+      totalRouteDistance = 0;
+      selectedGpxEndpointIndex = null;
+      renderStopList();
     }
 
-    function renderPreviewStopsList() {
-      const stopsUl = document.getElementById('preview-stops-list');
-      stopsUl.innerHTML = '';
+    function createABIcon(label, cls) {
+      return L.divIcon({
+        className: '',
+        html: `<div class="marker-ab ${cls}">${label}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+    }
 
-      if (!selectedRoute || selectedRoute.stops.length === 0) {
-        stopsUl.innerHTML = '<li style="color:#64748b; cursor:default;">Lộ trình này không có điểm dừng trung gian.</li>';
+    function placeFinalABMarkers() {
+      if (markerA) map.removeLayer(markerA);
+      if (markerB) map.removeLayer(markerB);
+      const start = routePoints[0];
+      const end = routePoints[routePoints.length - 1];
+      markerA = L.marker([start.lat, start.lng], { icon: createABIcon('A', 'marker-a') }).addTo(map).bindTooltip('Điểm đầu (A)');
+      markerB = L.marker([end.lat, end.lng], { icon: createABIcon('B', 'marker-b') }).addTo(map).bindTooltip('Điểm cuối (B)');
+    }
+
+    function redrawPolyline() {
+      if (polylineLayer) map.removeLayer(polylineLayer);
+      const latlngs = routePoints.map(p => [p.lat, p.lng]);
+      polylineLayer = L.polyline(latlngs, { color: '#2563eb', weight: 5 }).addTo(map);
+    }
+
+    // --- LUỒNG 1: THÊM LỘ TRÌNH ---
+    document.getElementById('btn-add-route').addEventListener('click', () => {
+      clearMapData();
+      currentRouteGroupId = null;
+      currentGroupDocIds = [];
+      currentRouteTargetClients = [];
+      mode = 'IDLE';
+      document.getElementById('route-name-input').value = '';
+      document.getElementById('route-setup-box').classList.remove('hidden');
+      document.getElementById('post-route-controls').classList.add('hidden');
+      document.getElementById('route-summary').classList.add('hidden');
+      document.getElementById('stop-list-wrapper').classList.add('hidden');
+      document.getElementById('nearest-stop-info').classList.add('hidden');
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('setup-instruction').textContent = 'Nhập tên lộ trình, sau đó chọn Nhập GPX hoặc Vẽ.';
+    });
+
+    document.getElementById('btn-draw-route').addEventListener('click', () => {
+      clearMapData();
+      mode = 'DRAW';
+      document.getElementById('setup-instruction').textContent =
+        'Chế độ Vẽ: Chạm/chuột trái lên bản đồ để thêm điểm chấm, chuột phải để xóa điểm cuối. Xong ấn Hoàn tất.';
+      document.getElementById('btn-finish-route').classList.remove('hidden');
+    });
+
+    map.on('click', (e) => {
+      if (mode === 'DRAW') {
+        const pt = { lat: e.latlng.lat, lng: e.latlng.lng };
+        routePoints.push(pt);
+        const dot = L.circleMarker([pt.lat, pt.lng], {
+          radius: 5, color: '#1d4ed8', fillColor: '#60a5fa', fillOpacity: 1
+        }).addTo(map);
+        tempDotMarkers.push(dot);
+        redrawPolyline();
+      } else if (mode === 'ADD_STOP') {
+        const proj = projectPointOntoRoute({ lat: e.latlng.lat, lng: e.latlng.lng });
+        if (!proj || proj.perpDist > 40) {
+          alert('Vui lòng ấn trực tiếp lên đường vẽ lộ trình!');
+          return;
+        }
+        pendingStopSnap = proj;
+        document.getElementById('stop-name-input').value = '';
+        document.getElementById('modal-stop').classList.remove('hidden');
+        document.getElementById('stop-name-input').focus();
+      }
+    });
+
+    map.on('contextmenu', () => {
+      if (mode === 'DRAW' && routePoints.length > 0) {
+        routePoints.pop();
+        const lastDot = tempDotMarkers.pop();
+        if (lastDot) map.removeLayer(lastDot);
+        redrawPolyline();
+      }
+    });
+
+    document.getElementById('btn-import-gpx').addEventListener('click', () => {
+      document.getElementById('gpx-file-input').value = '';
+      document.getElementById('gpx-file-input').click();
+    });
+
+    document.getElementById('gpx-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const xml = new DOMParser().parseFromString(ev.target.result, 'text/xml');
+        const pts = Array.from(xml.querySelectorAll('trkpt, rtept, wpt'));
+        if (pts.length < 2) {
+          alert('File GPX không hợp lệ hoặc có ít hơn 2 tọa độ!');
+          return;
+        }
+        clearMapData();
+        routePoints = pts.map(node => ({
+          lat: parseFloat(node.getAttribute('lat')),
+          lng: parseFloat(node.getAttribute('lon'))
+        }));
+        redrawPolyline();
+        map.fitBounds(polylineLayer.getBounds(), { padding: [40, 40] });
+
+        mode = 'GPX_SELECT_AB';
+        document.getElementById('setup-instruction').textContent =
+          'Chọn 1 trong 2 điểm đầu mút trên bản đồ, sau đó nhấn phím A (hoặc chạm lại chính điểm đã chọn) để đặt làm điểm đầu A, rồi nhấn Hoàn tất.';
+        document.getElementById('btn-finish-route').classList.remove('hidden');
+
+        const endIndices = [0, routePoints.length - 1];
+        endIndices.forEach((idx, i) => {
+          const p = routePoints[idx];
+          const m = L.marker([p.lat, p.lng], {
+            icon: createABIcon(`?${i + 1}`, 'marker-candidate')
+          }).addTo(map);
+          m.on('click', (clickEv) => {
+            L.DomEvent.stopPropagation(clickEv);
+            if (selectedGpxEndpointIndex === idx) {
+              confirmGpxPointA();
+              return;
+            }
+            selectedGpxEndpointIndex = idx;
+            gpxCandidateMarkers.forEach((mk, k) => {
+              const el = mk.getElement()?.querySelector('.marker-ab');
+              if (el) el.classList.toggle('marker-selected', k === i);
+            });
+          });
+          gpxCandidateMarkers.push(m);
+        });
+      };
+      reader.readAsText(file);
+    });
+
+    function confirmGpxPointA() {
+      if (selectedGpxEndpointIndex === null) {
+        alert('Hãy chọn 1 trong 2 điểm đầu mút trên bản đồ trước!');
+        return;
+      }
+      if (selectedGpxEndpointIndex === routePoints.length - 1) {
+        routePoints.reverse();
+        selectedGpxEndpointIndex = 0;
+      }
+      gpxCandidateMarkers.forEach(m => map.removeLayer(m));
+      gpxCandidateMarkers = [];
+      redrawPolyline();
+      placeFinalABMarkers();
+      document.getElementById('setup-instruction').textContent =
+        'Đã xác định điểm đầu A và điểm cuối B. Ấn Hoàn tất để tính khoảng cách tổng thể.';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (mode === 'GPX_SELECT_AB' && e.key.toLowerCase() === 'a') {
+        confirmGpxPointA();
+      }
+    });
+
+    document.getElementById('btn-finish-route').addEventListener('click', async () => {
+      const routeName = document.getElementById('route-name-input').value.trim();
+      if (!routeName) {
+        alert('Vui lòng nhập Tên lộ trình trước khi Hoàn tất!');
+        return;
+      }
+      if (routePoints.length < 2) {
+        alert('Lộ trình cần ít nhất 2 điểm!');
+        return;
+      }
+      if (mode === 'GPX_SELECT_AB' && (!markerA || !markerB)) {
+        alert('Vui lòng chọn 1 điểm đầu mút và nhấn phím A (hoặc chạm lại điểm đó) để xác định điểm A và B!');
         return;
       }
 
-      selectedRoute.stops.forEach((s, idx) => {
-        const distFromCurrent = getDistanceAlongLineFromClient(s.distFromA);
+      tempDotMarkers.forEach(m => map.removeLayer(m));
+      tempDotMarkers = [];
+      placeFinalABMarkers();
+      buildCumulativeDistances();
+
+      const newGroupId = 'grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+      try {
+        const docRef = await addDoc(collection(db, 'routes'), {
+          routeGroupId: newGroupId,
+          targetUsername: '',
+          createdByAdmin: currentAdmin,
+          routeName,
+          points: routePoints,
+          totalDistance: totalRouteDistance,
+          stops: [],
+          createdAt: serverTimestamp()
+        });
+        currentRouteGroupId = newGroupId;
+        currentGroupDocIds = [docRef.id];
+        currentRouteTargetClients = [];
+      } catch (err) {
+        alert('Lỗi lưu lộ trình lên Firebase: ' + err.message);
+        return;
+      }
+
+      mode = 'READY';
+      document.getElementById('btn-finish-route').classList.add('hidden');
+      document.getElementById('setup-instruction').textContent = `Đã hoàn tất lộ trình: "${routeName}"`;
+
+      const summaryEl = document.getElementById('route-summary');
+      summaryEl.classList.remove('hidden');
+      updateActiveRouteSummaryUI(routeName);
+
+      document.getElementById('post-route-controls').classList.remove('hidden');
+      document.getElementById('stop-list-wrapper').classList.remove('hidden');
+    });
+
+    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG ---
+    document.getElementById('btn-add-stop').addEventListener('click', () => {
+      if (mode === 'ADD_STOP') {
+        mode = 'READY';
+        document.getElementById('btn-add-stop').classList.remove('active-mode');
+      } else {
+        mode = 'ADD_STOP';
+        document.getElementById('btn-add-stop').classList.add('active-mode');
+        alert('Hãy ấn trực tiếp lên đường vẽ lộ trình trên bản đồ để đặt điểm dừng.');
+      }
+    });
+
+    function addStopToRoute(name, lat, lng, distFromA, skipSync = false) {
+      const id = 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const stopObj = { id, name, lat, lng, distFromA, marker: null };
+      const distFromCurrent = getDistanceAlongLineFromAdmin(distFromA);
+
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="marker-stop">S</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        })
+      }).addTo(map).bindTooltip(`${name} • Cách VTHT: ${distFromCurrent} (${Math.round(distFromA)}m từ A)`);
+
+      let lastRightClickTime = 0;
+      marker.on('contextmenu', (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        L.DomEvent.preventDefault(ev);
+        const now = Date.now();
+        if (now - lastRightClickTime < 450) {
+          removeStopById(id);
+        }
+        lastRightClickTime = now;
+      });
+
+      stopObj.marker = marker;
+      stops.push(stopObj);
+      stops.sort((a, b) => a.distFromA - b.distFromA);
+      renderStopList();
+      updateDistanceToNearestStopFromAdmin();
+      if (!skipSync) {
+        syncCurrentRouteStopsToFirestore();
+      }
+    }
+
+    function removeStopById(id) {
+      const idx = stops.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        map.removeLayer(stops[idx].marker);
+        stops.splice(idx, 1);
+        renderStopList();
+        updateDistanceToNearestStopFromAdmin();
+        syncCurrentRouteStopsToFirestore();
+      }
+    }
+
+    function renderStopList() {
+      const listEl = document.getElementById('stop-list');
+      document.getElementById('stop-count').textContent = stops.length;
+      listEl.innerHTML = '';
+
+      stops.forEach((stop, index) => {
+        const iconEl = stop.marker.getElement()?.querySelector('.marker-stop');
+        if (iconEl) iconEl.textContent = index + 1;
+
+        const distFromCurrent = getDistanceAlongLineFromAdmin(stop.distFromA);
         const isNA = distFromCurrent === 'N/A';
 
-        if (stopMarkers[idx]) {
-          stopMarkers[idx].setTooltipContent(
-            `#${idx + 1}: ${s.name} • Cách VTHT: ${distFromCurrent} (Từ A: ${(s.distFromA / 1000).toFixed(2)} km)`
-          );
-        }
+        stop.marker.setTooltipContent(
+          `#${index + 1}: ${stop.name} • Cách VTHT: ${distFromCurrent} (${Math.round(stop.distFromA)}m từ A)`
+        );
 
         const li = document.createElement('li');
-        if (s.passed) li.classList.add('stop-passed');
         li.innerHTML = `
-          <div>
-            <div><strong>#${idx + 1}</strong> ${s.name}</div>
-            <small style="color:#64748b;">Từ A: ${(s.distFromA / 1000).toFixed(2)} km</small>
+          <div style="min-width:0; flex:1;">
+            <div><strong>#${index + 1}</strong> ${stop.name}</div>
+            <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
           </div>
-          <span class="stop-badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
+          <div class="stop-right-actions">
+            <span class="badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
+            <button type="button" class="btn-remove-stop" title="Xóa điểm dừng này">×</button>
+          </div>
         `;
-        li.addEventListener('click', () => {
-          map.flyTo([s.lat, s.lng], 17);
-          if (stopMarkers[idx]) stopMarkers[idx].openTooltip();
+        li.addEventListener('click', (e) => {
+          if (e.target.classList.contains('btn-remove-stop')) return;
+          map.flyTo([stop.lat, stop.lng], 17);
+          stop.marker.openTooltip();
         });
-        stopsUl.appendChild(li);
+        li.querySelector('.btn-remove-stop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeStopById(stop.id);
+        });
+        listEl.appendChild(li);
       });
     }
 
-    function handleRunningPosition(pos) {
-      const currPt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      renderClientLocationMarker(currPt.lat, currPt.lng, pos.coords.accuracy, false);
+    function updateDistanceToNearestStopFromAdmin() {
+      const infoBox = document.getElementById('nearest-stop-info');
+      if (stops.length === 0 || routePoints.length < 2) {
+        infoBox.classList.add('hidden');
+        return;
+      }
+      infoBox.classList.remove('hidden');
 
-      if (runState !== 'RUNNING' || !selectedRoute) return;
-
-      const proj = projectPointOntoRoute(currPt, selectedRoute.points, cumulativeDistances);
-      const navEl = document.getElementById('nav-instruction');
-      const endPt = selectedRoute.points[selectedRoute.points.length - 1];
-      const directDistToB = haversine(currPt, endPt);
-      const lineDistToB = Math.max(0, selectedRoute.totalDistance - proj.distFromA);
-      const nextStopCandidate = selectedRoute.stops.find(s => s.distFromA >= proj.distFromA);
-
-      // 1. Lệch khỏi lộ trình -> RUNG NGAY LẬP TỨC + Cảnh báo giọng nói + Cập nhật thanh thông báo
-      if (proj.perpDist > ON_LINE_TOLERANCE_METERS) {
-        const nextStopLabel = nextStopCandidate
-          ? `Điểm dừng tiếp theo: ${nextStopCandidate.name} (Cách ${formatDistance(nextStopCandidate.distFromA - proj.distFromA)})`
-          : `Đích B (Cách ${formatDistance(lineDistToB)})`;
-
-        currentBgNavInfo = {
-          title: `⚠️ LỆCH ĐƯỜNG (${Math.round(proj.perpDist)}m) • Quay lại tuyến`,
-          body: nextStopLabel
-        };
-        updateMediaSessionMetadata();
-
-        triggerOffRouteAlert(proj.perpDist, nextStopLabel);
-
-        if (document.visibilityState === 'hidden') {
-          pushBackgroundNotification(currentBgNavInfo.title, currentBgNavInfo.body);
-        }
-
-        navEl.className = 'nav-banner off-route-alert';
-        navEl.innerHTML = `<strong>⚠️ CẢNH BÁO LỆCH ĐƯỜNG:</strong> Bạn đang đi lệch khỏi lộ trình <strong>${Math.round(proj.perpDist)}m</strong>! Hãy quay lại tuyến.`;
+      if (!adminCurrentPos) {
+        infoBox.innerHTML = `<strong>Điểm dừng gần nhất:</strong> N/A <em>(Đang chờ tín hiệu GPS...)</em>`;
         return;
       }
 
-      // Đã quay lại đúng tuyến đường
-      clearOffRouteState();
-
-      // Đánh dấu các điểm dừng đã đi qua
-      let stateChanged = false;
-      selectedRoute.stops.forEach(s => {
-        if (!s.passed && proj.distFromA > s.distFromA + 15) {
-          s.passed = true;
-          stateChanged = true;
-        }
-      });
-      if (stateChanged) {
-        renderPreviewStopsList();
-        saveActiveRunSession();
-      }
-
-      // 2. Kiểm tra về đích B
-      if (lineDistToB <= FINISH_ARRIVAL_RADIUS_METERS || directDistToB <= FINISH_ARRIVAL_RADIUS_METERS) {
-        currentBgNavInfo = {
-          title: '🎉 Điểm dừng tiếp theo: Đã về đích (B)',
-          body: 'Khoảng cách: 0 m • Quay lại ứng dụng để nhấn Kết thúc'
-        };
-        updateMediaSessionMetadata();
-
-        if (document.visibilityState === 'hidden') {
-          pushBackgroundNotification(currentBgNavInfo.title, currentBgNavInfo.body);
-        }
-
-        navEl.className = 'nav-banner arrived-banner';
-        navEl.innerHTML = `<strong>🎉 ĐÃ VỀ ĐÍCH (B):</strong> Bạn đã hoàn thành lộ trình! Nhấn nút <strong>Kết thúc</strong>.`;
-        const finishBtn = document.getElementById('btn-finish-run');
-        finishBtn.classList.add('arrived-highlight');
-        finishBtn.textContent = '🏁 Kết thúc (Đã về đích)';
-
-        if (!hasAnnouncedFinish) {
-          hasAnnouncedFinish = true;
-          saveActiveRunSession();
-          if ('vibrate' in navigator) {
-            navigator.vibrate([250, 100, 250, 100, 500]);
-          }
-          speakVietnamese('Bạn đã về đích. Nhấn nút kết thúc.');
-        }
+      const userProj = projectPointOntoRoute(adminCurrentPos);
+      if (!userProj || userProj.perpDist > ON_LINE_TOLERANCE_METERS) {
+        infoBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Vị trí hiện tại không nằm trên line)</em>`;
         return;
       }
 
-      // 3. Điều hướng điểm dừng tiếp theo theo hướng A -> B & cập nhật thanh thông báo chạy ngầm
-      navEl.className = 'nav-banner';
-      if (nextStopCandidate) {
-        const distToNext = nextStopCandidate.distFromA - proj.distFromA;
-        const distFormatted = formatDistance(distToNext);
-
-        currentBgNavInfo = {
-          title: `Điểm dừng tiếp theo: ${nextStopCandidate.name}`,
-          body: `Khoảng cách: ${distFormatted}`
-        };
-        updateMediaSessionMetadata();
-
-        if (document.visibilityState === 'hidden') {
-          pushBackgroundNotification(currentBgNavInfo.title, currentBgNavInfo.body);
-        }
-
-        navEl.innerHTML = `
-          <strong>Điều hướng (hướng A → B):</strong> Điểm dừng tiếp theo <strong>${nextStopCandidate.name}</strong><br/>
-          <strong>Còn cách theo line:</strong> ${Math.round(distToNext)} m
+      const aheadStops = stops.filter(s => s.distFromA >= userProj.distFromA);
+      if (aheadStops.length > 0) {
+        const nearest = aheadStops[0];
+        const distAlongLine = nearest.distFromA - userProj.distFromA;
+        infoBox.innerHTML = `
+          <strong>Điểm dừng gần nhất (hướng A → B):</strong> ${nearest.name}<br/>
+          <strong>Khoảng cách theo line từ vị trí của bạn:</strong> ${Math.round(distAlongLine)} m (${(distAlongLine / 1000).toFixed(2)} km)
         `;
-
-        if (distToNext <= 200 && !nextStopCandidate.announced) {
-          nextStopCandidate.announced = true;
-          saveActiveRunSession();
-          speakVietnamese(`Điểm dừng tiếp theo ${nextStopCandidate.name}`);
-        }
       } else {
-        const distToEndFormatted = formatDistance(lineDistToB);
-
-        currentBgNavInfo = {
-          title: 'Điểm dừng tiếp theo: Đích B (Cuối tuyến)',
-          body: `Khoảng cách: ${distToEndFormatted}`
-        };
-        updateMediaSessionMetadata();
-
-        if (document.visibilityState === 'hidden') {
-          pushBackgroundNotification(currentBgNavInfo.title, currentBgNavInfo.body);
-        }
-
-        navEl.innerHTML = `
-          <strong>Điều hướng:</strong> Đã qua hết điểm dừng, đang hướng về đích <strong>B</strong><br/>
-          <strong>Còn cách đích B:</strong> ${Math.round(lineDistToB)} m
-        `;
+        infoBox.innerHTML = `<strong>Thông báo:</strong> Vị trí hiện tại của bạn đã vượt qua tất cả điểm dừng theo hướng A → B.`;
       }
     }
 
-    // --- NÚT BẮT ĐẦU ---
-    document.getElementById('btn-start-run').addEventListener('click', () => {
-      if (!selectedRoute) return;
-      if (!navigator.geolocation) {
-        alert('Trình duyệt không hỗ trợ định vị GPS!');
+    document.getElementById('btn-stop-ok').addEventListener('click', () => {
+      const name = document.getElementById('stop-name-input').value.trim();
+      if (!name) {
+        alert('Vui lòng nhập Tên điểm dừng!');
+        return;
+      }
+      if (pendingStopSnap) {
+        addStopToRoute(name, pendingStopSnap.snap.lat, pendingStopSnap.snap.lng, pendingStopSnap.distFromA);
+      }
+      document.getElementById('modal-stop').classList.add('hidden');
+      mode = 'READY';
+      document.getElementById('btn-add-stop').classList.remove('active-mode');
+    });
+
+    document.getElementById('btn-stop-cancel').addEventListener('click', () => {
+      document.getElementById('modal-stop').classList.add('hidden');
+    });
+
+    // --- LUỒNG 3: XUẤT GÓI NÉN (.ZIP) GỒM EXCEL ĐIỂM DỪNG + GPX TUYẾN ĐƯỜNG, VÀ NHẬP EXCEL ĐIỂM DỪNG ---
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    document.getElementById('btn-export-stops').addEventListener('click', async () => {
+      if (routePoints.length < 2) {
+        alert('Lỗi: Chưa có dữ liệu tuyến đường để xuất!');
+        return;
+      }
+      if (stops.length === 0) {
+        alert('Lỗi: Không có điểm dừng nào hiển thị trên bản đồ để xuất file!');
         return;
       }
 
-      // Mở khóa quyền rung, âm thanh chạy ngầm và thông báo ngay tại thao tác chạm của người dùng
-      if ('vibrate' in navigator) {
-        navigator.vibrate(120);
+      const routeName = document.getElementById('route-name-input').value.trim() || 'LoTrinh';
+      const safeName = routeName.replace(/[\\/:*?"<>|]/g, '_');
+
+      const rows = stops.map((s, idx) => ({
+        'STT': idx + 1,
+        'Tên điểm dừng': s.name,
+        'Vĩ độ': s.lat,
+        'Kinh độ': s.lng,
+        'Khoảng cách từ A (m)': Math.round(s.distFromA)
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DiemDung');
+      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+
+      const trkptsXml = routePoints
+        .map(p => `      <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`)
+        .join('\n');
+
+      const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RunTracker Admin" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>${escapeXml(routeName)}</name>
+    <trkseg>
+${trkptsXml}
+    </trkseg>
+  </trk>
+</gpx>`;
+
+      try {
+        const zip = new JSZip();
+        zip.file(`DiemDung_${safeName}.xlsx`, excelBuffer);
+        zip.file(`LoTrinh_${safeName}.gpx`, gpxContent);
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `LoTrinh_DiemDung_${safeName}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('Lỗi khi nén file xuất dữ liệu: ' + err.message);
       }
-      if ('Notification' in window) {
-        if (Notification.permission === 'default') {
-          Notification.requestPermission();
-        } else if (Notification.permission === 'denied') {
-          alert('Bạn đang tắt quyền Thông báo trên trình duyệt. Hãy bật Thông báo để hiển thị điểm dừng và khoảng cách trên thanh thông báo khi thoát ra màn hình chính.');
-        }
-      }
-      if ('wakeLock' in navigator) {
-        navigator.wakeLock.request('screen').then(wl => { wakeLock = wl; }).catch(() => {});
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const startPt = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          const proj = projectPointOntoRoute(startPt, selectedRoute.points, cumulativeDistances);
-
-          if (!proj || proj.perpDist > ON_LINE_TOLERANCE_METERS) {
-            triggerOffRouteAlert(proj?.perpDist || 0);
-            alert(`Lỗi: Vị trí hiện tại của bạn nằm ngoài line lộ trình (cách tuyến ${Math.round(proj?.perpDist || 0)}m)! Vui lòng di chuyển vào đường chạy.`);
-            return;
-          }
-
-          runState = 'RUNNING';
-          isOffRoute = false;
-          lastOffRouteAlertTime = 0;
-          hasAnnouncedFinish = false;
-          selectedRoute.stops.forEach(s => {
-            s.announced = false;
-            s.passed = false;
-          });
-          renderPreviewStopsList();
-          saveActiveRunSession();
-
-          // Kích hoạt tiến trình giữ chạy ngầm khi người dùng thoát ra màn hình chính
-          startBackgroundKeepAlive();
-
-          speakVietnamese('Bắt đầu dẫn đường.');
-
-          document.getElementById('btn-start-run').classList.add('hidden');
-          document.getElementById('btn-finish-run').classList.remove('hidden');
-          handleRunningPosition(pos);
-          startActiveRunTracking();
-        },
-        (err) => alert('Không lấy được vị trí GPS hiện tại: ' + err.message),
-        { enableHighAccuracy: true }
-      );
     });
 
-    // --- NÚT KẾT THÚC (KHI VỀ ĐÍCH HOẶC CHỦ ĐỘNG DỪNG) ---
-    document.getElementById('btn-finish-run').addEventListener('click', () => {
-      if (!hasAnnouncedFinish) {
-        const ok = confirm('Bạn chưa tới điểm đích B. Bạn có chắc muốn chủ động kết thúc lộ trình không?');
-        if (!ok) return;
-      }
-
-      runState = 'IDLE';
-      stopBackgroundKeepAlive();
-      clearAllBackgroundNotifications();
-      clearOffRouteState();
-      clearActiveRunSession();
-
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-        wakeLock = null;
-      }
-
-      speakVietnamese(hasAnnouncedFinish ? 'Đã hoàn thành lộ trình.' : 'Đã kết thúc dẫn đường.');
-
-      document.getElementById('btn-finish-run').classList.add('hidden');
-      document.getElementById('btn-finish-run').classList.remove('arrived-highlight');
-      document.getElementById('btn-finish-run').textContent = '🏁 Kết thúc';
-      document.getElementById('btn-start-run').classList.remove('hidden');
-
-      const navEl = document.getElementById('nav-instruction');
-      navEl.className = 'nav-banner';
-      navEl.innerHTML = hasAnnouncedFinish
-        ? `🎉 Đã hoàn thành lộ trình. Nhấn <strong>Bắt đầu</strong> nếu muốn đi lại tuyến này.`
-        : `Đã chủ động kết thúc. Nhấn <strong>Bắt đầu</strong> nếu muốn tiếp tục đi tuyến này.`;
+    document.getElementById('btn-import-stops').addEventListener('click', () => {
+      document.getElementById('excel-file-input').value = '';
+      document.getElementById('excel-file-input').click();
     });
 
-    // --- CHẠY NGẦM & CẬP NHẬT THANH THÔNG BÁO KHI THOÁT RA MÀN HÌNH CHÍNH ---
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && runState === 'RUNNING') {
-        saveActiveRunSession();
-        // Hiển thị ngay Điểm dừng tiếp theo & Khoảng cách lên thanh thông báo
-        pushBackgroundNotification(currentBgNavInfo.title, currentBgNavInfo.body);
+    document.getElementById('excel-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
 
-        // Nếu đang lệch đường lúc vừa thoát ra màn hình chính thì rung ngay lập tức
-        if (isOffRoute) {
-          if ('vibrate' in navigator) {
-            navigator.vibrate([500, 150, 500, 150, 800]);
+        let addedCount = 0;
+        let skippedCount = 0;
+
+        rows.forEach(row => {
+          const name = row['Tên điểm dừng'] || row['Ten diem dung'] || row['Name'];
+          const lat = parseFloat(row['Vĩ độ'] ?? row['Lat']);
+          const lng = parseFloat(row['Kinh độ'] ?? row['Lng']);
+
+          if (!name || isNaN(lat) || isNaN(lng)) return;
+
+          const proj = projectPointOntoRoute({ lat, lng });
+          if (proj && proj.perpDist <= 20) {
+            addStopToRoute(String(name), proj.snap.lat, proj.snap.lng, proj.distFromA, true);
+            addedCount++;
+          } else {
+            skippedCount++;
           }
-          if (swRegistration && swRegistration.active) {
-            swRegistration.active.postMessage({
-              type: 'OFF_ROUTE_VIBRATE',
-              title: currentBgNavInfo.title,
-              body: currentBgNavInfo.body
-            });
+        });
+
+        syncCurrentRouteStopsToFirestore();
+        alert(`Đã nhập ${addedCount} điểm dừng nằm trên lộ trình.${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}`);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // --- LUỒNG 4: GỬI THÔNG TIN SANG NHIỀU CLIENT + NHẬP FILE EXCEL DANH SÁCH USER ---
+    const clientUsernamesTextarea = document.getElementById('client-usernames-input');
+    const parsedUsersCountEl = document.getElementById('parsed-users-count');
+
+    function parseUsernamesList(rawText) {
+      const tokens = String(rawText || '')
+        .split(/[\s,;]+/)
+        .map(u => u.trim().toLowerCase())
+        .filter(Boolean);
+      return Array.from(new Set(tokens));
+    }
+
+    function updateParsedUsersCounter() {
+      const list = parseUsernamesList(clientUsernamesTextarea.value);
+      parsedUsersCountEl.textContent = `Đã chọn: ${list.length} tài khoản${list.length > 0 ? ` (${list.join(', ')})` : ''}`;
+    }
+
+    clientUsernamesTextarea.addEventListener('input', updateParsedUsersCounter);
+
+    document.getElementById('btn-send-client').addEventListener('click', () => {
+      clientUsernamesTextarea.value = currentRouteTargetClients.join(', ');
+      updateParsedUsersCounter();
+      document.getElementById('modal-send').classList.remove('hidden');
+      clientUsernamesTextarea.focus();
+    });
+
+    document.getElementById('btn-send-cancel').addEventListener('click', () => {
+      document.getElementById('modal-send').classList.add('hidden');
+    });
+
+    document.getElementById('btn-download-user-template').addEventListener('click', () => {
+      const sampleRows = [
+        { 'Tên tài khoản': 'user1' },
+        { 'Tên tài khoản': 'user2' },
+        { 'Tên tài khoản': 'user3' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'DanhSachUser');
+      XLSX.writeFile(wb, 'Mau_DanhSachUser.xlsx');
+    });
+
+    document.getElementById('btn-import-users-excel').addEventListener('click', () => {
+      document.getElementById('user-excel-input').value = '';
+      document.getElementById('user-excel-input').click();
+    });
+
+    document.getElementById('user-excel-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const wb = XLSX.read(ev.target.result, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          const headerKeywords = ['tên tài khoản', 'ten tai khoan', 'username', 'user', 'tài khoản', 'tai khoan', 'stt'];
+          let targetColIdx = 0;
+          let startRow = 0;
+
+          if (matrix.length > 0 && Array.isArray(matrix[0])) {
+            const firstRowLower = matrix[0].map(cell => String(cell ?? '').trim().toLowerCase());
+            const matchedCol = firstRowLower.findIndex(val =>
+              ['tên tài khoản', 'ten tai khoan', 'username', 'user', 'tài khoản', 'tai khoan'].includes(val)
+            );
+            if (matchedCol !== -1) {
+              targetColIdx = matchedCol;
+              startRow = 1;
+            } else if (firstRowLower.some(v => headerKeywords.includes(v))) {
+              startRow = 1;
+            }
           }
+
+          const importedUsers = [];
+          for (let r = startRow; r < matrix.length; r++) {
+            const row = matrix[r];
+            if (!Array.isArray(row)) continue;
+            const rawVal = row[targetColIdx];
+            if (rawVal !== undefined && rawVal !== null) {
+              const cleaned = String(rawVal).trim().toLowerCase();
+              if (cleaned && !headerKeywords.includes(cleaned)) {
+                importedUsers.push(cleaned);
+              }
+            }
+          }
+
+          const existingUsers = parseUsernamesList(clientUsernamesTextarea.value);
+          const mergedUsers = Array.from(new Set([...existingUsers, ...importedUsers]));
+          clientUsernamesTextarea.value = mergedUsers.join(', ');
+          updateParsedUsersCounter();
+
+          alert(`Đã đọc ${importedUsers.length} tài khoản từ file Excel!`);
+        } catch (err) {
+          alert('Lỗi đọc file Excel danh sách user: ' + err.message);
         }
-      } else if (document.visibilityState === 'visible') {
-        clearAllBackgroundNotifications();
-        if (runState === 'RUNNING' && 'wakeLock' in navigator && !wakeLock) {
-          navigator.wakeLock.request('screen').then(wl => { wakeLock = wl; }).catch(() => {});
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('btn-send-confirm').addEventListener('click', async () => {
+      const targetUsernames = parseUsernamesList(clientUsernamesTextarea.value);
+      if (targetUsernames.length === 0) {
+        alert('Vui lòng nhập hoặc tải lên ít nhất 1 tên tài khoản Client!');
+        return;
+      }
+
+      const routeName = document.getElementById('route-name-input').value.trim();
+      const serializedStops = stops.map(s => ({
+        name: s.name,
+        lat: s.lat,
+        lng: s.lng,
+        distFromA: s.distFromA
+      }));
+
+      const btnConfirm = document.getElementById('btn-send-confirm');
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = 'Đang kiểm tra & gửi...';
+
+      try {
+        const checks = await Promise.all(
+          targetUsernames.map(async (uname) => {
+            const snap = await getDoc(doc(db, 'users', uname));
+            return { uname, exists: snap.exists() };
+          })
+        );
+
+        const validUsers = checks.filter(c => c.exists).map(c => c.uname);
+        const invalidUsers = checks.filter(c => !c.exists).map(c => c.uname);
+
+        if (validUsers.length === 0) {
+          alert(`Không tìm thấy tài khoản Client nào hợp lệ trên hệ thống:\n${invalidUsers.join(', ')}`);
+          return;
         }
+
+        if (invalidUsers.length > 0) {
+          const proceed = confirm(
+            `Không tìm thấy các tài khoản sau: ${invalidUsers.join(', ')}.\n\n` +
+            `Bạn có muốn tiếp tục gửi lộ trình cho ${validUsers.length} tài khoản hợp lệ (${validUsers.join(', ')}) không?`
+          );
+          if (!proceed) return;
+        }
+
+        const groupId = currentRouteGroupId || ('grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+        currentRouteGroupId = groupId;
+
+        if (currentGroupDocIds.length > 0) {
+          await Promise.all(currentGroupDocIds.map(id => deleteDoc(doc(db, 'routes', id))));
+        }
+
+        const createdDocs = await Promise.all(
+          validUsers.map(uname =>
+            addDoc(collection(db, 'routes'), {
+              routeGroupId: groupId,
+              targetUsername: uname,
+              createdByAdmin: currentAdmin,
+              routeName,
+              points: routePoints,
+              totalDistance: totalRouteDistance,
+              stops: serializedStops,
+              createdAt: serverTimestamp()
+            })
+          )
+        );
+
+        currentGroupDocIds = createdDocs.map(d => d.id);
+        currentRouteTargetClients = [...validUsers];
+        updateActiveRouteSummaryUI(routeName);
+
+        document.getElementById('modal-send').classList.add('hidden');
+        alert(`Đã gửi lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản: ${validUsers.join(', ')}!`);
+      } catch (err) {
+        alert('Lỗi gửi dữ liệu lên Firebase: ' + err.message);
+      } finally {
+        btnConfirm.disabled = false;
+        btnConfirm.textContent = 'Gửi tất cả';
       }
     });
   </script>
