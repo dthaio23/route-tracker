@@ -1,4 +1,4 @@
-const CACHE_NAME = 'runtracker-pwa-v2';
+const CACHE_NAME = 'runtracker-pwa-v3';
 const APP_SHELL = [
   './client.html',
   './manifest.json',
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Luôn ưu tiên tải file mới nhất từ mạng (Network-First, bỏ qua HTTP cache cũ)
+// Ưu tiên tải bản mới nhất từ mạng (Network-First)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -44,14 +44,39 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Nhận tín hiệu cảnh báo rung từ client.html khi chạy ngầm
+// Nhận lệnh cập nhật thanh thông báo và cảnh báo rung từ client.html
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'OFF_ROUTE_VIBRATE') {
-    self.registration.showNotification('⚠️ Cảnh báo lệch đường!', {
-      body: event.data.body || 'Bạn đang đi lệch khỏi tuyến lộ trình. Quay lại để xem chi tiết.',
+  const data = event.data;
+  if (!data || !data.type) return;
+
+  if (data.type === 'UPDATE_BG_NOTIFICATION') {
+    self.registration.showNotification(data.title || 'Đang dẫn đường chạy ngầm', {
+      body: data.body || 'Đang theo dõi vị trí...',
+      tag: 'active-run-notification',
+      icon: './icon.svg',
+      badge: './icon.svg',
+      silent: true,
+      renotify: false,
+      ongoing: true
+    });
+  } else if (data.type === 'OFF_ROUTE_VIBRATE') {
+    self.registration.showNotification(data.title || '⚠️ CẢNH BÁO LỆCH ĐƯỜNG!', {
+      body: data.body || 'Bạn đang đi lệch khỏi lộ trình! Quay lại đường chạy.',
       tag: 'off-route-alert',
+      icon: './icon.svg',
+      badge: './icon.svg',
       renotify: true,
-      vibrate: [400, 150, 400, 150, 600]
+      silent: false,
+      requireInteraction: true,
+      vibrate: [500, 150, 500, 150, 800]
+    });
+  } else if (data.type === 'CLEAR_OFF_ROUTE_ALERT') {
+    self.registration.getNotifications({ tag: 'off-route-alert' }).then((list) => {
+      list.forEach((n) => n.close());
+    });
+  } else if (data.type === 'CLEAR_BG_NOTIFICATIONS') {
+    self.registration.getNotifications().then((list) => {
+      list.forEach((n) => n.close());
     });
   }
 });
