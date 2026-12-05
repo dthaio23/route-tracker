@@ -9,8 +9,32 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    html, body { height: 100%; overflow: hidden; background: #f4f6f9; color: #1e293b; }
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-hover: #b45309;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-soft: #fef2f2;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body { height: 100%; overflow: hidden; background: var(--slate-100); color: var(--slate-900); }
     .hidden { display: none !important; }
 
     /* Màn hình Đăng nhập / Đăng ký Admin */
@@ -20,40 +44,82 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
       padding: 16px;
     }
     .auth-card {
       background: #ffffff;
-      padding: 26px;
-      border-radius: 12px;
+      padding: 28px 26px;
+      border-radius: 14px;
       width: 100%;
-      max-width: 390px;
-      box-shadow: 0 14px 32px rgba(0,0,0,0.3);
+      max-width: 400px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.32);
     }
     .auth-card h2 {
       text-align: center;
-      margin-bottom: 16px;
+      margin-bottom: 4px;
       font-size: 20px;
-      color: #0f172a;
+      color: var(--slate-900);
     }
-    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .auth-subtitle {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--slate-500);
+      margin-bottom: 18px;
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: var(--slate-100);
+      padding: 4px;
+      border-radius: 8px;
+    }
     .auth-tabs button {
-      flex: 1; padding: 10px; border: none; border-radius: 6px;
-      font-weight: 600; cursor: pointer; background: #e2e8f0; color: #334155;
+      flex: 1;
+      padding: 9px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--slate-600);
+      box-shadow: none;
     }
-    .auth-tabs button.active { background: #2563eb; color: #ffffff; }
+    .auth-tabs button.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
     .auth-card input {
-      width: 100%; padding: 11px; margin-bottom: 12px;
-      border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px;
+      width: 100%;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .auth-card input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
     .auth-submit-btn {
-      width: 100%; padding: 12px; border: none; border-radius: 6px;
-      background: #16a34a; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 4px;
     }
-    .auth-submit-btn:hover { background: #15803d; }
+    .auth-submit-btn:hover { background: var(--primary-hover); }
 
-    /* Giao diện chính Admin - Thích nghi đa thiết bị */
+    /* Giao diện chính Admin */
     #admin-app-screen {
       display: flex;
       width: 100vw;
@@ -62,20 +128,86 @@
       position: relative;
     }
 
-    /* Bảng điều khiển bên trái (PC/Tablet) */
+    /* Bảng điều khiển bên trái */
     #sidebar {
-      width: 36%;
-      min-width: 350px;
-      max-width: 480px;
+      width: 37%;
+      min-width: 365px;
+      max-width: 500px;
       height: 100%;
-      background: #ffffff;
+      background: var(--slate-100);
       border-right: 1px solid #cbd5e1;
       display: flex;
       flex-direction: column;
-      padding: 14px;
-      gap: 10px;
-      overflow-y: auto;
       z-index: 1000;
+      overflow: hidden;
+    }
+
+    /* Header cố định trên cùng của Sidebar */
+    .sidebar-top-sticky {
+      background: #ffffff;
+      border-bottom: 1px solid var(--slate-200);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+    .admin-user-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--slate-600);
+    }
+    .admin-badge {
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--slate-700);
+    }
+    .btn-logout-mini {
+      padding: 4px 9px;
+      min-height: auto;
+      font-size: 11.5px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      flex: none;
+    }
+    .btn-logout-mini:hover {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    /* Vùng nội dung cuộn bên trong Sidebar */
+    .sidebar-scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
       -webkit-overflow-scrolling: touch;
     }
 
@@ -91,21 +223,24 @@
     /* Thanh chuyển đổi nhanh trên thiết bị di động */
     .mobile-view-bar {
       display: none;
-      background: #0f172a;
+      background: var(--slate-900);
       padding: 6px 10px;
-      gap: 8px;
+      gap: 6px;
       z-index: 1100;
+      flex-shrink: 0;
     }
     .mobile-view-bar button {
-      padding: 8px 10px;
+      padding: 7px 10px;
       font-size: 12.5px;
-      background: #334155;
-      color: #e2e8f0;
-      border-radius: 6px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 7px;
     }
     .mobile-view-bar button.active-tab {
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
+      border-color: var(--primary);
     }
 
     /* Nút xác định vị trí hiện tại nổi trên bản đồ */
@@ -114,45 +249,51 @@
       top: 12px;
       right: 12px;
       z-index: 1000;
-      background: #ffffff;
-      color: #0f172a;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 9px 13px;
-      font-size: 13px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(4px);
+      color: var(--slate-900);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
       display: flex;
       align-items: center;
       gap: 6px;
       flex: none;
     }
-    .btn-locate-map:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+    .btn-locate-map:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-hover);
+    }
 
     /* Thanh thông báo chế độ sửa đường line nổi trên bản đồ */
     #map-edit-line-banner {
       position: absolute;
       top: 12px;
       left: 12px;
+      right: 155px;
       z-index: 1000;
       background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(4px);
       color: #ffffff;
       border-left: 4px solid #f59e0b;
       border-radius: 8px;
       padding: 8px 12px;
       font-size: 12px;
       line-height: 1.4;
-      max-width: calc(100% - 165px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      max-width: 520px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     }
 
     /* Responsive cho Tablet (<= 1024px) */
     @media (max-width: 1024px) {
       #sidebar {
-        width: 44%;
-        min-width: 310px;
-        padding: 12px;
+        width: 45%;
+        min-width: 320px;
       }
     }
 
@@ -166,17 +307,16 @@
       }
       #map-container {
         width: 100%;
-        height: 44%;
+        height: 42%;
         flex: none;
       }
       #sidebar {
         width: 100%;
         min-width: 100%;
         max-width: 100%;
-        height: 56%;
+        height: 58%;
         border-right: none;
         border-top: 2px solid #cbd5e1;
-        padding: 12px;
       }
       #admin-app-screen.mobile-map-only #map-container {
         height: calc(100dvh - 44px);
@@ -190,76 +330,115 @@
       #admin-app-screen.mobile-panel-only #sidebar {
         height: calc(100dvh - 44px);
       }
-      button {
-        min-height: 40px;
+      #map-edit-line-banner {
+        right: 12px;
+        top: 52px;
+        max-width: none;
       }
-      .btn-mini-inline {
+      button {
+        min-height: 38px;
+      }
+      .btn-mini-inline, .btn-logout-mini, .btn-rename-route, .btn-delete-selective, .btn-delete-route {
         min-height: auto !important;
       }
     }
 
-    .sidebar-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #2563eb;
-      padding-bottom: 8px;
-      gap: 8px;
-    }
-    .sidebar-header h2 { font-size: 16.5px; color: #0f172a; }
-    .admin-user-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: #475569;
-    }
-    .btn-logout-mini {
-      padding: 5px 10px;
-      min-height: auto;
-      font-size: 12px;
-      background: #dc2626;
-      color: #fff;
-      border-radius: 5px;
-      flex: none;
-    }
-    .btn-logout-mini:hover { background: #b91c1c; }
-
+    /* Hệ thống Nút bấm thống nhất */
     .btn-group { display: flex; flex-direction: column; gap: 8px; }
     .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
-      padding: 10px 12px;
-      border: none;
-      border-radius: 6px;
+      padding: 9px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
-      transition: 0.2s;
-      background: #2563eb;
+      transition: all 0.16s ease;
+      background: var(--primary);
       color: #fff;
       flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    button:hover { background: #1d4ed8; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary { background: #475569; }
-    button.secondary:hover { background: #334155; }
-    button.success { background: #16a34a; }
-    button.success:hover { background: #15803d; }
-    button.warning { background: #d97706; }
-    button.warning:hover { background: #b45309; }
-    button.danger { background: #dc2626; }
-    button.danger:hover { background: #b91c1c; }
-    button.active-mode { outline: 3px solid #f59e0b; background: #b45309; }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
 
-    .panel-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px;
+    button.secondary {
+      background: #ffffff;
+      color: var(--slate-700);
+      border-color: #cbd5e1;
+    }
+    button.secondary:hover {
+      background: var(--slate-50);
+      border-color: #94a3b8;
+      color: var(--slate-900);
+    }
+
+    button.soft-primary {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      border-color: var(--primary-border);
+    }
+    button.soft-primary:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+
+    button.soft-warning {
+      background: var(--warning-soft);
+      color: var(--warning-hover);
+      border-color: var(--warning-border);
+    }
+    button.soft-warning:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+    }
+
+    button.success { background: var(--success); color: #fff; }
+    button.success:hover { background: var(--success-hover); }
+
+    button.warning { background: var(--warning); color: #fff; }
+    button.warning:hover { background: var(--warning-hover); }
+
+    button.danger { background: var(--danger); color: #fff; }
+    button.danger:hover { background: var(--danger-hover); }
+
+    button.active-mode {
+      outline: 2px solid #f59e0b;
+      background: var(--warning-hover) !important;
+      color: #ffffff !important;
+      border-color: var(--warning-hover) !important;
+    }
+
+    /* Card chuẩn cho các khu vực trong Sidebar */
+    .ui-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 11px 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       font-size: 13px;
     }
+    .ui-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .ui-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-900);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .edit-line-box {
-      background: #fffbeb;
+      background: var(--warning-soft);
       border: 1px solid #fcd34d;
       border-left: 4px solid #f59e0b;
       border-radius: 8px;
@@ -274,37 +453,273 @@
       color: #78350f;
       line-height: 1.45;
     }
+
     input[type="text"], input[type="search"], textarea {
       width: 100%;
-      padding: 9px 10px;
+      padding: 9px 11px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 7px;
       margin-top: 4px;
       margin-bottom: 8px;
       font-size: 13.5px;
       font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, input[type="search"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
     .info-metric {
-      background: #eff6ff;
-      border-left: 4px solid #2563eb;
-      padding: 8px 10px;
-      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--primary-border);
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 9px;
       font-size: 13px;
       line-height: 1.5;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .nearest-banner {
+      background: var(--success-soft);
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid var(--success);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #14532d;
+    }
+
+    /* Danh sách lộ trình đã tạo & ô tìm kiếm nhanh */
+    .saved-routes-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .compact-search-input {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      padding: 7px 10px !important;
+      font-size: 13px !important;
+      background: var(--slate-50);
+    }
+    .compact-search-input:focus {
+      background: #ffffff;
+    }
+    .saved-routes-list {
+      list-style: none;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      max-height: 175px;
+      overflow-y: auto;
+      background: #ffffff;
+    }
+    .saved-routes-list li {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--slate-100);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .saved-routes-list li:last-child { border-bottom: none; }
+    .saved-routes-list li:hover { background: var(--slate-50); }
+    .saved-routes-list li.selected {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+    }
+    .route-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .route-card-title {
+      font-weight: 700;
+      color: var(--slate-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+    .route-dist-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-600);
+      background: var(--slate-100);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .saved-routes-list li.selected .route-dist-pill {
+      background: #dbeafe;
+      color: var(--primary-hover);
+    }
+    .route-card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .route-client-meta {
+      font-size: 11.5px;
+      color: var(--slate-500);
+      min-width: 0;
+      flex: 1;
+    }
+    .route-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-rename-route {
+      flex: none;
+      min-height: auto;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-rename-route:hover { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+    .btn-delete-selective {
+      flex: none;
+      min-height: auto;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-delete-selective:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+    .btn-delete-route {
+      flex: none;
+      min-height: auto;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .btn-delete-route:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+
+    /* Khu vực thao tác lộ trình đang mở */
+    .workspace-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toolbar-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--slate-500);
+    }
+
+    /* Danh sách điểm dừng */
+    #stop-list-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #stop-list {
+      list-style: none;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      overflow-y: auto;
+      max-height: 220px;
+      background: #ffffff;
+    }
+    #stop-list:empty::after {
+      content: "Chưa có điểm dừng nào. Nhấn '+ Thêm điểm dừng' hoặc 'Nhập điểm dừng'.";
+      display: block;
+      padding: 14px 12px;
+      text-align: center;
+      color: var(--slate-500);
+      font-size: 12.5px;
+    }
+    #stop-list li {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--slate-100);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      transition: background 0.14s;
+    }
+    #stop-list li:last-child { border-bottom: none; }
+    #stop-list li:hover { background: var(--primary-soft); }
+    .stop-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      border: 1px solid var(--primary-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.na-badge {
+      background: var(--slate-100);
+      color: var(--slate-500);
+      border-color: var(--slate-200);
+    }
+    .btn-remove-stop {
+      flex: none;
+      min-height: auto;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .btn-remove-stop:hover {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
     }
 
     /* Khung biểu đồ độ cao */
     .elevation-card {
       background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #2563eb;
-      border-radius: 8px;
-      padding: 9px 10px;
+      border: 1px solid var(--slate-200);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
       flex: none;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .elevation-card-header {
       display: flex;
@@ -315,7 +730,7 @@
     .elevation-card-title {
       font-size: 13px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--slate-900);
       display: flex;
       align-items: center;
       gap: 5px;
@@ -323,57 +738,58 @@
     .btn-mini-inline {
       flex: none !important;
       min-height: auto !important;
-      padding: 4px 8px;
+      padding: 4px 9px;
       font-size: 11.5px;
-      border-radius: 5px;
-      background: #e2e8f0;
-      color: #334155;
+      border-radius: 6px;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
     }
     .btn-mini-inline:hover {
-      background: #cbd5e1;
-      color: #0f172a;
+      background: var(--slate-200);
+      color: var(--slate-900);
     }
     .elevation-stats-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
+      gap: 6px;
     }
     .ele-stat-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 5px;
-      padding: 4px 6px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 7px;
+      padding: 5px 6px;
       text-align: center;
     }
     .ele-stat-label {
       font-size: 10px;
-      color: #64748b;
+      color: var(--slate-500);
       display: block;
     }
     .ele-stat-val {
       font-size: 12px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--slate-900);
     }
     .elevation-chart-container {
       position: relative;
       width: 100%;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 7px;
       padding: 4px;
       user-select: none;
       touch-action: pan-y;
     }
     #elevation-svg {
       width: 100%;
-      height: 138px;
+      height: 136px;
       display: block;
       cursor: crosshair;
     }
     .elevation-hover-info {
       font-size: 11.5px;
-      color: #1d4ed8;
+      color: var(--primary-hover);
       font-weight: 600;
       min-height: 17px;
       display: flex;
@@ -383,148 +799,7 @@
       flex-wrap: wrap;
     }
 
-    /* Danh sách lộ trình đã tạo & ô tìm kiếm nhanh */
-    .saved-routes-box {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .compact-search-input {
-      margin-top: 0 !important;
-      margin-bottom: 0 !important;
-      padding: 7px 10px !important;
-      font-size: 13px !important;
-      background: #f8fafc;
-    }
-    .compact-search-input:focus {
-      outline: none;
-      border-color: #2563eb;
-      background: #ffffff;
-    }
-    .saved-routes-list {
-      list-style: none;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      max-height: 165px;
-      overflow-y: auto;
-      background: #ffffff;
-    }
-    .saved-routes-list li {
-      padding: 8px 10px;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .saved-routes-list li:last-child { border-bottom: none; }
-    .saved-routes-list li:hover { background: #f1f5f9; }
-    .saved-routes-list li.selected { background: #dbeafe; border-left: 4px solid #2563eb; }
-
-    .route-item-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-    .btn-rename-route {
-      flex: none;
-      min-height: auto;
-      padding: 5px 7px;
-      font-size: 11.5px;
-      background: #0284c7;
-      color: #ffffff;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-    .btn-rename-route:hover { background: #0369a1; }
-    .btn-delete-selective {
-      flex: none;
-      min-height: auto;
-      padding: 5px 7px;
-      font-size: 11.5px;
-      background: #ea580c;
-      color: #ffffff;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-    .btn-delete-selective:hover { background: #c2410c; }
-    .btn-delete-route {
-      flex: none;
-      min-height: auto;
-      padding: 5px 7px;
-      font-size: 11.5px;
-      background: #dc2626;
-      color: #ffffff;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-    .btn-delete-route:hover { background: #b91c1c; }
-
-    #stop-list-wrapper {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 140px;
-    }
-    #stop-list {
-      list-style: none;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      overflow-y: auto;
-      flex: 1;
-      margin-top: 6px;
-    }
-    #stop-list li {
-      padding: 9px 10px;
-      border-bottom: 1px solid #e2e8f0;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-    }
-    #stop-list li:hover { background: #e0f2fe; }
-    .stop-right-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .badge {
-      background: #2563eb;
-      color: #fff;
-      padding: 3px 8px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .badge.na-badge {
-      background: #64748b;
-    }
-    .btn-remove-stop {
-      flex: none;
-      min-height: auto;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border-radius: 50%;
-      background: #fee2e2;
-      color: #dc2626;
-      font-weight: bold;
-      font-size: 13px;
-      line-height: 1;
-    }
-    .btn-remove-stop:hover {
-      background: #dc2626;
-      color: #ffffff;
-    }
-
+    /* Markers trên bản đồ */
     .marker-ab {
       display: flex;
       align-items: center;
@@ -611,17 +886,41 @@
 
     /* Modal thích nghi đa màn hình */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 2000; padding: 14px;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 14px;
     }
     .modal {
-      background: #fff; padding: 20px; border-radius: 10px;
-      width: 100%; max-width: 430px;
-      max-height: 90dvh; overflow-y: auto;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.25);
     }
-    .modal h3 { margin-bottom: 10px; font-size: 16px; color: #0f172a; }
+    .modal h3 {
+      margin-bottom: 10px;
+      font-size: 16.5px;
+      color: var(--slate-900);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--slate-100);
+    }
+    .modal-footer-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .modal-footer-btns button:first-child { flex: 1; }
+    .modal-footer-btns button:last-child { flex: 1.4; }
+
     .user-import-bar {
       display: flex;
       gap: 8px;
@@ -629,7 +928,7 @@
     }
     .user-count-hint {
       font-size: 12px;
-      color: #2563eb;
+      color: var(--primary);
       font-weight: 600;
       margin-bottom: 10px;
     }
@@ -639,10 +938,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 8px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px 6px 0 0;
+      padding: 7px 10px;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      border-radius: 7px 7px 0 0;
       font-size: 12.5px;
     }
     .selective-toolbar label {
@@ -651,12 +950,12 @@
       gap: 6px;
       cursor: pointer;
       font-weight: 600;
-      color: #334155;
+      color: var(--slate-700);
     }
     .selective-client-list {
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--slate-200);
       border-top: none;
-      border-radius: 0 0 6px 6px;
+      border-radius: 0 0 7px 7px;
       max-height: 220px;
       overflow-y: auto;
       margin-bottom: 10px;
@@ -667,10 +966,10 @@
       align-items: center;
       justify-content: space-between;
       padding: 9px 10px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--slate-100);
       cursor: pointer;
       font-size: 13.5px;
-      transition: 0.12s;
+      transition: background 0.12s;
     }
     .selective-client-item:last-child { border-bottom: none; }
     .selective-client-item:hover { background: #fff7ed; }
@@ -680,7 +979,7 @@
       align-items: center;
       gap: 9px;
       font-weight: 600;
-      color: #0f172a;
+      color: var(--slate-900);
     }
     .selective-client-left input[type="checkbox"] {
       width: 16px;
@@ -690,8 +989,8 @@
     }
     .client-status-pill {
       font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
       background: #dcfce7;
       color: #15803d;
       font-weight: 600;
@@ -703,7 +1002,8 @@
   <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ ADMIN -->
   <div id="admin-auth-screen">
     <div class="auth-card">
-      <h2>Đăng Nhập Quản Trị (Admin)</h2>
+      <h2>Quản Trị Lộ Trình</h2>
+      <p class="auth-subtitle">Hệ thống điều phối tuyến đường & điểm dừng</p>
       <div class="auth-tabs">
         <button id="tab-admin-login" class="active">Đăng nhập</button>
         <button id="tab-admin-register">Đăng ký Admin</button>
@@ -725,144 +1025,154 @@
 
     <!-- BẢNG ĐIỀU KHIỂN -->
     <div id="sidebar">
-      <div class="sidebar-header">
-        <h2>Điều Phối Lộ Trình</h2>
-        <div class="admin-user-bar">
-          <span>Admin: <strong id="display-admin-name"></strong></span>
-          <button id="btn-admin-logout" class="btn-logout-mini">Thoát</button>
-        </div>
-      </div>
-
-      <!-- Nút Thêm lộ trình -->
-      <div class="btn-group">
-        <button id="btn-add-route">+ Thêm lộ trình</button>
-      </div>
-
-      <!-- Danh sách lộ trình đã tạo + Thanh tìm kiếm lộ trình ngay bên dưới -->
-      <div class="saved-routes-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-          <strong>Lộ trình đã tạo (<span id="created-route-count">0</span>)</strong>
-          <small style="color:#64748b;">Chạm xem / ẩn • Đổi tên • Xóa</small>
-        </div>
-        <input
-          type="search"
-          id="saved-routes-search"
-          class="compact-search-input"
-          placeholder="🔍 Tìm lộ trình theo tên hoặc user..."
-          autocomplete="off"
-        />
-        <ul id="created-routes-list" class="saved-routes-list">
-          <li style="color:#64748b; cursor:default;">Đang tải lộ trình...</li>
-        </ul>
-      </div>
-
-      <!-- Khu vực thiết lập lộ trình -->
-      <div id="route-setup-box" class="panel-box hidden">
-        <label><strong>Tên lộ trình:</strong></label>
-        <input type="text" id="route-name-input" placeholder="Nhập tên lộ trình (VD: Tuyến Hồ Tây)..." />
-
-        <div class="row-btns">
-          <button id="btn-import-gpx" class="secondary">Nhập GPX</button>
-          <button id="btn-draw-route" class="secondary">Vẽ</button>
-        </div>
-        <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
-
-        <p id="setup-instruction" style="margin-top: 8px; color: #b45309; font-weight: 500;"></p>
-
-        <div style="margin-top: 10px;">
-          <button id="btn-finish-route" class="success hidden">Hoàn tất</button>
-        </div>
-      </div>
-
-      <!-- Thông tin khoảng cách lộ trình -->
-      <div id="route-summary" class="info-metric hidden"></div>
-
-      <!-- Biểu đồ độ cao lộ trình -->
-      <div id="elevation-chart-card" class="elevation-card hidden">
-        <div class="elevation-card-header">
-          <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
-          <div style="display:flex; gap:5px; align-items:center;">
-            <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
-            <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
+      <!-- Header cố định trên cùng -->
+      <div class="sidebar-top-sticky">
+        <div class="sidebar-header">
+          <div class="sidebar-title-group">
+            <h2>Điều Phối Lộ Trình</h2>
+          </div>
+          <div class="admin-user-bar">
+            <span class="admin-badge">👤 <strong id="display-admin-name"></strong></span>
+            <button id="btn-admin-logout" class="btn-logout-mini">Thoát</button>
           </div>
         </div>
-
-        <div id="elevation-body" style="display:flex; flex-direction:column; gap:6px;">
-          <div class="elevation-stats-row">
-            <div class="ele-stat-box">
-              <span class="ele-stat-label">Thấp nhất</span>
-              <span id="ele-stat-min" class="ele-stat-val">--</span>
-            </div>
-            <div class="ele-stat-box">
-              <span class="ele-stat-label">Cao nhất</span>
-              <span id="ele-stat-max" class="ele-stat-val">--</span>
-            </div>
-            <div class="ele-stat-box">
-              <span class="ele-stat-label">Leo dốc</span>
-              <span id="ele-stat-gain" class="ele-stat-val" style="color:#16a34a;">--</span>
-            </div>
-            <div class="ele-stat-box">
-              <span class="ele-stat-label">Xuống dốc</span>
-              <span id="ele-stat-loss" class="ele-stat-val" style="color:#dc2626;">--</span>
-            </div>
-          </div>
-
-          <div class="elevation-chart-container">
-            <div id="elevation-loading-text" style="font-size:12px; color:#64748b; text-align:center; padding:18px 8px;">
-              ⏳ Đang tải dữ liệu độ cao tuyến đường...
-            </div>
-            <svg id="elevation-svg" class="hidden" viewBox="0 0 360 138" preserveAspectRatio="none"></svg>
-          </div>
-
-          <div id="elevation-hover-info" class="elevation-hover-info">
-            <span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>
-          </div>
-        </div>
+        <button id="btn-add-route" style="width: 100%;">+ Thêm lộ trình mới</button>
       </div>
 
-      <!-- Các nút chức năng chỉ khả dụng sau khi Hoàn tất lộ trình -->
-      <div id="post-route-controls" class="btn-group hidden">
-        <div class="row-btns">
-          <button id="btn-add-stop">+ Thêm điểm dừng</button>
-          <button id="btn-edit-route-line" class="secondary">✏️ Sửa đường line</button>
-        </div>
-
-        <!-- Bảng công cụ sửa đường line trực tiếp trên map -->
-        <div id="edit-line-panel" class="edit-line-box hidden">
-          <strong style="color:#92400e;">✏️ Đang sửa đường line trực tiếp trên bản đồ</strong>
-          <ul class="edit-line-tips">
-            <li><strong>Kéo điểm trắng / A / B</strong> để thay đổi vị trí đỉnh.</li>
-            <li><strong>Kéo điểm <code>+</code> xanh</strong> hoặc <strong>chạm lên đường line</strong> để thêm đỉnh mới.</li>
-            <li><strong>Nhấn đúp</strong> (hoặc <strong>chuột phải</strong>) vào đỉnh để xóa đỉnh đó.</li>
+      <!-- Vùng nội dung chính có thể cuộn -->
+      <div class="sidebar-scroll-content">
+        <!-- 1. Danh sách lộ trình đã tạo -->
+        <div class="ui-card saved-routes-box">
+          <div class="ui-card-header" style="margin-bottom: 0;">
+            <span class="ui-card-title">🗂️ Lộ trình đã tạo (<span id="created-route-count">0</span>)</span>
+            <small style="color: var(--slate-500);">Chạm để xem / ẩn</small>
+          </div>
+          <input
+            type="search"
+            id="saved-routes-search"
+            class="compact-search-input"
+            placeholder="🔍 Tìm lộ trình theo tên hoặc tài khoản Client..."
+            autocomplete="off"
+          />
+          <ul id="created-routes-list" class="saved-routes-list">
+            <li style="color:#64748b; cursor:default;">Đang tải lộ trình...</li>
           </ul>
-          <div id="edit-line-zoom-hint" class="hidden" style="color:#b45309; font-size:11.5px; font-weight:600;">
-            💡 Phóng to bản đồ hơn nữa để hiện đầy đủ từng đỉnh chi tiết.
+        </div>
+
+        <!-- 2. Khu vực thiết lập lộ trình mới -->
+        <div id="route-setup-box" class="ui-card hidden" style="border-left: 4px solid var(--primary);">
+          <div class="ui-card-header">
+            <span class="ui-card-title">✨ Thiết lập lộ trình mới</span>
           </div>
+          <label style="font-size: 12.5px; font-weight: 600; color: var(--slate-700);">Tên lộ trình:</label>
+          <input type="text" id="route-name-input" placeholder="Nhập tên lộ trình (VD: Tuyến Hồ Tây)..." />
+
           <div class="row-btns">
-            <button type="button" id="btn-undo-line-edit" class="secondary" disabled>↩️ Hoàn tác</button>
-            <button type="button" id="btn-save-line-edit" class="success">💾 Lưu đường line</button>
-            <button type="button" id="btn-cancel-line-edit" class="danger">✖ Hủy</button>
+            <button id="btn-import-gpx" class="soft-primary">📂 Nhập GPX</button>
+            <button id="btn-draw-route" class="soft-primary">✍️ Vẽ trên bản đồ</button>
+          </div>
+          <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
+
+          <p id="setup-instruction" style="margin-top: 9px; font-size: 12.5px; color: var(--warning-hover); background: var(--warning-soft); border: 1px solid var(--warning-border); padding: 7px 9px; border-radius: 6px; line-height: 1.4;"></p>
+
+          <div style="margin-top: 10px;">
+            <button id="btn-finish-route" class="success hidden" style="width: 100%;">✓ Hoàn tất lộ trình</button>
           </div>
         </div>
 
-        <div class="row-btns">
-          <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất điểm dừng & GPX (.zip)</button>
-          <button id="btn-import-stops" class="secondary">Nhập điểm dừng</button>
-        </div>
-        <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
-        <button id="btn-send-client" class="warning">Gửi thông tin sang nhiều Client</button>
-      </div>
+        <!-- 3. Thông tin tổng quan lộ trình đang chọn -->
+        <div id="route-summary" class="info-metric hidden"></div>
 
-      <!-- Khoảng cách từ vị trí hiện tại theo line đến điểm dừng gần nhất hướng A-B -->
-      <div id="nearest-stop-info" class="info-metric hidden"></div>
+        <!-- 4. Bộ công cụ thao tác lộ trình (Đặt ngay dưới tóm tắt để truy cập nhanh) -->
+        <div id="post-route-controls" class="ui-card workspace-toolbar hidden">
+          <div class="toolbar-section-label">Thao tác bản đồ & điểm dừng</div>
+          <div class="row-btns">
+            <button id="btn-add-stop" class="soft-primary">+ Thêm điểm dừng</button>
+            <button id="btn-edit-route-line" class="soft-warning">✏️ Sửa đường line</button>
+          </div>
 
-      <!-- Danh sách điểm dừng -->
-      <div id="stop-list-wrapper" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>Danh sách điểm dừng (<span id="stop-count">0</span>)</strong>
-          <small style="color:#64748b;">Ấn × hoặc nháy đúp chuột phải để xóa</small>
+          <!-- Bảng công cụ sửa đường line trực tiếp trên map -->
+          <div id="edit-line-panel" class="edit-line-box hidden">
+            <strong style="color:#92400e;">✏️ Đang sửa đường line trực tiếp trên bản đồ</strong>
+            <ul class="edit-line-tips">
+              <li><strong>Kéo điểm trắng / A / B</strong> để thay đổi vị trí đỉnh.</li>
+              <li><strong>Kéo điểm <code>+</code> xanh</strong> hoặc <strong>chạm lên đường line</strong> để thêm đỉnh mới.</li>
+              <li><strong>Nhấn đúp</strong> (hoặc <strong>chuột phải</strong>) vào đỉnh để xóa đỉnh đó.</li>
+            </ul>
+            <div id="edit-line-zoom-hint" class="hidden" style="color:#b45309; font-size:11.5px; font-weight:600;">
+              💡 Phóng to bản đồ hơn nữa để hiện đầy đủ từng đỉnh chi tiết.
+            </div>
+            <div class="row-btns">
+              <button type="button" id="btn-undo-line-edit" class="secondary" disabled>↩️ Hoàn tác</button>
+              <button type="button" id="btn-cancel-line-edit" class="danger">✖ Hủy</button>
+              <button type="button" id="btn-save-line-edit" class="success">💾 Lưu line</button>
+            </div>
+          </div>
+
+          <div class="toolbar-section-label" style="margin-top: 2px;">Dữ liệu & Điều phối Client</div>
+          <div class="row-btns">
+            <button id="btn-import-stops" class="secondary">📥 Nhập điểm dừng</button>
+            <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất .ZIP</button>
+          </div>
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
+
+          <button id="btn-send-client" class="warning" style="width: 100%;">🚀 Gửi thông tin sang nhiều Client</button>
         </div>
-        <ul id="stop-list"></ul>
+
+        <!-- 5. Khoảng cách từ vị trí hiện tại theo line đến điểm dừng gần nhất hướng A-B -->
+        <div id="nearest-stop-info" class="nearest-banner hidden"></div>
+
+        <!-- 6. Danh sách điểm dừng -->
+        <div id="stop-list-wrapper" class="ui-card hidden">
+          <div class="ui-card-header" style="margin-bottom: 0;">
+            <span class="ui-card-title">📍 Danh sách điểm dừng (<span id="stop-count">0</span>)</span>
+            <small style="color: var(--slate-500);">Chạm để xem • × để xóa</small>
+          </div>
+          <ul id="stop-list"></ul>
+        </div>
+
+        <!-- 7. Biểu đồ độ cao lộ trình -->
+        <div id="elevation-chart-card" class="elevation-card hidden">
+          <div class="elevation-card-header">
+            <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
+              <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
+            </div>
+          </div>
+
+          <div id="elevation-body" style="display:flex; flex-direction:column; gap:6px;">
+            <div class="elevation-stats-row">
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Thấp nhất</span>
+                <span id="ele-stat-min" class="ele-stat-val">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Cao nhất</span>
+                <span id="ele-stat-max" class="ele-stat-val">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Leo dốc</span>
+                <span id="ele-stat-gain" class="ele-stat-val" style="color:#16a34a;">--</span>
+              </div>
+              <div class="ele-stat-box">
+                <span class="ele-stat-label">Xuống dốc</span>
+                <span id="ele-stat-loss" class="ele-stat-val" style="color:#dc2626;">--</span>
+              </div>
+            </div>
+
+            <div class="elevation-chart-container">
+              <div id="elevation-loading-text" style="font-size:12px; color:#64748b; text-align:center; padding:18px 8px;">
+                ⏳ Đang tải dữ liệu độ cao tuyến đường...
+              </div>
+              <svg id="elevation-svg" class="hidden" viewBox="0 0 360 138" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div id="elevation-hover-info" class="elevation-hover-info">
+              <span>Chạm hoặc rê trên biểu đồ để xem độ cao chi tiết</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -882,11 +1192,11 @@
   <div id="modal-stop" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Thêm điểm dừng mới</h3>
-      <label>Tên điểm dừng:</label>
+      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên điểm dừng:</label>
       <input type="text" id="stop-name-input" placeholder="Nhập tên điểm dừng..." />
-      <div class="row-btns">
-        <button id="btn-stop-ok" class="success">OK</button>
+      <div class="modal-footer-btns">
         <button id="btn-stop-cancel" class="secondary">Hủy</button>
+        <button id="btn-stop-ok" class="success">Lưu điểm dừng</button>
       </div>
     </div>
   </div>
@@ -895,28 +1205,28 @@
   <div id="modal-rename-route" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Đổi tên lộ trình</h3>
-      <label>Tên lộ trình mới:</label>
+      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên lộ trình mới:</label>
       <input type="text" id="rename-route-input" placeholder="Nhập tên lộ trình mới..." />
-      <div class="row-btns">
-        <button id="btn-rename-confirm" class="success">Lưu tên mới</button>
+      <div class="modal-footer-btns">
         <button id="btn-rename-cancel" class="secondary">Hủy</button>
+        <button id="btn-rename-confirm" class="success">Lưu tên mới</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal gửi sang nhiều Client (hỗ trợ nhập Excel danh sách user) -->
+  <!-- Modal gửi sang nhiều Client -->
   <div id="modal-send" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Gửi lộ trình cho nhiều Client</h3>
-      <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">
+      <p style="font-size:12.5px; color:#475569; margin-bottom:10px; line-height: 1.45;">
         Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:
       </p>
 
       <div class="user-import-bar">
-        <button type="button" id="btn-import-users-excel" class="secondary" style="font-size:12px; padding:8px;">
+        <button type="button" id="btn-import-users-excel" class="soft-primary" style="font-size:12px; padding:8px;">
           📥 Nhập Excel danh sách user
         </button>
-        <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px; padding:8px; background:#64748b;">
+        <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px; padding:8px;">
           📄 File Excel mẫu
         </button>
         <input type="file" id="user-excel-input" accept=".xlsx,.xls,.csv" class="hidden" />
@@ -925,14 +1235,14 @@
       <textarea id="client-usernames-input" rows="4" placeholder="Ví dụ:&#10;user1, user2&#10;user3"></textarea>
       <div id="parsed-users-count" class="user-count-hint">Đã chọn: 0 tài khoản</div>
 
-      <div class="row-btns">
-        <button id="btn-send-confirm" class="warning">Gửi tất cả</button>
+      <div class="modal-footer-btns">
         <button id="btn-send-cancel" class="secondary">Hủy</button>
+        <button id="btn-send-confirm" class="warning">Gửi tất cả</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal xóa lộ trình trên những máy Client được chọn (có thanh tìm kiếm) -->
+  <!-- Modal xóa lộ trình trên những máy Client được chọn -->
   <div id="modal-selective-delete" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Xóa lộ trình trên các máy chọn</h3>
@@ -961,9 +1271,9 @@
         Đã chọn xóa: 0 máy
       </div>
 
-      <div class="row-btns">
-        <button id="btn-selective-delete-confirm" class="danger">Xóa trên máy đã chọn</button>
+      <div class="modal-footer-btns">
         <button id="btn-selective-delete-cancel" class="secondary">Đóng</button>
+        <button id="btn-selective-delete-confirm" class="danger">Xóa trên máy đã chọn</button>
       </div>
     </div>
   </div>
@@ -1060,7 +1370,8 @@
     });
 
     // --- KHỞI TẠO BẢN ĐỒ LEAFLET + LỚP DỰ PHÒNG + THÍCH NGHI KÍCH THƯỚC MÀN HÌNH ---
-    const map = L.map('map', { attributionControl: false, doubleClickZoom: true }).setView([21.0285, 105.8542], 14);
+    const map = L.map('map', { attributionControl: false, doubleClickZoom: true, zoomControl: false }).setView([21.0285, 105.8542], 14);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
     L.control.attribution({ prefix: 'Leaflet' }).addTo(map);
 
     const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1214,20 +1525,22 @@
       if (summaryEl.classList.contains('hidden')) return;
 
       const clientLine = currentRouteTargetClients.length > 0
-        ? `<br/><strong>Đã gửi tới (${currentRouteTargetClients.length} Client):</strong> ${currentRouteTargetClients.join(', ')}
-           <div style="margin-top:6px;">
-             <button type="button" id="btn-summary-selective-delete" class="btn-delete-selective" style="padding:5px 10px;">
-               🗑️ Xóa lộ trình trên nhiều máy chọn...
+        ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+             <span style="font-size:12.5px;"><strong>Đã gửi (${currentRouteTargetClients.length} Client):</strong> ${currentRouteTargetClients.join(', ')}</span>
+             <button type="button" id="btn-summary-selective-delete" class="btn-delete-selective">
+               🗑️ Xóa chọn máy...
              </button>
            </div>`
-        : `<br/><em>Chưa gửi tới máy Client nào</em>`;
+        : `<div style="margin-top:4px; font-size:12px; color:#64748b;"><em>Chưa gửi tới máy Client nào</em></div>`;
 
       summaryEl.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
-          <div style="min-width:0; word-break:break-word;"><strong>Lộ trình:</strong> ${routeName}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+          <div style="min-width:0; word-break:break-word; font-size:13.5px;"><strong>Lộ trình:</strong> ${routeName}</div>
           <button type="button" id="btn-summary-rename-route" class="btn-rename-route" title="Đổi tên lộ trình">✏️ Đổi tên</button>
         </div>
-        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m) • <strong>Số đỉnh:</strong> ${routePoints.length}
+        <div style="font-size:12.5px; color:#334155;">
+          <strong>Cự ly (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m) • <strong>Số đỉnh:</strong> ${routePoints.length}
+        </div>
         ${clientLine}
       `;
 
@@ -1270,7 +1583,6 @@
     async function fetchRouteElevations(cacheKey, pointsList) {
       if (!pointsList || pointsList.length < 2) return [];
 
-      // 1. Nếu tất cả đỉnh đã có sẵn trường độ cao (ele / elevation / alt)
       const embeddedEles = pointsList.map(p => {
         const val = p.ele ?? p.elevation ?? p.alt;
         return typeof val === 'number' && Number.isFinite(val) ? val : null;
@@ -1280,7 +1592,6 @@
         return embeddedEles;
       }
 
-      // 2. Kiểm tra bộ nhớ đệm RAM & localStorage
       if (cacheKey && routeElevationsCache.has(cacheKey)) {
         const cached = routeElevationsCache.get(cacheKey);
         if (cached && cached.length === pointsList.length) return cached;
@@ -1298,7 +1609,6 @@
         } catch {}
       }
 
-      // 3. Lấy mẫu tối đa 90 điểm dọc tuyến để truy vấn API độ cao
       const maxSamples = 90;
       const sampleIndices = [];
       if (pointsList.length <= maxSamples) {
@@ -1319,7 +1629,6 @@
       const sampledPts = sampleIndices.map(idx => pointsList[idx]);
       let sampledElevations = null;
 
-      // Nguồn chính: Open-Meteo Elevation API
       try {
         const lats = sampledPts.map(p => Number(p.lat).toFixed(6)).join(',');
         const lngs = sampledPts.map(p => Number(p.lng).toFixed(6)).join(',');
@@ -1332,7 +1641,6 @@
         }
       } catch {}
 
-      // Nguồn dự phòng: Open-Elevation API
       if (!sampledElevations) {
         try {
           const resp = await fetch('https://api.open-elevation.com/api/v1/lookup', {
@@ -1486,7 +1794,6 @@
         <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#64748b">${endDistLabel} (B)</text>
       `;
 
-      // Đánh dấu các điểm dừng trên biểu đồ
       const stopsHtml = stops.map((s, idx) => {
         const sx = toX(s.distFromA);
         const sEle = getElevationAtDistance(s.distFromA);
@@ -1499,7 +1806,6 @@
         `;
       }).join('');
 
-      // Vị trí hiện tại của Admin nếu đang nằm trên line
       let adminMarkerHtml = '';
       if (adminCurrentPos && routePoints.length >= 2) {
         const proj = projectPointOntoRoute(adminCurrentPos);
@@ -1729,7 +2035,6 @@
       clearLineEditHandles();
       if (mode !== 'EDIT_LINE' || routePoints.length < 2) return;
 
-      // Ẩn marker A/B tĩnh khi đang sửa vì điểm đầu và cuối trở thành tay nắm kéo trực tiếp
       if (markerA) { map.removeLayer(markerA); markerA = null; }
       if (markerB) { map.removeLayer(markerB); markerB = null; }
 
@@ -1763,7 +2068,6 @@
         displayedIndices.push(lastIdx);
       }
 
-      // 1. Vẽ tay nắm cho từng đỉnh
       displayedIndices.forEach((ptIdx) => {
         const pt = routePoints[ptIdx];
         const isFirst = ptIdx === 0;
@@ -1843,7 +2147,6 @@
         vMarker.addTo(editLineLayerGroup);
       });
 
-      // 2. Vẽ tay nắm trung điểm (+) giữa hai đỉnh liền kề (ptIdx và ptIdx + 1)
       if (step === 1) {
         for (let k = 0; k < displayedIndices.length - 1; k++) {
           const idxA = displayedIndices[k];
@@ -1970,7 +2273,6 @@
       redrawPolyline();
       buildCumulativeDistances();
 
-      // Khôi phục lại danh sách điểm dừng tương ứng
       stops.forEach(s => map.removeLayer(s.marker));
       stops = [];
       prev.stops.forEach(s => {
@@ -2017,7 +2319,6 @@
         buildCumulativeDistances();
         reprojectStopsAfterLineChange();
 
-        // Cập nhật lại cache hiển thị tức thì và tải lại dữ liệu độ cao cho đường line mới
         await loadAndRenderRouteElevation(true);
 
         const serializedPoints = serializeRoutePointsForStorage();
@@ -2055,7 +2356,7 @@
         alert('Lỗi khi lưu thay đổi đường line: ' + err.message);
       } finally {
         btnSave.disabled = false;
-        btnSave.textContent = '💾 Lưu đường line';
+        btnSave.textContent = '💾 Lưu line';
       }
     });
 
@@ -2127,7 +2428,7 @@
       }
     });
 
-    // --- RENDER DANH SÁCH LỘ TRÌNH ĐÃ TẠO (CÓ LỌC THEO Ô TÌM KIẾM NGAY BÊN DƯỚI) ---
+    // --- RENDER DANH SÁCH LỘ TRÌNH ĐÃ TẠO ---
     function renderCreatedRoutesList() {
       const listEl = document.getElementById('created-routes-list');
       const countEl = document.getElementById('created-route-count');
@@ -2180,7 +2481,7 @@
         if (grp.targetClients.length === 1) {
           clientStatus = `Client: <strong>${grp.targetClients[0]}</strong>`;
         } else if (grp.targetClients.length > 1) {
-          clientStatus = `Clients (${grp.targetClients.length}): <strong>${grp.targetClients.slice(0, 3).join(', ')}${grp.targetClients.length > 3 ? '...' : ''}</strong>`;
+          clientStatus = `Clients (${grp.targetClients.length}): <strong>${grp.targetClients.slice(0, 2).join(', ')}${grp.targetClients.length > 2 ? '...' : ''}</strong>`;
         }
 
         const selectiveBtnHtml = grp.targetClients.length > 0
@@ -2188,14 +2489,17 @@
           : '';
 
         li.innerHTML = `
-          <div style="flex:1; min-width:0; padding-right:4px;">
-            <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${grp.routeName}</div>
-            <small style="color:#64748b;">${(grp.totalDistance / 1000).toFixed(2)} km • ${grp.stops.length} điểm dừng • ${clientStatus}</small>
+          <div class="route-card-top">
+            <div class="route-card-title">${grp.routeName}</div>
+            <span class="route-dist-pill">${(grp.totalDistance / 1000).toFixed(2)} km • ${grp.stops.length} điểm</span>
           </div>
-          <div class="route-item-actions">
-            <button type="button" class="btn-rename-route" title="Đổi tên lộ trình">Đổi tên</button>
-            ${selectiveBtnHtml}
-            <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và tất cả Client nhận">Xóa tất cả</button>
+          <div class="route-card-bottom">
+            <div class="route-client-meta">${clientStatus}</div>
+            <div class="route-item-actions">
+              <button type="button" class="btn-rename-route" title="Đổi tên lộ trình">Đổi tên</button>
+              ${selectiveBtnHtml}
+              <button type="button" class="btn-delete-route" title="Xóa lộ trình trên cả Admin và tất cả Client nhận">Xóa tất cả</button>
+            </div>
           </div>
         `;
 
@@ -2728,7 +3032,6 @@
       const lineWeight = mode === 'EDIT_LINE' ? 6 : 5;
       polylineLayer = L.polyline(latlngs, { color: lineColor, weight: lineWeight }).addTo(map);
 
-      // Cho phép chạm trực tiếp lên đường line khi đang ở chế độ Sửa đường line để chèn đỉnh mới
       polylineLayer.on('click', (e) => {
         if (mode !== 'EDIT_LINE' || isDraggingLineHandle) return;
         L.DomEvent.stopPropagation(e);
@@ -2757,14 +3060,14 @@
       document.getElementById('stop-list-wrapper').classList.add('hidden');
       document.getElementById('nearest-stop-info').classList.add('hidden');
       document.getElementById('btn-finish-route').classList.add('hidden');
-      document.getElementById('setup-instruction').textContent = 'Nhập tên lộ trình, sau đó chọn Nhập GPX hoặc Vẽ.';
+      document.getElementById('setup-instruction').textContent = 'Nhập tên lộ trình, sau đó chọn Nhập GPX hoặc Vẽ trên bản đồ.';
     });
 
     document.getElementById('btn-draw-route').addEventListener('click', () => {
       clearMapData();
       mode = 'DRAW';
       document.getElementById('setup-instruction').textContent =
-        'Chế độ Vẽ: Chạm/chuột trái lên bản đồ để thêm điểm chấm, chuột phải để xóa điểm cuối. Xong ấn Hoàn tất.';
+        'Chế độ Vẽ: Chạm/chuột trái lên bản đồ để thêm điểm chấm, chuột phải để xóa điểm cuối. Xong ấn Hoàn tất lộ trình.';
       document.getElementById('btn-finish-route').classList.remove('hidden');
     });
 
@@ -2839,7 +3142,7 @@
 
         mode = 'GPX_SELECT_AB';
         document.getElementById('setup-instruction').textContent =
-          'Chọn 1 trong 2 điểm đầu mút trên bản đồ, sau đó nhấn phím A (hoặc chạm lại chính điểm đã chọn) để đặt làm điểm đầu A, rồi nhấn Hoàn tất.';
+          'Chọn 1 trong 2 điểm đầu mút trên bản đồ, sau đó nhấn phím A (hoặc chạm lại chính điểm đã chọn) để đặt làm điểm đầu A, rồi nhấn Hoàn tất lộ trình.';
         document.getElementById('btn-finish-route').classList.remove('hidden');
 
         const endIndices = [0, routePoints.length - 1];
@@ -2880,7 +3183,7 @@
       redrawPolyline();
       placeFinalABMarkers();
       document.getElementById('setup-instruction').textContent =
-        'Đã xác định điểm đầu A và điểm cuối B. Ấn Hoàn tất để tính khoảng cách tổng thể.';
+        'Đã xác định điểm đầu A và điểm cuối B. Ấn Hoàn tất lộ trình để tính khoảng cách tổng thể.';
     }
 
     document.addEventListener('keydown', (e) => {
@@ -3032,7 +3335,7 @@
         const li = document.createElement('li');
         li.innerHTML = `
           <div style="min-width:0; flex:1;">
-            <div><strong>#${index + 1}</strong> ${stop.name}</div>
+            <div style="font-weight: 600; color: var(--slate-900);"><strong>#${index + 1}</strong> ${stop.name}</div>
             <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
           </div>
           <div class="stop-right-actions">
