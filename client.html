@@ -349,6 +349,86 @@
     }
     .btn-logout-mini:hover { background: #b91c1c; }
 
+    /* Bộ chọn Chiều đi / Chiều về (Outbound / Inbound) */
+    .direction-switcher-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: none;
+    }
+    .direction-tabs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-dir-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+      transition: 0.16s;
+      text-align: center;
+      gap: 2px;
+    }
+    .btn-dir-tab:hover:not(:disabled) {
+      background: #f0f9ff;
+      border-color: #38bdf8;
+    }
+    .btn-dir-tab.active-outbound {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+    }
+    .btn-dir-tab.active-outbound:hover {
+      background: #0369a1;
+    }
+    .btn-dir-tab.active-inbound {
+      background: #0d9488;
+      color: #ffffff;
+      border-color: #0f766e;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+    }
+    .btn-dir-tab.active-inbound:hover {
+      background: #0f766e;
+    }
+    .btn-dir-tab:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-style: dashed;
+      cursor: not-allowed;
+      opacity: 0.78;
+    }
+    .dir-tab-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .dir-tab-sub {
+      font-size: 10.5px;
+      font-weight: 500;
+      opacity: 0.9;
+      line-height: 1.2;
+    }
+    .direction-ref-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #475569;
+    }
+
     /* Nhóm nút hành động chính (Bắt đầu / Dừng / Đóng tuyến) */
     .primary-action-bar {
       display: flex;
@@ -495,6 +575,25 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .route-badges-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .badge-dir-tag {
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .badge-dir-tag.dual {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
     .badge-new {
       background: #ef4444;
       color: #ffffff;
@@ -586,6 +685,14 @@
     .btn-mini-inline:hover {
       background: #cbd5e1;
       color: #0f172a;
+    }
+    .btn-mini-inline.active-ref {
+      background: #0f766e;
+      color: #ffffff;
+    }
+    .btn-mini-inline.active-ref:hover {
+      background: #115e59;
+      color: #ffffff;
     }
     .elevation-stats-row {
       display: grid;
@@ -888,7 +995,7 @@
       <!-- Gợi ý khi chưa chọn lộ trình nào -->
       <div id="idle-route-hint" class="idle-hint-box">
         Chưa mở lộ trình nào.<br/>
-        Hãy chọn một lộ trình trong danh sách phía trên để xem chi tiết.
+        Hãy chọn một lộ trình trong danh sách phía trên để xem chi tiết (Chiều đi / Chiều về).
       </div>
 
       <!-- Khu vực chi tiết & dẫn đường khi người dùng đã mở 1 lộ trình -->
@@ -896,6 +1003,26 @@
         <!-- Cảnh báo lệch đường nổi bật ngay trên cùng -->
         <div id="off-route-banner" class="hidden">
           ⚠️ CẢNH BÁO: Bạn đang đi lệch khỏi lộ trình!
+        </div>
+
+        <!-- Bộ chọn Chiều đi / Chiều về -->
+        <div id="direction-selector-card" class="direction-switcher-card">
+          <div class="direction-tabs-row">
+            <button type="button" id="btn-select-outbound" class="btn-dir-tab active-outbound">
+              <span class="dir-tab-title">➡ Chiều đi</span>
+              <span id="sub-info-outbound" class="dir-tab-sub">-- km • 0 điểm</span>
+            </button>
+            <button type="button" id="btn-select-inbound" class="btn-dir-tab">
+              <span class="dir-tab-title">⬅ Chiều về</span>
+              <span id="sub-info-inbound" class="dir-tab-sub">Chưa có dữ liệu</span>
+            </button>
+          </div>
+          <div class="direction-ref-row">
+            <span id="active-direction-label">Đang chọn: <strong>Chiều đi</strong></span>
+            <button type="button" id="btn-toggle-ref-direction" class="btn-mini-inline active-ref hidden" title="Hiển thị nét đứt mờ chiều còn lại trên bản đồ để đối chiếu">
+              👁️ Tham chiếu chiều về: BẬT
+            </button>
+          </div>
         </div>
 
         <!-- Nút điều khiển chính: Bắt đầu / Dừng & Đóng tuyến -->
@@ -930,7 +1057,7 @@
         <!-- Biểu đồ độ cao lộ trình -->
         <div id="elevation-chart-card" class="elevation-card">
           <div class="elevation-card-header">
-            <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
+            <span class="elevation-card-title">📈 Biểu đồ độ cao (<span id="ele-direction-tag">Chiều đi</span>)</span>
             <div style="display:flex; gap:5px; align-items:center;">
               <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
               <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
@@ -1180,10 +1307,12 @@
       setRoutesBoxCollapsed(!isRoutesBoxCollapsed);
     });
 
-    // --- TRẠNG THÁI LỘ TRÌNH & DẪN ĐƯỜNG CLIENT ---
+    // --- TRẠNG THÁI LỘ TRÌNH (CHIỀU ĐI / CHIỀU VỀ) & DẪN ĐƯỜNG CLIENT ---
     let receivedRoutesList = [];
     let openedRouteDocIds = new Set();
     let activeRouteDocId = null;
+    let activeDirectionKey = 'outbound'; // 'outbound' (Chiều đi) hoặc 'inbound' (Chiều về)
+    let showOppositeDirectionRef = true; // Hiển thị nét đứt mờ chiều còn lại trên bản đồ
     let isNavigating = false;
     let hasArrivedAtB = false;
     let routePoints = [];
@@ -1193,6 +1322,7 @@
     let routeManeuvers = [];
 
     let polylineLayer = null;
+    let oppositeRefPolylineLayer = null;
     let passedPolylineLayer = null;
     let remainingPolylineLayer = null;
     let markerA = null;
@@ -1205,7 +1335,7 @@
     let navArrowMarker = null;
     let clientAccuracyCircle = null;
 
-    // Trạng thái biểu đồ độ cao
+    // Trạng thái biểu đồ độ cao (lưu cache tách biệt theo docId + direction)
     const routeElevationsCache = new Map();
     let activeRouteElevations = [];
     let isElevationCollapsed = false;
@@ -1259,6 +1389,66 @@
         userManualDragUntil = Date.now() + 6000;
       }
     });
+
+    function getDirectionLabel(dirKey) {
+      return dirKey === 'inbound' ? 'Chiều về' : 'Chiều đi';
+    }
+
+    function computePointsTotalDistance(pts) {
+      if (!Array.isArray(pts) || pts.length < 2) return 0;
+      let sum = 0;
+      for (let i = 1; i < pts.length; i++) {
+        sum += haversine(pts[i - 1], pts[i]);
+      }
+      return sum;
+    }
+
+    function sanitizeDirectionPayload(rawDir) {
+      if (!rawDir || typeof rawDir !== 'object') {
+        return { points: [], stops: [], totalDistance: 0 };
+      }
+      const pts = Array.isArray(rawDir.points)
+        ? rawDir.points
+            .filter(p => p && typeof p.lat === 'number' && typeof p.lng === 'number')
+            .map(p => ({
+              lat: p.lat,
+              lng: p.lng,
+              ...(typeof (p.ele ?? p.elevation ?? p.alt) === 'number'
+                ? { ele: p.ele ?? p.elevation ?? p.alt }
+                : {})
+            }))
+        : [];
+      const stps = Array.isArray(rawDir.stops)
+        ? rawDir.stops
+            .filter(s => s && typeof s.lat === 'number' && typeof s.lng === 'number')
+            .map(s => ({ ...s }))
+        : [];
+      const dist = (typeof rawDir.totalDistance === 'number' && rawDir.totalDistance > 0)
+        ? rawDir.totalDistance
+        : computePointsTotalDistance(pts);
+      return {
+        points: pts,
+        stops: stps,
+        totalDistance: dist
+      };
+    }
+
+    function normalizeRouteDirections(data) {
+      const dirsObj = (data && typeof data.directions === 'object' && data.directions) ? data.directions : {};
+      let outbound = sanitizeDirectionPayload(dirsObj.outbound || data?.outbound);
+      let inbound = sanitizeDirectionPayload(dirsObj.inbound || data?.inbound);
+
+      // Tương thích ngược với lộ trình cũ chỉ lưu points/stops ở cấp gốc
+      if (outbound.points.length < 2 && inbound.points.length < 2 && Array.isArray(data?.points) && data.points.length >= 2) {
+        outbound = sanitizeDirectionPayload({
+          points: data.points,
+          stops: data.stops || [],
+          totalDistance: data.totalDistance || 0
+        });
+      }
+
+      return { outbound, inbound };
+    }
 
     function getOpenedStorageKey(username) {
       return `client_opened_routes_${username}`;
@@ -1384,7 +1574,7 @@
     function createSilentWavBlobUrl() {
       if (silentWavObjectUrl) return silentWavObjectUrl;
       const sampleRate = 8000;
-      const numSamples = sampleRate * 2; // 2 giây âm thanh im lặng lặp vòng
+      const numSamples = sampleRate * 2;
       const buffer = new ArrayBuffer(44 + numSamples * 2);
       const view = new DataView(buffer);
 
@@ -1397,8 +1587,8 @@
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
@@ -1430,7 +1620,6 @@
     function startBackgroundExecution() {
       ensureAudioContext();
 
-      // 1. Phát audio im lặng vòng lặp để trình duyệt di động giữ tiến trình chạy ngầm khi thoát ra màn hình
       try {
         if (!silentLoopAudioEl) {
           silentLoopAudioEl = document.createElement('audio');
@@ -1446,14 +1635,12 @@
         }
       } catch {}
 
-      // 2. Đăng ký handler cho MediaSession để duy trì trạng thái active trên thanh thông báo
       try {
         if ('mediaSession' in navigator) {
           navigator.mediaSession.setActionHandler('play', () => {
             if (silentLoopAudioEl) silentLoopAudioEl.play().catch(() => {});
           });
           navigator.mediaSession.setActionHandler('pause', () => {
-            // Giữ dẫn đường tiếp tục chạy ngầm
             if (isNavigating && silentLoopAudioEl) {
               setTimeout(() => silentLoopAudioEl.play().catch(() => {}), 200);
             }
@@ -1461,7 +1648,6 @@
         }
       } catch {}
 
-      // 3. Vòng kiểm tra nền mỗi 4 giây: nếu đang lệch tuyến thì tiếp tục cảnh báo giọng nói + rung
       stopBackgroundMonitorTimer();
       backgroundMonitorTimer = setInterval(() => {
         if (!isNavigating) return;
@@ -1532,7 +1718,6 @@
       }
     }
 
-    // Khi thoát ra ngoài màn hình hoặc chuyển ứng dụng: giữ audio chạy ngầm và kích hoạt cảnh báo ngay nếu đang lệch
     document.addEventListener('visibilitychange', () => {
       if (!activeRouteDocId || !isNavigating) return;
       if (document.visibilityState === 'hidden') {
@@ -1691,19 +1876,16 @@
       const myToken = ++nextStopSequenceToken;
       isAnnouncingNextStop = true;
 
-      // Bước 1: Phát file "diemdungtieptheo"
       const playedOk = await playNextStopPromptAudio(myToken);
       if (!playedOk || myToken !== nextStopSequenceToken) {
         if (myToken === nextStopSequenceToken) isAnnouncingNextStop = false;
         return;
       }
 
-      // Bước 2: Nghỉ 0.5 giây (500ms)
       nextStopPauseTimer = setTimeout(() => {
         nextStopPauseTimer = null;
         if (myToken !== nextStopSequenceToken) return;
 
-        // Bước 3: Đọc tên điểm dừng
         speakVietnamese(stopName, true, () => {
           if (myToken === nextStopSequenceToken) {
             isAnnouncingNextStop = false;
@@ -1761,14 +1943,17 @@
             ? data.createdAt.toMillis()
             : (data.createdAt?.seconds ? data.createdAt.seconds * 1000 : Date.now());
 
+          const directions = normalizeRouteDirections(data);
+
           items.push({
             docId: docSnap.id,
             routeGroupId: data.routeGroupId || docSnap.id,
             routeName: data.routeName || 'Lộ trình không tên',
             createdByAdmin: data.createdByAdmin || 'Admin',
-            points: data.points || [],
-            totalDistance: data.totalDistance || 0,
-            stops: data.stops || [],
+            directions,
+            points: directions.outbound.points.length >= 2 ? directions.outbound.points : directions.inbound.points,
+            totalDistance: directions.outbound.points.length >= 2 ? directions.outbound.totalDistance : directions.inbound.totalDistance,
+            stops: directions.outbound.points.length >= 2 ? directions.outbound.stops : directions.inbound.stops,
             createdMillis
           });
         });
@@ -1779,6 +1964,13 @@
         if (activeRouteDocId) {
           const stillActiveRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
           if (stillActiveRoute) {
+            const hasOut = stillActiveRoute.directions.outbound.points.length >= 2;
+            const hasIn = stillActiveRoute.directions.inbound.points.length >= 2;
+            if (activeDirectionKey === 'outbound' && !hasOut && hasIn) {
+              activeDirectionKey = 'inbound';
+            } else if (activeDirectionKey === 'inbound' && !hasIn && hasOut) {
+              activeDirectionKey = 'outbound';
+            }
             renderActiveRouteDetail(stillActiveRoute, false);
           } else {
             closeActiveRoute(true);
@@ -1828,11 +2020,31 @@
         if (isSelected) li.classList.add('selected');
         if (!isOpened) li.classList.add('unread-item');
 
+        const outDir = route.directions.outbound;
+        const inDir = route.directions.inbound;
+        const hasOut = outDir.points.length >= 2;
+        const hasIn = inDir.points.length >= 2;
+
+        let dirBadge = '';
+        let dirMetaSummary = '';
+        if (hasOut && hasIn) {
+          dirBadge = `<span class="badge-dir-tag dual">⇄ 2 chiều</span>`;
+          dirMetaSummary = `Đi: ${(outDir.totalDistance / 1000).toFixed(2)} km (${outDir.stops.length} điểm) • Về: ${(inDir.totalDistance / 1000).toFixed(2)} km (${inDir.stops.length} điểm)`;
+        } else if (hasOut) {
+          dirBadge = `<span class="badge-dir-tag">➡ Chiều đi</span>`;
+          dirMetaSummary = `${(outDir.totalDistance / 1000).toFixed(2)} km • ${outDir.stops.length} điểm dừng`;
+        } else if (hasIn) {
+          dirBadge = `<span class="badge-dir-tag">⬅ Chiều về</span>`;
+          dirMetaSummary = `${(inDir.totalDistance / 1000).toFixed(2)} km • ${inDir.stops.length} điểm dừng`;
+        } else {
+          dirMetaSummary = `0.00 km • 0 điểm dừng`;
+        }
+
         let statusBadge = '';
         if (isSelected && isNavigating) {
-          statusBadge = `<span class="badge-opened" style="background:#16a34a; color:#fff;">Đang dẫn đường</span>`;
+          statusBadge = `<span class="badge-opened" style="background:#16a34a; color:#fff;">Đang dẫn (${getDirectionLabel(activeDirectionKey)})</span>`;
         } else if (isSelected) {
-          statusBadge = `<span class="badge-opened" style="background:#0284c7; color:#fff;">Đang xem</span>`;
+          statusBadge = `<span class="badge-opened" style="background:#0284c7; color:#fff;">Đang xem (${getDirectionLabel(activeDirectionKey)})</span>`;
         } else if (!isOpened) {
           statusBadge = `<span class="badge-new">MỚI</span>`;
         } else {
@@ -1842,12 +2054,13 @@
         li.innerHTML = `
           <div class="route-item-top">
             <span class="route-item-title">${route.routeName}</span>
-            ${statusBadge}
+            <div class="route-badges-group">
+              ${dirBadge}
+              ${statusBadge}
+            </div>
           </div>
-          <div class="route-time-line">🕒 Nhận lúc: ${formatReceivedTimestamp(route.createdMillis)}</div>
-          <div class="route-meta-line">
-            Từ Admin: <strong>${route.createdByAdmin}</strong> • ${(route.totalDistance / 1000).toFixed(2)} km • ${route.stops.length} điểm dừng
-          </div>
+          <div class="route-time-line">🕒 Nhận lúc: ${formatReceivedTimestamp(route.createdMillis)} • Admin: ${route.createdByAdmin}</div>
+          <div class="route-meta-line">${dirMetaSummary}</div>
         `;
 
         li.addEventListener('click', () => {
@@ -1861,6 +2074,9 @@
             clearSystemGuidanceNotification();
             releaseWakeLock();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            // Mặc định chọn Chiều đi nếu có, ngược lại chọn Chiều về
+            activeDirectionKey = hasOut ? 'outbound' : (hasIn ? 'inbound' : 'outbound');
           }
           activeRouteDocId = route.docId;
           markRouteAsOpened(route.docId);
@@ -1873,6 +2089,131 @@
     }
 
     clientRoutesSearchInput.addEventListener('input', renderReceivedRoutesList);
+
+    // --- CHUYỂN ĐỔI CHIỀU ĐI / CHIỀU VỀ TRONG LỘ TRÌNH ĐANG MỞ ---
+    function switchActiveDirection(targetDirKey) {
+      if (!activeRouteDocId || targetDirKey === activeDirectionKey) return;
+      const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      if (!routeData) return;
+
+      const targetDir = routeData.directions[targetDirKey];
+      if (!targetDir || targetDir.points.length < 2) {
+        alert(`Lộ trình này chưa có dữ liệu ${getDirectionLabel(targetDirKey)}.`);
+        return;
+      }
+
+      if (isNavigating) {
+        const ok = confirm(
+          `Bạn đang dẫn đường ở ${getDirectionLabel(activeDirectionKey)}.\n` +
+          `Chuyển sang ${getDirectionLabel(targetDirKey)} sẽ đặt lại tiến trình dẫn đường cho chiều mới. Tiếp tục?`
+        );
+        if (!ok) return;
+
+        hasArrivedAtB = false;
+        consecutiveOffRouteCount = 0;
+        lastAlertTimestamp = 0;
+        userManualDragUntil = 0;
+        announcedStopKeys.clear();
+        latestNextStopSummary = '';
+        stopNextStopAnnouncement();
+        stopOffRouteVibration();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+
+      activeDirectionKey = targetDirKey;
+      renderActiveRouteDetail(routeData, true);
+      renderReceivedRoutesList();
+    }
+
+    document.getElementById('btn-select-outbound').addEventListener('click', () => {
+      switchActiveDirection('outbound');
+    });
+
+    document.getElementById('btn-select-inbound').addEventListener('click', () => {
+      switchActiveDirection('inbound');
+    });
+
+    document.getElementById('btn-toggle-ref-direction').addEventListener('click', () => {
+      showOppositeDirectionRef = !showOppositeDirectionRef;
+      const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
+      if (routeData) {
+        updateDirectionSelectorUI(routeData);
+        renderOppositeDirectionReferenceLayer(routeData);
+      }
+    });
+
+    function updateDirectionSelectorUI(routeData) {
+      const outDir = routeData.directions.outbound;
+      const inDir = routeData.directions.inbound;
+      const hasOut = outDir.points.length >= 2;
+      const hasIn = inDir.points.length >= 2;
+
+      const btnOut = document.getElementById('btn-select-outbound');
+      const btnIn = document.getElementById('btn-select-inbound');
+      const subOut = document.getElementById('sub-info-outbound');
+      const subIn = document.getElementById('sub-info-inbound');
+      const activeLabelEl = document.getElementById('active-direction-label');
+      const btnRef = document.getElementById('btn-toggle-ref-direction');
+      const eleDirTag = document.getElementById('ele-direction-tag');
+
+      btnOut.disabled = !hasOut;
+      btnIn.disabled = !hasIn;
+
+      btnOut.classList.remove('active-outbound');
+      btnIn.classList.remove('active-inbound');
+
+      if (activeDirectionKey === 'outbound' && hasOut) {
+        btnOut.classList.add('active-outbound');
+      } else if (activeDirectionKey === 'inbound' && hasIn) {
+        btnIn.classList.add('active-inbound');
+      }
+
+      subOut.textContent = hasOut
+        ? `${(outDir.totalDistance / 1000).toFixed(2)} km • ${outDir.stops.length} điểm`
+        : 'Chưa có dữ liệu';
+      subIn.textContent = hasIn
+        ? `${(inDir.totalDistance / 1000).toFixed(2)} km • ${inDir.stops.length} điểm`
+        : 'Chưa có dữ liệu';
+
+      const currentLabel = getDirectionLabel(activeDirectionKey);
+      const oppositeLabel = activeDirectionKey === 'outbound' ? 'chiều về' : 'chiều đi';
+      activeLabelEl.innerHTML = `Đang chọn: <strong>${currentLabel}</strong>`;
+      if (eleDirTag) eleDirTag.textContent = currentLabel;
+
+      if (hasOut && hasIn) {
+        btnRef.classList.remove('hidden');
+        btnRef.classList.toggle('active-ref', showOppositeDirectionRef);
+        btnRef.textContent = `👁️ Tham chiếu ${oppositeLabel}: ${showOppositeDirectionRef ? 'BẬT' : 'TẮT'}`;
+      } else {
+        btnRef.classList.add('hidden');
+      }
+    }
+
+    function renderOppositeDirectionReferenceLayer(routeData) {
+      if (oppositeRefPolylineLayer) {
+        map.removeLayer(oppositeRefPolylineLayer);
+        oppositeRefPolylineLayer = null;
+      }
+      if (!showOppositeDirectionRef || !routeData) return;
+
+      const oppositeKey = activeDirectionKey === 'outbound' ? 'inbound' : 'outbound';
+      const oppositeDir = routeData.directions[oppositeKey];
+      if (!oppositeDir || oppositeDir.points.length < 2) return;
+
+      const latlngs = oppositeDir.points.map(p => [p.lat, p.lng]);
+      oppositeRefPolylineLayer = L.polyline(latlngs, {
+        color: '#64748b',
+        weight: 4,
+        opacity: 0.45,
+        dashArray: '7, 9'
+      })
+        .addTo(map)
+        .bindTooltip(`Tham chiếu: ${getDirectionLabel(oppositeKey)} (${(oppositeDir.totalDistance / 1000).toFixed(2)} km)`);
+
+      if (oppositeRefPolylineLayer.bringToBack) {
+        oppositeRefPolylineLayer.bringToBack();
+      }
+    }
 
     // --- TOÁN HÌNH HỌC, GÓC RẼ & PHÂN TÍCH CHỈ ĐƯỜNG ---
     function haversine(p1, p2) {
@@ -1904,9 +2245,9 @@
       totalRouteDistance = cumulativeDistances[cumulativeDistances.length - 1] || 0;
     }
 
-    // --- BIỂU ĐỒ ĐỘ CAO LỘ TRÌNH ---
-    function getCachedElevationStorageKey(docId) {
-      return `route_elevations_cache_${docId}`;
+    // --- BIỂU ĐỒ ĐỘ CAO LỘ TRÌNH (TÁCH BIỆT THEO CHIỀU ĐI / CHIỀU VỀ) ---
+    function getCachedElevationStorageKey(docId, dirKey) {
+      return `route_elevations_cache_${docId}_${dirKey}`;
     }
 
     function interpolateVertexElevations(sampledIndices, sampledEles, totalCount) {
@@ -1925,30 +2266,30 @@
       return full;
     }
 
-    async function fetchRouteElevations(routeData) {
-      const docId = routeData.docId;
-      const rawPoints = routeData.points || [];
-      if (rawPoints.length < 2) return [];
+    async function fetchRouteElevations(docId, dirKey, rawPoints) {
+      if (!Array.isArray(rawPoints) || rawPoints.length < 2) return [];
+
+      const cacheMapKey = `${docId}_${dirKey}`;
 
       const embeddedEles = rawPoints.map(p => {
         const val = p.ele ?? p.elevation ?? p.alt;
         return typeof val === 'number' && Number.isFinite(val) ? val : null;
       });
       if (embeddedEles.every(v => v !== null)) {
-        routeElevationsCache.set(docId, embeddedEles);
+        routeElevationsCache.set(cacheMapKey, embeddedEles);
         return embeddedEles;
       }
 
-      if (routeElevationsCache.has(docId)) {
-        const cached = routeElevationsCache.get(docId);
+      if (routeElevationsCache.has(cacheMapKey)) {
+        const cached = routeElevationsCache.get(cacheMapKey);
         if (cached && cached.length === rawPoints.length) return cached;
       }
       try {
-        const storedRaw = localStorage.getItem(getCachedElevationStorageKey(docId));
+        const storedRaw = localStorage.getItem(getCachedElevationStorageKey(docId, dirKey));
         if (storedRaw) {
           const parsed = JSON.parse(storedRaw);
           if (Array.isArray(parsed) && parsed.length === rawPoints.length) {
-            routeElevationsCache.set(docId, parsed);
+            routeElevationsCache.set(cacheMapKey, parsed);
             return parsed;
           }
         }
@@ -2009,9 +2350,9 @@
       }
 
       const fullElevations = interpolateVertexElevations(sampleIndices, sampledElevations, rawPoints.length);
-      routeElevationsCache.set(docId, fullElevations);
+      routeElevationsCache.set(cacheMapKey, fullElevations);
       try {
-        localStorage.setItem(getCachedElevationStorageKey(docId), JSON.stringify(fullElevations));
+        localStorage.setItem(getCachedElevationStorageKey(docId, dirKey), JSON.stringify(fullElevations));
       } catch {}
       return fullElevations;
     }
@@ -2162,17 +2503,19 @@
         }
       }
 
+      const strokeColor = activeDirectionKey === 'inbound' ? '#0d9488' : '#0284c7';
+
       svgEl.innerHTML = `
         <defs>
           <linearGradient id="eleAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.42" />
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.04" />
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.42" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.04" />
           </linearGradient>
         </defs>
         ${gridLinesHtml}
         ${xAxisHtml}
         <path d="${areaPath}" fill="url(#eleAreaGrad)" />
-        <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
         ${stopsHtml}
         ${userMarkerHtml}
         <line id="ele-crosshair-line" class="hidden" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.4" />
@@ -2255,17 +2598,18 @@
       };
     }
 
-    async function loadAndRenderRouteElevation(routeData) {
+    async function loadAndRenderRouteElevation(routeData, dirKey) {
       const loadingEl = document.getElementById('elevation-loading-text');
       const svgEl = document.getElementById('elevation-svg');
       const retryBtn = document.getElementById('btn-retry-elevation');
       const token = ++currentElevationFetchToken;
+      const dirPayload = routeData.directions[dirKey] || { points: [] };
 
       activeRouteElevations = [];
       clearElevationHoverMarker();
       retryBtn.classList.add('hidden');
       svgEl.classList.add('hidden');
-      loadingEl.textContent = '⏳ Đang tải dữ liệu độ cao tuyến đường...';
+      loadingEl.textContent = `⏳ Đang tải dữ liệu độ cao (${getDirectionLabel(dirKey)})...`;
       loadingEl.classList.remove('hidden');
 
       document.getElementById('ele-stat-min').textContent = '--';
@@ -2274,12 +2618,24 @@
       document.getElementById('ele-stat-loss').textContent = '--';
 
       try {
-        const elevations = await fetchRouteElevations(routeData);
-        if (token !== currentElevationFetchToken || activeRouteDocId !== routeData.docId) return;
+        const elevations = await fetchRouteElevations(routeData.docId, dirKey, dirPayload.points);
+        if (
+          token !== currentElevationFetchToken ||
+          activeRouteDocId !== routeData.docId ||
+          activeDirectionKey !== dirKey
+        ) {
+          return;
+        }
         activeRouteElevations = elevations;
         renderElevationChartSvg();
       } catch {
-        if (token !== currentElevationFetchToken || activeRouteDocId !== routeData.docId) return;
+        if (
+          token !== currentElevationFetchToken ||
+          activeRouteDocId !== routeData.docId ||
+          activeDirectionKey !== dirKey
+        ) {
+          return;
+        }
         loadingEl.textContent = '⚠️ Không tải được dữ liệu độ cao (kiểm tra kết nối mạng).';
         retryBtn.classList.remove('hidden');
       }
@@ -2302,9 +2658,9 @@
       if (!activeRouteDocId) return;
       const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
       if (routeData) {
-        routeElevationsCache.delete(routeData.docId);
-        try { localStorage.removeItem(getCachedElevationStorageKey(routeData.docId)); } catch {}
-        loadAndRenderRouteElevation(routeData);
+        routeElevationsCache.delete(`${routeData.docId}_${activeDirectionKey}`);
+        try { localStorage.removeItem(getCachedElevationStorageKey(routeData.docId, activeDirectionKey)); } catch {}
+        loadAndRenderRouteElevation(routeData, activeDirectionKey);
       }
     });
 
@@ -2375,7 +2731,7 @@
       routeManeuvers.push({
         id: 'dest_B',
         distFromA: totalRouteDistance,
-        actionText: 'Đến điểm cuối B',
+        actionText: `Đến điểm cuối B (${getDirectionLabel(activeDirectionKey)})`,
         icon: '🏁',
         absDelta: 0,
         isDestination: true
@@ -2477,6 +2833,10 @@
         map.removeLayer(polylineLayer);
         polylineLayer = null;
       }
+      if (oppositeRefPolylineLayer) {
+        map.removeLayer(oppositeRefPolylineLayer);
+        oppositeRefPolylineLayer = null;
+      }
       if (markerA) {
         map.removeLayer(markerA);
         markerA = null;
@@ -2498,11 +2858,15 @@
       document.getElementById('panel-mode-turn-strip').classList.remove('is-active');
     }
 
+    function getDefaultActivePolylineColor() {
+      return activeDirectionKey === 'inbound' ? '#0d9488' : '#0284c7';
+    }
+
     function updateRouteFollowingVisuals(userProj) {
       if (!isNavigating || !followRouteEnabled || routePoints.length < 2) {
         clearRouteProgressLayers();
         if (polylineLayer) {
-          polylineLayer.setStyle({ color: '#0284c7', weight: 5, opacity: 1 });
+          polylineLayer.setStyle({ color: getDefaultActivePolylineColor(), weight: 5, opacity: 1 });
         }
         return;
       }
@@ -2577,7 +2941,8 @@
       const mapHud = document.getElementById('map-turn-hud');
       const panelStrip = document.getElementById('panel-mode-turn-strip');
       const activeRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
-      const routeTitle = activeRoute ? activeRoute.routeName : 'Lộ trình dẫn đường';
+      const dirLabel = getDirectionLabel(activeDirectionKey);
+      const routeTitle = activeRoute ? `${activeRoute.routeName} (${dirLabel})` : `Lộ trình (${dirLabel})`;
 
       if (!isNavigating || routePoints.length < 2) {
         mapHud.classList.add('hidden');
@@ -2619,7 +2984,7 @@
       if (!clientCurrentPos || !userProj) {
         setHudAndSystemNotification(
           '📡',
-          'Chỉ dẫn lộ trình',
+          `Chỉ dẫn (${dirLabel})`,
           'Đang chờ tín hiệu GPS...',
           `Tuyến: ${routeTitle} • Sẵn sàng chỉ hướng khi có vị trí`,
           '',
@@ -2633,7 +2998,7 @@
           '⚠️',
           'Cảnh báo lệch lộ trình',
           `CẢNH BÁO LỆCH TUYẾN (${Math.round(userProj.perpDist)} m)`,
-          `Bạn đang đi lệch khỏi lộ trình ${routeTitle}. Hãy quay lại tuyến đường!`,
+          `Bạn đang đi lệch khỏi ${routeTitle}. Hãy quay lại tuyến đường!`,
           'hud-offroute',
           false
         );
@@ -2643,8 +3008,8 @@
       if (hasArrivedAtB) {
         setHudAndSystemNotification(
           '🏁',
-          'Hoàn thành lộ trình',
-          'Bạn đã đến điểm cuối B',
+          `Hoàn thành ${dirLabel}`,
+          `Bạn đã đến điểm cuối B (${dirLabel})`,
           `Hoàn thành tuyến ${routeTitle}`,
           'hud-arrived',
           true
@@ -2680,7 +3045,7 @@
         ? `${stopPart}Tiếp: ${followingTurn.actionText} (${formatDistance(Math.max(0, followingTurn.distFromA - currentDistFromA))}) • Tới B: ${remainingToBStr}`
         : `${stopPart}Còn lại tới điểm cuối B: ${remainingToBStr}`;
 
-      setHudAndSystemNotification(displayIcon, 'Chỉ hướng lộ trình', mainHeadline, subHeadline, '', false);
+      setHudAndSystemNotification(displayIcon, `Chỉ hướng (${dirLabel})`, mainHeadline, subHeadline, '', false);
     }
 
     function updateNavigationControlButtons() {
@@ -2706,7 +3071,7 @@
         document.getElementById('panel-mode-turn-strip').classList.remove('is-active');
         clearRouteProgressLayers();
         if (polylineLayer) {
-          polylineLayer.setStyle({ color: '#0284c7', weight: 5, opacity: 1 });
+          polylineLayer.setStyle({ color: getDefaultActivePolylineColor(), weight: 5, opacity: 1 });
         }
       }
     }
@@ -2729,46 +3094,68 @@
     }
 
     function renderRouteSummaryBox(routeData) {
-      let statusBadge = `<span class="status-pill-preview">👁️ Đang xem chi tiết (Ấn Bắt đầu để chạy dẫn đường)</span>`;
+      const dirLabel = getDirectionLabel(activeDirectionKey);
+      let statusBadge = `<span class="status-pill-preview">👁️ Đang xem ${dirLabel} (Ấn Bắt đầu để chạy dẫn đường)</span>`;
       let bgBadge = '';
       if (isNavigating && hasArrivedAtB) {
-        statusBadge = `<span class="status-pill-arrived">🏁 Đã đến điểm cuối B (Ấn Dừng dẫn đường để kết thúc)</span>`;
+        statusBadge = `<span class="status-pill-arrived">🏁 Đã đến điểm cuối B - ${dirLabel} (Ấn Dừng dẫn đường để kết thúc)</span>`;
       } else if (isNavigating) {
-        statusBadge = `<span class="status-pill-navigating">🟢 Đang dẫn đường theo hướng A → B</span>`;
+        statusBadge = `<span class="status-pill-navigating">🟢 Đang dẫn đường ${dirLabel} (A → B)</span>`;
         bgBadge = `<br/><span class="bg-status-pill">🔔 Đã bật chỉ đường trên thanh thông báo & chạy ngầm</span>`;
       }
 
       document.getElementById('route-summary').innerHTML = `
         ${statusBadge}<br/>
-        <strong>Lộ trình:</strong> ${routeData.routeName}<br/>
+        <strong>Lộ trình:</strong> ${routeData.routeName} — <strong style="color:${activeDirectionKey === 'inbound' ? '#0f766e' : '#0369a1'};">${dirLabel}</strong><br/>
         <strong>Nhận lúc:</strong> ${formatReceivedTimestamp(routeData.createdMillis)} (từ ${routeData.createdByAdmin})<br/>
-        <strong>Tổng khoảng cách (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
+        <strong>Khoảng cách ${dirLabel} (A → B):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)
         ${bgBadge}
       `;
     }
 
     function renderActiveRouteDetail(routeData, fitBoundsToRoute = true) {
       clearMapRouteLayers();
+      updateDirectionSelectorUI(routeData);
 
-      routePoints = (routeData.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
-      if (routePoints.length < 2) return;
+      const dirPayload = routeData.directions[activeDirectionKey] || { points: [], stops: [] };
+      routePoints = (dirPayload.points || []).map(p => ({ lat: p.lat, lng: p.lng }));
+
+      document.getElementById('idle-route-hint').classList.add('hidden');
+      const activeSection = document.getElementById('active-route-section');
+      activeSection.classList.remove('hidden');
+
+      if (routePoints.length < 2) {
+        document.getElementById('route-summary').innerHTML = `
+          <strong>Lộ trình:</strong> ${routeData.routeName}<br/>
+          <em>⚠️ ${getDirectionLabel(activeDirectionKey)} chưa có dữ liệu tuyến đường. Vui lòng chọn chiều còn lại.</em>
+        `;
+        document.getElementById('stop-count').textContent = '0';
+        document.getElementById('stop-list').innerHTML = '';
+        return;
+      }
 
       buildCumulativeDistances();
       extractRouteManeuvers();
 
-      const latlngs = routePoints.map(p => [p.lat, p.lng]);
-      polylineLayer = L.polyline(latlngs, { color: '#0284c7', weight: 5 }).addTo(map);
+      renderOppositeDirectionReferenceLayer(routeData);
 
+      const latlngs = routePoints.map(p => [p.lat, p.lng]);
+      polylineLayer = L.polyline(latlngs, {
+        color: getDefaultActivePolylineColor(),
+        weight: 5
+      }).addTo(map);
+
+      const dirLabel = getDirectionLabel(activeDirectionKey);
       const start = routePoints[0];
       const end = routePoints[routePoints.length - 1];
       markerA = L.marker([start.lat, start.lng], { icon: createABIcon('A', 'marker-a') })
         .addTo(map)
-        .bindTooltip('Điểm đầu (A)');
+        .bindTooltip(`Điểm đầu A (${dirLabel})`);
       markerB = L.marker([end.lat, end.lng], { icon: createABIcon('B', 'marker-b') })
         .addTo(map)
-        .bindTooltip('Điểm cuối (B)');
+        .bindTooltip(`Điểm cuối B (${dirLabel})`);
 
-      stops = [...(routeData.stops || [])].sort((a, b) => a.distFromA - b.distFromA);
+      stops = [...(dirPayload.stops || [])].sort((a, b) => a.distFromA - b.distFromA);
       stops.forEach((s, idx) => {
         const mk = L.marker([s.lat, s.lng], {
           icon: L.divIcon({
@@ -2781,13 +3168,9 @@
         stopMarkers.push(mk);
       });
 
-      document.getElementById('idle-route-hint').classList.add('hidden');
-      const activeSection = document.getElementById('active-route-section');
-      activeSection.classList.remove('hidden');
-
       renderRouteSummaryBox(routeData);
       updateNavigationControlButtons();
-      loadAndRenderRouteElevation(routeData);
+      loadAndRenderRouteElevation(routeData, activeDirectionKey);
 
       if (fitBoundsToRoute) {
         map.fitBounds(polylineLayer.getBounds(), { padding: [45, 45] });
@@ -2799,7 +3182,7 @@
 
     // --- BẮT ĐẦU / DỪNG DẪN ĐƯỜNG / ĐÓNG TUYẾN ---
     document.getElementById('btn-start-navigation').addEventListener('click', () => {
-      if (!activeRouteDocId) return;
+      if (!activeRouteDocId || routePoints.length < 2) return;
       const routeData = receivedRoutesList.find(r => r.docId === activeRouteDocId);
       if (!routeData) return;
 
@@ -2813,19 +3196,18 @@
       stopNextStopAnnouncement();
       stopOffRouteVibration();
 
-      // Kích hoạt quyền thông báo, giữ màn hình sáng & luồng chạy ngầm ngay trong thao tác chạm của người dùng
+      const dirLabel = getDirectionLabel(activeDirectionKey);
+
       requestSystemNotificationPermission();
       requestWakeLock();
       startBackgroundExecution();
 
-      // Đẩy ngay thông báo chỉ đường khởi đầu lên thanh thông báo hệ thống
       pushGuidanceToSystemNotificationBar(
-        `🧭 Đang dẫn đường: ${routeData.routeName}`,
-        'Đang xác định hướng rẽ tiếp theo theo lộ trình A → B...',
-        { forceUpdate: true, routeName: routeData.routeName }
+        `🧭 Đang dẫn đường: ${routeData.routeName} (${dirLabel})`,
+        `Đang xác định hướng rẽ tiếp theo theo ${dirLabel} (A → B)...`,
+        { forceUpdate: true, routeName: `${routeData.routeName} (${dirLabel})` }
       );
 
-      // Thu gọn danh sách lộ trình để ưu tiên không gian điều khiển dẫn đường
       setRoutesBoxCollapsed(true);
 
       checkAndMarkArrivalAtB();
@@ -2894,6 +3276,7 @@
 
     function closeActiveRoute(wasDeletedByAdmin = false) {
       activeRouteDocId = null;
+      activeDirectionKey = 'outbound';
       isNavigating = false;
       hasArrivedAtB = false;
       announcedStopKeys.clear();
@@ -2967,7 +3350,6 @@
         return;
       }
 
-      // Duy trì rung liên tục khi còn ở bên ngoài tuyến đường
       startOffRouteVibration();
 
       const now = Date.now();
@@ -2975,13 +3357,14 @@
       lastAlertTimestamp = now;
 
       const activeRoute = receivedRoutesList.find(r => r.docId === activeRouteDocId);
-      const routeTitle = activeRoute ? activeRoute.routeName : 'Lộ trình dẫn đường';
+      const dirLabel = getDirectionLabel(activeDirectionKey);
+      const routeTitle = activeRoute ? `${activeRoute.routeName} (${dirLabel})` : `Lộ trình (${dirLabel})`;
 
       stopNextStopAnnouncement();
       playOffRouteAlarmTone();
       pushGuidanceToSystemNotificationBar(
         `⚠️ CẢNH BÁO LỆCH LỘ TRÌNH (${Math.round(perpDistMeters)} m)`,
-        `Bạn đang đi lệch khỏi tuyến ${routeTitle}. Hãy quay lại lộ trình!`,
+        `Bạn đang đi lệch khỏi ${routeTitle}. Hãy quay lại lộ trình!`,
         { isOffRoute: true, forceUpdate: true, routeName: routeTitle }
       );
       speakVietnamese(
@@ -3112,12 +3495,11 @@
           if (aheadStopsWithIdx.length > 0) {
             const { stop: nearest, idx: nearestIdx } = aheadStopsWithIdx[0];
             const distAlongLine = nearest.distFromA - userProj.distFromA;
-            const stopKey = `${activeRouteDocId}_${nearestIdx}_${nearest.distFromA}_${nearest.name}`;
+            const stopKey = `${activeRouteDocId}_${activeDirectionKey}_${nearestIdx}_${nearest.distFromA}_${nearest.name}`;
             const alreadyAnnounced = announcedStopKeys.has(stopKey);
 
             latestNextStopSummary = `Điểm dừng: ${nearest.name} (${formatDistance(distAlongLine)})`;
 
-            // Tự động đọc khi đến mốc 200m trước điểm dừng: file "diemdungtieptheo" + nghỉ 0.5s + tên điểm dừng
             if (
               stopVoiceEnabled &&
               distAlongLine <= STOP_ANNOUNCE_TRIGGER_METERS &&
@@ -3149,7 +3531,7 @@
               announceNextStop(nearest.name);
             });
           } else {
-            nearestBox.innerHTML = `<strong>Thông báo:</strong> Bạn đã đi qua tất cả điểm dừng theo hướng A → B.`;
+            nearestBox.innerHTML = `<strong>Thông báo:</strong> Bạn đã đi qua tất cả điểm dừng (${getDirectionLabel(activeDirectionKey)}).`;
           }
         }
       }
