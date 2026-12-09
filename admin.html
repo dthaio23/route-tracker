@@ -680,6 +680,7 @@
     .btn-primary-dispatch {
       width: 100%;
       height: 40px;
+      flex: none;
       padding: 9px;
       font-size: 13.5px;
       font-weight: 600;
@@ -1792,10 +1793,10 @@
       <p class="auth-subtitle">Hệ thống điều phối tuyến đường & điểm dừng</p>
       <div class="auth-tabs">
         <button id="tab-admin-login" class="active">Đăng nhập</button>
-        <button id="tab-admin-register">Đăng ký Admin</button>
+        
       </div>
       <div class="auth-field-group">
-        <label class="auth-field-label" for="admin-username">Tài khoản Admin <span class="req-star">*</span></label>
+        <label class="auth-field-label" for="admin-username">Tài khoản<span class="req-star">*</span></label>
         <input type="text" id="admin-username" placeholder="Nhập tên tài khoản Admin..." />
       </div>
       <div class="auth-field-group">
@@ -1847,6 +1848,10 @@
               placeholder="Tìm kiếm theo tài khoản đã gửi hoặc tên lộ trình..."
               autocomplete="off"
             />
+            <div id="unsynced-changes-banner" class="unsynced-banner hidden">
+              <span><strong>Có thay đổi:</strong> Nhấn <strong>Gửi & đồng bộ</strong> để cập nhật.</span>
+            </div>
+            <button id="btn-send-client" class="btn-primary-dispatch">Gửi & Đồng bộ</button>
             <ul id="created-routes-list" class="saved-routes-list">
               <li style="color:#8c8c8c; cursor:default;">Đang tải danh sách tuyến...</li>
             </ul>
@@ -1874,8 +1879,8 @@
               <div class="direction-pill-left">
                 <input type="radio" name="setup-route-direction" value="outbound" checked />
                 <div class="direction-pill-info">
-                  <span class="direction-pill-title">➡️ Chiều đi</span>
-                  <span class="direction-pill-meta">Nhập tuyến chiều đi</span>
+                  <span class="direction-pill-title">Chiều đi</span>
+                  <span class="direction-pill-meta"></span>
                 </div>
               </div>
             </label>
@@ -1883,23 +1888,23 @@
               <div class="direction-pill-left">
                 <input type="radio" name="setup-route-direction" value="inbound" />
                 <div class="direction-pill-info">
-                  <span class="direction-pill-title">⬅️ Chiều về</span>
-                  <span class="direction-pill-meta">Nhập tuyến chiều về</span>
+                  <span class="direction-pill-title">Chiều về</span>
+                  <span class="direction-pill-meta"></span>
                 </div>
               </div>
             </label>
           </div>
 
           <div class="grid-2-btns">
-            <button id="btn-import-gpx" class="soft-primary">📂 Nhập GPX</button>
-            <button id="btn-draw-route" class="soft-primary">✍️ Vẽ trên bản đồ</button>
+            <button id="btn-import-gpx" class="soft-primary">Nhập GPX</button>
+            <button id="btn-draw-route" class="soft-primary">Vẽ</button>
           </div>
           <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
 
           <p id="setup-instruction" style="margin-top: 10px; font-size: 12.5px; color: #614700; background: var(--antd-warning-bg); border: 1px solid var(--antd-warning-border); padding: 8px 10px; border-radius: var(--antd-radius); line-height: 1.45;"></p>
 
           <div style="margin-top: 10px;">
-            <button id="btn-finish-route" class="success hidden" style="width: 100%; height: 38px;">✓ Hoàn tất lộ trình</button>
+            <button id="btn-finish-route" class="success hidden" style="width: 100%; height: 38px;">Hoàn tất</button>
           </div>
         </div>
 
@@ -1919,7 +1924,7 @@
                 <input type="radio" name="active-route-direction" value="outbound" checked />
                 <div class="direction-pill-info">
                   <span class="direction-pill-title">Chiều đi</span>
-                  <span class="direction-pill-meta" id="dir-meta-outbound">Chưa nhập</span>
+                  <span class="direction-pill-meta" id="dir-meta-outbound"></span>
                 </div>
               </div>
               <button type="button" id="btn-delete-outbound-dir" class="btn-delete-dir-mini hidden" title="Xóa độc lập dữ liệu Chiều đi">🗑️</button>
@@ -1929,10 +1934,10 @@
                 <input type="radio" name="active-route-direction" value="inbound" />
                 <div class="direction-pill-info">
                   <span class="direction-pill-title">Chiều về</span>
-                  <span class="direction-pill-meta" id="dir-meta-inbound">Chưa nhập</span>
+                  <span class="direction-pill-meta" id="dir-meta-inbound"></span>
                 </div>
               </div>
-              <button type="button" id="btn-delete-inbound-dir" class="btn-delete-dir-mini hidden" title="Xóa độc lập dữ liệu Chiều về">🗑️</button>
+              <button type="button" id="btn-delete-inbound-dir" class="btn-delete-dir-mini hidden" title="Xóa độc lập dữ liệu Chiều về"></button>
             </label>
           </div>
         </div>
@@ -1942,12 +1947,12 @@
           <strong id="missing-direction-title" style="color: var(--antd-purple);">Chiều về chưa có dữ liệu tuyến đường</strong>
           <div class="grid-2-btns">
             <button type="button" id="btn-import-gpx-missing" class="soft-primary">Nhập tệp GPX</button>
-            <button type="button" id="btn-draw-route-missing" class="soft-primary">Vẽ tuyến trên bản đồ</button>
+            <button type="button" id="btn-draw-route-missing" class="soft-primary">Vẽ</button>
           </div>
           <p id="missing-direction-instruction" style="font-size: 12.5px; color: #614700; background: var(--antd-warning-bg); border: 1px solid var(--antd-warning-border); padding: 8px 10px; border-radius: var(--antd-radius); line-height: 1.45;">
-            Chọn Nhập tệp GPX hoặc Vẽ tuyến trên bản đồ để khởi tạo chiều vận hành này.
+            Chọn Nhập tệp GPX hoặc Vẽ để khởi tạo chiều vận hành này.
           </p>
-          <button type="button" id="btn-save-missing-direction" class="success hidden" style="width: 100%; height: 38px;">Xác nhận hoàn tất chiều</button>
+          <button type="button" id="btn-save-missing-direction" class="success hidden" style="width: 100%; height: 38px">Hoàn tất</button>
         </div>
 
         <!-- 4. Bảng điều khiển tác vụ tuyến (Bố cục lưới gọn 2x2 + CTA phát hành) -->
@@ -1992,13 +1997,6 @@
             </div>
           </div>
 
-          <!-- Nhóm phát hành & đồng bộ -->
-          <div class="toolbar-group">
-            <div id="unsynced-changes-banner" class="unsynced-banner hidden">
-              <span><strong>Có thay đổi chưa phát hành:</strong> Nhấn <strong>Phát hành & Đồng bộ Client</strong> để cập nhật thiết bị nhận.</span>
-            </div>
-            <button id="btn-send-client" class="btn-primary-dispatch">Phát hành & Đồng bộ Client</button>
-          </div>
         </div>
 
         <!-- 5. Cảnh báo khoảng cách tới điểm dừng kế tiếp -->
@@ -2144,8 +2142,8 @@
       <!-- Danh sách máy con đã nhận dữ liệu để tick gửi lại nhanh -->
       <div id="existing-clients-sync-box" class="sync-existing-box hidden">
         <div class="sync-existing-header">
-          <span>📲 Máy con đã nhận dữ liệu (<span id="existing-sync-total">0</span> máy)</span>
-          <span id="existing-sync-ticked-count" style="font-size:11.5px; color:var(--antd-primary);">Đã tick: 0/0</span>
+          <span>Tài khoản đã nhận: <span id="existing-sync-total">0</span> </span>
+          <span id="existing-sync-ticked-count" style="font-size:11.5px; color:var(--antd-primary);">Đã chọn: 0/0</span>
         </div>
 
         <input
@@ -2160,9 +2158,9 @@
         <div class="selective-toolbar">
           <label>
             <input type="checkbox" id="send-select-all-existing" />
-            <span>Chọn tất cả (All tick)</span>
+            <span>Chọn tất cả</span>
           </label>
-          <span style="font-size:11.5px; color:var(--antd-text-tertiary);">Tick để đồng bộ lại</span>
+          <span style="font-size:11.5px; color:var(--antd-text-tertiary);">Chọn để đồng bộ lại</span>
         </div>
 
         <div id="existing-clients-sync-list" class="selective-client-list"></div>
@@ -2174,10 +2172,10 @@
 
       <div class="user-import-bar">
         <button type="button" id="btn-import-users-excel" class="soft-primary" style="font-size:12px;">
-          📥 Nhập Excel danh sách user
+          Nhập Excel danh sách user
         </button>
         <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px;">
-          📄 File Excel mẫu
+          File Excel mẫu
         </button>
         <input type="file" id="user-excel-input" accept=".xlsx,.xls,.csv" class="hidden" />
       </div>
@@ -2187,8 +2185,8 @@
 
       <div class="modal-footer-btns">
         <button id="btn-send-cancel" class="secondary">Đóng</button>
-        <button id="btn-send-confirm" class="warning">Phát hành các máy đã chọn</button>
-        <button id="btn-send-all-system" class="indigo" title="Phát hành tuyến này tới toàn bộ tài khoản Client trên hệ thống">Phát hành toàn hệ thống</button>
+        <button id="btn-send-confirm" class="warning">Gửi các TK đã chọn</button>
+        <button id="btn-send-all-system" class="indigo" title="Phát hành tuyến này tới toàn bộ tài khoản Client trên hệ thống">Gửi tất cả</button>
       </div>
     </div>
   </div>
@@ -3205,12 +3203,12 @@
 
       const clientLine = currentRouteTargetClients.length > 0
         ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d9d9d9; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-             <span style="font-size:12.5px;"><strong>Đã gửi (${currentRouteTargetClients.length} Client):</strong> ${currentRouteTargetClients.join(', ')}</span>
+             <span style="font-size:12.5px;"><strong></strong> </span>
              <button type="button" id="btn-summary-selective-delete" class="btn-delete-selective">
                Xóa chọn
              </button>
            </div>`
-        : `<div style="margin-top:6px; font-size:12px; color:#8c8c8c;"><em>Chưa gửi tới máy Client nào</em></div>`;
+        : `<div style="margin-top:6px; font-size:12px; color:#8c8c8c;"><em>Chưa đồng bộ</em></div>`;
 
       summaryEl.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
@@ -4848,9 +4846,9 @@
         await Promise.all(docIdsToDelete.map(id => deleteDoc(doc(db, 'routes', id))));
 
         closeSelectiveDeleteModal();
-        alert(`Đã xóa lộ trình "${routeName}" trên ${chosenClients.length} máy đã chọn!`);
+        alert(`Đã xóa lộ trình "${routeName}" trên ${chosenClients.length} tài khoản đã chọn!`);
       } catch (err) {
-        alert('Lỗi khi xóa lộ trình trên các máy đã chọn: ' + err.message);
+        alert('Lỗi khi xóa lộ trình trên các tài khoản đã chọn: ' + err.message);
       } finally {
         btnConfirm.disabled = false;
         btnConfirm.textContent = 'Xóa';
@@ -5206,7 +5204,7 @@
       document.getElementById('nearest-stop-info').classList.add('hidden');
       document.getElementById('btn-finish-route').classList.add('hidden');
       document.getElementById('setup-instruction').textContent =
-        `Nhập tên lộ trình, ghi chú (nếu có), rồi chọn Nhập GPX hoặc Vẽ trên bản đồ. Tên các điểm dừng (bao gồm 2 điểm đầu cuối A-B) sẽ nhập sau.`;
+        `Nhập tên lộ trình, ghi chú (nếu có), rồi chọn Nhập GPX hoặc Vẽ.`;
       routeNameInputEl.focus();
     });
 
@@ -5386,7 +5384,7 @@
       gpxCandidateMarkers = [];
       redrawPolyline();
       placeFinalABMarkers();
-      const doneAbText = `Đã xác định hướng A → B cho [${getDirectionLabel(activeDirection)}]. Ấn Hoàn tất để lưu (tên 2 điểm đầu cuối và các điểm dừng sẽ nhập sau).`;
+      const doneAbText = `Đã xác định hướng A → B cho [${getDirectionLabel(activeDirection)}]. Ấn Hoàn tất để lưu.`;
       document.getElementById('setup-instruction').textContent = doneAbText;
       document.getElementById('missing-direction-instruction').textContent = doneAbText;
     }
@@ -5912,7 +5910,7 @@ ${trkptsXml}
         if (addedCount > 0) {
           setUnsyncedChanges(true);
         }
-        alert(`Đã nhập thành công ${addedCount} điểm dừng vào [${getDirectionLabel(activeDirection)}]. Bỏ qua ${skippedCount} điểm nằm ngoài line.\n\nNhớ nhấn nút Gửi để đồng bộ sang Client!`);
+        alert(`Đã nhập thành công ${addedCount} điểm dừng vào [${getDirectionLabel(activeDirection)}]. Bỏ qua ${skippedCount} điểm nằm ngoài line.\n\nĐừng quên đồng bộ lên hệ thống!`);
       };
       reader.readAsArrayBuffer(file);
     });
@@ -5949,7 +5947,7 @@ ${trkptsXml}
 
       if (currentRouteTargetClients.length > 0) {
         parsedUsersCountEl.textContent =
-          `Tổng gửi / đồng bộ: ${mergedSet.size} tài khoản (Máy đã nhận được tick: ${tickedExistingClientsForSync.size} • Nhập mới thêm: ${newlyTypedCount})`;
+          `Tổng gửi / đồng bộ: ${mergedSet.size} tài khoản (Tài khoản đã chọn: ${tickedExistingClientsForSync.size} • Nhập mới thêm: ${newlyTypedCount})`;
       } else {
         parsedUsersCountEl.textContent = `Số tài khoản hợp lệ sẽ gửi: ${mergedSet.size}`;
       }
@@ -5975,11 +5973,11 @@ ${trkptsXml}
 
       existingSyncBoxEl.classList.remove('hidden');
       newClientsSendLabelEl.textContent =
-        'Gửi thêm cho máy Client mới (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:';
+        'Gửi thêm cho tài khoản khác (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:';
 
       existingSyncTotalEl.textContent = currentRouteTargetClients.length;
       existingSyncTickedCountEl.textContent =
-        `Đã tick: ${tickedExistingClientsForSync.size}/${currentRouteTargetClients.length}`;
+        `Đã chọn: ${tickedExistingClientsForSync.size}/${currentRouteTargetClients.length}`;
 
       const filteredClients = getFilteredExistingClientsForSend();
 
@@ -6007,7 +6005,7 @@ ${trkptsXml}
               <input type="checkbox" ${isChecked ? 'checked' : ''} />
               <span>${uname}</span>
             </span>
-            <span class="client-status-pill">${isChecked ? '✓ Sẽ gửi đồng bộ' : 'Bỏ qua lần này'}</span>
+            <span class="client-status-pill">${isChecked ? 'Đã nhận trước đó' : 'Bỏ qua lần này'}</span>
           `;
 
           const cb = rowLabel.querySelector('input[type="checkbox"]');
@@ -6097,6 +6095,14 @@ ${trkptsXml}
     document.getElementById('btn-send-client').addEventListener('click', () => {
       if (mode === 'EDIT_LINE') {
         alert('Vui lòng ấn Lưu thay đổi hoặc Hủy sửa đường line trước khi gửi sang Client!');
+        return;
+      }
+      if (mode === 'DRAW' || mode === 'GPX_SELECT_AB') {
+        alert('Vui lòng ấn Hoàn tất lộ trình trước khi Gửi & Đồng bộ!');
+        return;
+      }
+      if (!currentRouteGroupId && routePoints.length < 2) {
+        alert('Vui lòng chọn một lộ trình đã tạo hoặc hoàn tất lộ trình mới trước khi Gửi & Đồng bộ!');
         return;
       }
       const directionsData = serializeDirectionsForStorage();
@@ -6222,9 +6228,9 @@ ${trkptsXml}
         setUnsyncedChanges(false);
 
         document.getElementById('modal-send').classList.add('hidden');
-        let summaryMsg = `✅ Đã gửi & đồng bộ lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản Client:\n${validUsers.join(', ')}`;
+        let summaryMsg = `Đã gửi & đồng bộ lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản:\n${validUsers.join(', ')}`;
         if (invalidUsers.length > 0) {
-          summaryMsg += `\n\n⚠️ Bỏ qua ${invalidUsers.length} tài khoản chưa đăng ký:\n${invalidUsers.join(', ')}`;
+          summaryMsg += `\n\nBỏ qua ${invalidUsers.length} tài khoản chưa đăng ký:\n${invalidUsers.join(', ')}`;
         }
         alert(summaryMsg);
       } catch (err) {
@@ -6268,8 +6274,8 @@ ${trkptsXml}
 
         const routeName = routeNameInputEl.value.trim() || 'Lộ trình không tên';
         const confirmed = confirm(
-          `Xác nhận GỬI TOÀN BỘ lộ trình "${routeName}" tới tất cả ${uniqueAllClients.length} tài khoản Client hiện có trên hệ thống?\n\n` +
-          `Danh sách: ${uniqueAllClients.slice(0, 10).join(', ')}${uniqueAllClients.length > 10 ? '...' : ''}`
+          `Xác nhận gửi lộ trình "${routeName}" tới tất cả tài khoản?\n\n` +
+          ``
         );
         if (!confirmed) {
           btnSendAll.disabled = false;
