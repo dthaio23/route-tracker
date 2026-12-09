@@ -4,52 +4,84 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Web Admin - Quản Lý Lộ Trình & Điểm Dừng</title>
+  <!-- Google Fonts: Plus Jakarta Sans (Tương đồng SVN-Gilroy/Gilroy) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
+    /* ================= HỆ THỐNG DESIGN TOKEN PHONG CÁCH ANT DESIGN + PLUS JAKARTA SANS ================= */
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-soft: #eff6ff;
-      --primary-border: #bfdbfe;
-      --success: #16a34a;
-      --success-hover: #15803d;
-      --success-soft: #f0fdf4;
-      --warning: #d97706;
-      --warning-hover: #b45309;
-      --warning-soft: #fffbeb;
-      --warning-border: #fde68a;
-      --danger: #dc2626;
-      --danger-hover: #b91c1c;
-      --danger-soft: #fef2f2;
-      --indigo: #4f46e5;
-      --indigo-hover: #4338ca;
-      --violet: #7c3aed;
-      --slate-950: #020617;
-      --slate-900: #0f172a;
-      --slate-800: #1e293b;
-      --slate-700: #334155;
-      --slate-600: #475569;
-      --slate-500: #64748b;
-      --slate-300: #cbd5e1;
-      --slate-200: #e2e8f0;
-      --slate-100: #f1f5f9;
-      --slate-50: #f8fafc;
+      --antd-primary: #1677ff;
+      --antd-primary-hover: #4096ff;
+      --antd-primary-active: #0958d9;
+      --antd-primary-bg: #e6f4ff;
+      --antd-primary-border: #91caff;
+
+      --antd-blue-link: #1677ff;
+      --antd-success: #52c41a;
+      --antd-success-hover: #389e0d;
+      --antd-success-bg: #f6ffed;
+      --antd-success-border: #b7eb8f;
+
+      --antd-warning: #faad14;
+      --antd-warning-hover: #d48806;
+      --antd-warning-bg: #fffbe6;
+      --antd-warning-border: #ffe58f;
+
+      --antd-error: #ff4d4f;
+      --antd-error-hover: #cf1322;
+      --antd-error-bg: #fff2f0;
+      --antd-error-border: #ffccc7;
+
+      --antd-purple: #722ed1;
+      --antd-purple-bg: #f9f0ff;
+      --antd-purple-border: #d3adf7;
+
+      --antd-text: rgba(0, 0, 0, 0.88);
+      --antd-text-secondary: rgba(0, 0, 0, 0.65);
+      --antd-text-tertiary: rgba(0, 0, 0, 0.45);
+      --antd-border: #d9d9d9;
+      --antd-border-secondary: #f0f0f0;
+      --antd-bg-layout: #f5f5f5;
+      --antd-bg-container: #ffffff;
+      --antd-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+      --antd-shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+      --antd-radius: 6px;
+      --antd-radius-lg: 8px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
-    html, body { height: 100%; overflow: hidden; background: var(--slate-100); color: var(--slate-900); -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--antd-bg-layout);
+      color: var(--antd-text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
     .hidden { display: none !important; }
 
-    /* Thanh cuộn mảnh, hiện đại */
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    /* Thanh cuộn mảnh chuẩn Ant Design */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.32); }
 
-    /* ================= MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ ADMIN ================= */
+    /* ================= MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ ADMIN (PHONG CÁCH KHAOTHI / ANTD) ================= */
     #admin-auth-screen {
       width: 100vw;
       height: 100dvh;
@@ -57,112 +89,141 @@
       align-items: center;
       justify-content: center;
       background:
-        radial-gradient(circle at 20% 22%, rgba(37, 99, 235, 0.32), transparent 46%),
-        radial-gradient(circle at 82% 80%, rgba(79, 70, 229, 0.28), transparent 46%),
-        linear-gradient(135deg, #090d16 0%, #0f172a 48%, #1e3a8a 100%);
+        radial-gradient(circle at 15% 15%, rgba(19, 72, 155, 0.09), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(24, 119, 242, 0.08), transparent 45%),
+        #f0f4f9;
       padding: 16px;
     }
+
     .auth-card {
-      background: rgba(255, 255, 255, 0.98);
-      padding: 28px 24px;
-      border-radius: 18px;
+      background: var(--antd-bg-container);
+      padding: 36px 32px 32px;
+      border-radius: 12px;
       width: 100%;
-      max-width: 405px;
-      box-shadow: 0 24px 48px rgba(2, 6, 23, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      max-width: 420px;
+      border: 1px solid #e6ebf1;
+      box-shadow: 0 12px 32px rgba(19, 72, 155, 0.08), 0 2px 6px rgba(0, 0, 0, 0.03);
     }
+
     .auth-card h2 {
       text-align: center;
-      margin-bottom: 4px;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--slate-900);
-      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a202c;
+      letter-spacing: -0.02em;
     }
-    .auth-card h2::before {
-      content: "🛠️";
-      display: block;
-      width: 48px;
-      height: 48px;
-      line-height: 48px;
-      margin: 0 auto 10px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #dbeafe, #bfdbfe);
-      font-size: 23px;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
-    }
+
     .auth-subtitle {
       text-align: center;
-      font-size: 12.5px;
-      color: var(--slate-500);
-      margin-bottom: 18px;
+      font-size: 13.5px;
+      color: var(--antd-text-secondary);
+      margin-bottom: 22px;
     }
+
     .auth-tabs {
       display: flex;
       gap: 6px;
-      margin-bottom: 18px;
-      background: var(--slate-100);
+      margin-bottom: 20px;
+      background: #f4f6f9;
       padding: 4px;
-      border-radius: 10px;
-      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      border: 1px solid #e5e9f0;
     }
+
     .auth-tabs button {
       flex: 1;
-      padding: 9px 10px;
+      padding: 8px 12px;
+      height: 36px;
       border: none;
-      border-radius: 7px;
+      border-radius: 6px;
       font-weight: 600;
       font-size: 13.5px;
       cursor: pointer;
       background: transparent;
-      color: var(--slate-600);
+      color: var(--antd-text-secondary);
       box-shadow: none;
-      transition: all 0.18s ease;
+      transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
     }
+
     .auth-tabs button:hover {
-      background: rgba(255, 255, 255, 0.65);
-      color: var(--slate-900);
+      background: rgba(255, 255, 255, 0.75);
+      color: var(--antd-primary);
     }
+
     .auth-tabs button.active {
       background: #ffffff;
-      color: var(--primary);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      color: var(--antd-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
     }
+
+    .auth-field-group {
+      margin-bottom: 14px;
+    }
+
+    .auth-field-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--antd-text);
+      margin-bottom: 6px;
+    }
+
+    .auth-field-label .req-star {
+      color: var(--antd-error);
+      margin-left: 2px;
+    }
+
     .auth-card input {
       width: 100%;
-      padding: 12px 13px;
-      margin-bottom: 12px;
-      border: 1.5px solid var(--slate-300);
-      border-radius: 10px;
-      font-size: 15px;
-      background: var(--slate-50);
-      color: var(--slate-900);
-      transition: border-color 0.16s, box-shadow 0.16s, background 0.16s;
+      height: 42px;
+      padding: 8px 12px;
+      margin-bottom: 0;
+      border: 1px solid var(--antd-border);
+      border-radius: var(--antd-radius);
+      font-size: 14px;
+      background: #ffffff;
+      color: var(--antd-text);
+      transition: all 0.2s;
     }
+
+    .auth-card input::placeholder {
+      color: #bfbfbf;
+    }
+
+    .auth-card input:hover {
+      border-color: var(--antd-primary);
+    }
+
     .auth-card input:focus {
       outline: none;
-      border-color: var(--primary);
-      background: #ffffff;
-      box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.15);
+      border-color: var(--antd-primary);
+      box-shadow: 0 0 0 2px rgba(19, 72, 155, 0.14);
     }
+
     .auth-submit-btn {
       width: 100%;
-      padding: 13px;
+      height: 44px;
+      padding: 0 16px;
       border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      font-weight: 700;
+      border-radius: var(--antd-radius);
+      background: var(--antd-primary);
+      color: #ffffff;
+      font-weight: 600;
       font-size: 15px;
       cursor: pointer;
-      margin-top: 4px;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
-      transition: transform 0.12s, box-shadow 0.16s;
+      margin-top: 8px;
+      box-shadow: 0 2px 0 rgba(19, 72, 155, 0.12);
+      transition: all 0.2s;
     }
+
     .auth-submit-btn:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      background: var(--antd-primary-hover);
     }
-    .auth-submit-btn:active { transform: scale(0.99); }
+
+    .auth-submit-btn:active {
+      background: var(--antd-primary-active);
+    }
 
     /* ================= GIAO DIỆN CHÍNH ADMIN ================= */
     #admin-app-screen {
@@ -171,17 +232,17 @@
       height: 100dvh;
       overflow: hidden;
       position: relative;
-      background: var(--slate-100);
+      background: var(--antd-bg-layout);
     }
 
-    /* Bảng điều khiển bên trái (PC/Tablet) */
+    /* Bảng điều khiển bên trái (Ant Design Sider) */
     #sidebar {
-      width: 37%;
-      min-width: 370px;
-      max-width: 505px;
+      width: 39%;
+      min-width: 390px;
+      max-width: 530px;
       height: 100%;
-      background: var(--slate-100);
-      border-right: 1px solid var(--slate-300);
+      background: var(--antd-bg-layout);
+      border-right: 1px solid #e5e7eb;
       display: flex;
       flex-direction: column;
       z-index: 1000;
@@ -191,76 +252,98 @@
     /* Header cố định trên cùng của Sidebar */
     .sidebar-top-sticky {
       background: #ffffff;
-      border-bottom: 1px solid var(--slate-200);
-      padding: 11px 14px;
+      border-bottom: 1px solid var(--antd-border-secondary);
+      padding: 12px 16px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
     }
+
     .sidebar-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
+
     .sidebar-title-group {
       display: flex;
       align-items: center;
       gap: 8px;
     }
+
     .sidebar-header h2 {
       font-size: 16px;
-      font-weight: 800;
-      color: var(--slate-900);
+      font-weight: 700;
+      color: var(--antd-text);
+      letter-spacing: -0.015em;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
+
     .sidebar-header h2::before {
-      content: "🗺️";
-      font-size: 16px;
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--antd-primary);
     }
+
     #btn-add-route {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
-      font-weight: 700;
-      padding: 10px 12px;
-      border-radius: 10px;
+      background: var(--antd-primary);
+      color: #ffffff;
+      border: 9px solid var(--antd-primary);
+      height: 38px;
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 0 16px;
+      border-radius: var(--antd-radius);
+      box-shadow: 0 2px 0 rgba(5, 145, 255, 0.1);
     }
+
     #btn-add-route:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      background: var(--antd-primary-hover);
+      border-color: var(--antd-primary-hover);
     }
+
     .admin-user-bar {
       display: flex;
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      color: var(--slate-600);
+      color: var(--antd-text-secondary);
     }
+
     .admin-badge {
-      background: var(--slate-100);
-      border: 1px solid var(--slate-200);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      color: var(--slate-700);
+      background: #f5f7fa;
+      border: 1px solid #e4e7ed;
+      padding: 3px 10px;
+      border-radius: var(--antd-radius);
+      font-size: 12px;
+      color: var(--antd-text);
+      font-weight: 500;
     }
+
     .btn-logout-mini {
-      padding: 4px 10px;
+      padding: 3px 10px;
+      height: 26px;
       min-height: auto;
-      font-size: 11.5px;
-      background: var(--danger-soft);
-      color: var(--danger);
-      border: 1px solid #fecaca;
-      border-radius: 7px;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--antd-error);
+      border: 1px solid var(--antd-error-border);
+      border-radius: var(--antd-radius);
       flex: none;
     }
+
     .btn-logout-mini:hover {
-      background: var(--danger);
+      background: var(--antd-error);
       color: #ffffff;
-      border-color: var(--danger);
+      border-color: var(--antd-error);
     }
 
     /* Vùng nội dung cuộn bên trong Sidebar */
@@ -268,10 +351,10 @@
       flex: 1;
       overflow-y: auto;
       overflow-anchor: none;
-      padding: 12px 14px 20px;
+      padding: 12px 16px 24px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 12px;
       -webkit-overflow-scrolling: touch;
     }
 
@@ -281,31 +364,32 @@
       min-width: 0;
       height: 100%;
       position: relative;
-      background: #e2e8f0;
+      background: #e5e7eb;
     }
     #map { width: 100%; height: 100%; }
 
     /* Thanh chuyển đổi nhanh trên thiết bị di động */
     .mobile-view-bar {
       display: none;
-      background: var(--slate-900);
+      background: #0f2952;
       padding: 6px 10px;
       gap: 6px;
       z-index: 1100;
       height: 46px;
       align-items: center;
       flex-shrink: 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
     .mobile-view-bar button {
-      padding: 7px 10px;
+      padding: 6px 10px;
+      height: 34px;
       min-height: 34px;
       font-size: 12.5px;
       font-weight: 600;
-      background: var(--slate-800);
-      color: #cbd5e1;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--antd-radius);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -315,10 +399,9 @@
     #btn-view-map::before { content: "🗺️"; font-size: 13px; }
     #btn-view-panel::before { content: "🎛️"; font-size: 13px; }
     .mobile-view-bar button.active-tab {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: #60a5fa;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      background: #ffffff;
+      color: var(--antd-primary);
+      border-color: #ffffff;
     }
 
     /* Nút xác định vị trí hiện tại nổi trên bản đồ */
@@ -327,26 +410,25 @@
       top: 12px;
       right: 12px;
       z-index: 1000;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      color: var(--slate-900);
-      border: 1.5px solid var(--slate-300);
-      border-radius: 999px;
-      padding: 8px 14px;
+      background: #ffffff;
+      color: var(--antd-text);
+      border: 1px solid var(--antd-border);
+      border-radius: var(--antd-radius);
+      height: 36px;
+      padding: 0 14px;
       font-size: 12.5px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
       display: inline-flex;
       align-items: center;
       gap: 6px;
       flex: none;
     }
     .btn-locate-map:hover {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-      color: var(--primary-hover);
+      background: var(--antd-primary-bg);
+      border-color: var(--antd-primary);
+      color: var(--antd-primary);
     }
 
     /* Thanh thông báo chế độ sửa đường line nổi trên bản đồ */
@@ -356,28 +438,26 @@
       left: 12px;
       right: 155px;
       z-index: 1000;
-      background: rgba(15, 23, 42, 0.93);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(17, 24, 39, 0.94);
       color: #ffffff;
-      border-left: 4px solid #f59e0b;
-      border-radius: 10px;
+      border-left: 4px solid #faad14;
+      border-radius: var(--antd-radius);
       padding: 8px 12px;
       font-size: 12px;
       line-height: 1.45;
-      max-width: 520px;
-      box-shadow: 0 8px 20px rgba(2, 6, 23, 0.3);
+      max-width: 560px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
     /* Responsive cho Tablet (<= 1024px) */
     @media (max-width: 1024px) {
       #sidebar {
-        width: 45%;
-        min-width: 325px;
+        width: 46%;
+        min-width: 345px;
       }
     }
 
-    /* Responsive cho Mobile (<= 768px) — Map ở phía trên, Bảng điều khiển dạng Bottom Sheet phía dưới */
+    /* Responsive cho Mobile (<= 768px) */
     @media (max-width: 768px) {
       #admin-app-screen {
         flex-direction: column;
@@ -400,17 +480,17 @@
         height: calc((100dvh - 46px) * 0.57 + 10px);
         margin-top: -10px;
         border-right: none;
-        border-top: 1px solid var(--slate-200);
-        border-radius: 16px 16px 0 0;
-        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.14);
+        border-top: 1px solid #e5e7eb;
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
       }
       #sidebar::before {
         content: "";
         display: block;
-        width: 38px;
+        width: 36px;
         height: 4px;
         border-radius: 999px;
-        background: var(--slate-300);
+        background: #d9d9d9;
         margin: 7px auto 0;
         flex: none;
       }
@@ -445,13 +525,13 @@
       .btn-locate-map {
         top: 10px;
         right: 10px;
-        padding: 7px 12px;
+        padding: 0 12px;
         font-size: 12px;
       }
       button {
-        min-height: 40px;
+        min-height: 38px;
       }
-      .btn-mini-inline, .btn-logout-mini, .btn-rename-route, .btn-delete-selective, .btn-delete-route, .btn-rename-stop, .btn-remove-stop, .btn-edit-info-mini, .btn-endpoint-quick, .btn-close-box {
+      .btn-mini-inline, .btn-logout-mini, .btn-rename-route, .btn-delete-selective, .btn-delete-route, .btn-delete-dir-mini, .btn-rename-stop, .btn-remove-stop, .btn-edit-info-mini, .btn-endpoint-quick, .btn-close-box, .btn-stop-nudge {
         min-height: auto !important;
       }
       input[type="text"], input[type="search"], textarea {
@@ -459,85 +539,168 @@
       }
     }
 
-    /* ================= HỆ THỐNG NÚT BẤM THỐNG NHẤT ================= */
+    /* ================= HỆ THỐNG NÚT BẤM ANT DESIGN ================= */
     .btn-group { display: flex; flex-direction: column; gap: 8px; }
     .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .grid-2-btns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .grid-3-btns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
     button {
-      padding: 9px 12px;
+      height: 36px;
+      padding: 0 12px;
       border: 1px solid transparent;
-      border-radius: 9px;
+      border-radius: var(--antd-radius);
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
-      transition: all 0.16s ease;
-      background: var(--primary);
-      color: #fff;
+      transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+      background: var(--antd-primary);
+      color: #ffffff;
       flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      line-height: 1;
+      user-select: none;
     }
-    button:hover { background: var(--primary-hover); }
-    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button:hover {
+      background: var(--antd-primary-hover);
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
 
+    /* Ant Design Default Button */
     button.secondary {
       background: #ffffff;
-      color: var(--slate-700);
-      border-color: var(--slate-300);
+      color: var(--antd-text);
+      border-color: var(--antd-border);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.015);
     }
     button.secondary:hover {
-      background: var(--slate-50);
-      border-color: #94a3b8;
-      color: var(--slate-900);
+      background: #ffffff;
+      border-color: var(--antd-primary);
+      color: var(--antd-primary);
     }
 
+    /* Ant Design Ghost / Soft Primary Button */
     button.soft-primary {
-      background: var(--primary-soft);
-      color: var(--primary-hover);
-      border-color: var(--primary-border);
+      background: #ffffff;
+      color: var(--antd-primary);
+      border-color: var(--antd-primary);
     }
     button.soft-primary:hover {
-      background: #dbeafe;
-      border-color: #93c5fd;
+      background: var(--antd-primary-bg);
+      border-color: var(--antd-primary-hover);
+      color: var(--antd-primary-hover);
     }
 
+    /* Ant Design Warning Ghost Button */
     button.soft-warning {
-      background: var(--warning-soft);
-      color: var(--warning-hover);
-      border-color: var(--warning-border);
+      background: #ffffff;
+      color: var(--antd-warning);
+      border-color: #fbbf24;
     }
     button.soft-warning:hover {
-      background: #fef3c7;
-      border-color: #fcd34d;
+      background: var(--antd-warning-bg);
+      border-color: var(--antd-warning);
+      color: var(--antd-warning-hover);
     }
 
-    button.success { background: var(--success); color: #fff; }
-    button.success:hover { background: var(--success-hover); }
+    button.soft-violet {
+      background: var(--antd-purple-bg);
+      color: var(--antd-purple);
+      border-color: var(--antd-purple-border);
+    }
+    button.soft-violet:hover {
+      background: #efdbff;
+      border-color: var(--antd-purple);
+    }
 
-    button.warning { background: var(--warning); color: #fff; }
-    button.warning:hover { background: var(--warning-hover); }
+    button.success {
+      background: var(--antd-success);
+      border-color: var(--antd-success);
+      color: #ffffff;
+    }
+    button.success:hover {
+      background: var(--antd-success-hover);
+      border-color: var(--antd-success-hover);
+    }
 
-    button.danger { background: var(--danger); color: #fff; }
-    button.danger:hover { background: var(--danger-hover); }
+    button.warning {
+      background: var(--antd-warning);
+      border-color: var(--antd-warning);
+      color: #ffffff;
+    }
+    button.warning:hover {
+      background: var(--antd-warning-hover);
+      border-color: var(--antd-warning-hover);
+    }
 
-    button.indigo { background: var(--indigo); color: #fff; }
-    button.indigo:hover { background: var(--indigo-hover); }
+    /* Ant Design Danger Ghost / Solid */
+    button.danger {
+      background: #ffffff;
+      color: var(--antd-error);
+      border-color: var(--antd-error);
+    }
+    button.danger:hover {
+      background: var(--antd-error);
+      color: #ffffff;
+      border-color: var(--antd-error);
+    }
+
+    button.indigo {
+      background: var(--antd-blue-link);
+      border-color: var(--antd-blue-link);
+      color: #ffffff;
+    }
+    button.indigo:hover {
+      background: #1565d8;
+      border-color: #1565d8;
+    }
 
     button.active-mode {
-      outline: 2px solid #f59e0b;
-      background: var(--warning-hover) !important;
+      outline: 2px solid #faad14;
+      background: var(--antd-warning-hover) !important;
       color: #ffffff !important;
-      border-color: var(--warning-hover) !important;
+      border-color: var(--antd-warning-hover) !important;
     }
 
-    /* ================= CARD CHUẨN CHO CÁC KHU VỰC TRONG SIDEBAR ================= */
+    /* Nút hành động chính (Gửi & Đồng bộ) */
+    .btn-primary-dispatch {
+      width: 100%;
+      height: 40px;
+      padding: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: var(--antd-radius);
+      background: var(--antd-primary);
+      border-color: var(--antd-primary);
+      color: #ffffff;
+      box-shadow: 0 2px 0 rgba(19, 72, 155, 0.14);
+    }
+    .btn-primary-dispatch:hover {
+      background: var(--antd-primary-hover);
+      border-color: var(--antd-primary-hover);
+    }
+
+    /* ================= ANT DESIGN CARD & FORM INPUT ================= */
     .ui-card {
-      background: #ffffff;
-      border: 1px solid var(--slate-200);
-      border-radius: 12px;
-      padding: 12px 13px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      background: var(--antd-bg-container);
+      border: 1px solid #e6e8ec;
+      border-radius: var(--antd-radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--antd-shadow-card);
       font-size: 13px;
     }
     .ui-card-header {
@@ -545,23 +708,24 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .ui-card-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--slate-900);
+      color: #111827;
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
+    /* Ant Design Alert / Warning Box */
     .edit-line-box {
-      background: var(--warning-soft);
-      border: 1px solid #fcd34d;
-      border-left: 4px solid #f59e0b;
-      border-radius: 10px;
-      padding: 10px 11px;
+      background: var(--antd-warning-bg);
+      border: 1px solid var(--antd-warning-border);
+      border-left: 4px solid #faad14;
+      border-radius: var(--antd-radius);
+      padding: 10px 12px;
       font-size: 12.5px;
       display: flex;
       flex-direction: column;
@@ -569,77 +733,113 @@
     }
     .edit-line-tips {
       margin-left: 16px;
-      color: #78350f;
+      color: #614700;
       line-height: 1.5;
+    }
+    .edit-line-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #ffffff;
+      border: 1px solid var(--antd-warning-border);
+      border-radius: var(--antd-radius);
+      font-size: 12px;
+      color: #614700;
+    }
+    .edit-line-subbar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .edit-line-subbar input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--antd-primary);
+      cursor: pointer;
     }
 
     /* Cảnh báo có thay đổi chưa đồng bộ */
     .unsynced-banner {
-      background: var(--warning-soft);
-      border: 1px solid #f59e0b;
-      border-left: 4px solid #d97706;
-      color: #92400e;
-      border-radius: 10px;
-      padding: 9px 11px;
+      background: var(--antd-warning-bg);
+      border: 1px solid var(--antd-warning-border);
+      border-left: 4px solid #faad14;
+      color: #614700;
+      border-radius: var(--antd-radius);
+      padding: 8px 10px;
       font-size: 12px;
-      line-height: 1.45;
+      line-height: 1.4;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
+    /* Ant Design Form Error Explain */
     .inline-validation-error {
-      color: var(--danger);
+      color: var(--antd-error);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
       margin-top: -4px;
       margin-bottom: 8px;
-      line-height: 1.35;
+      line-height: 1.4;
     }
 
+    /* Ant Design Input & Textarea */
     input[type="text"], input[type="search"], textarea {
       width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--slate-300);
-      border-radius: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--antd-border);
+      border-radius: var(--antd-radius);
       margin-top: 4px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       font-size: 13.5px;
       font-family: inherit;
-      background: var(--slate-50);
-      color: var(--slate-900);
-      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      background: #ffffff;
+      color: var(--antd-text);
+      transition: all 0.2s;
+    }
+    input[type="text"], input[type="search"] {
+      height: 38px;
+    }
+    input[type="text"]::placeholder, input[type="search"]::placeholder, textarea::placeholder {
+      color: #bfbfbf;
+    }
+    input[type="text"]:hover, input[type="search"]:hover, textarea:hover {
+      border-color: var(--antd-primary);
     }
     input[type="text"]:focus, input[type="search"]:focus, textarea:focus {
       outline: none;
-      border-color: var(--primary);
+      border-color: var(--antd-primary);
       background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 2px rgba(19, 72, 155, 0.14);
     }
     input.input-error {
-      border-color: var(--danger) !important;
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
+      border-color: var(--antd-error) !important;
+      box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.14) !important;
     }
 
     .info-metric {
       background: #ffffff;
-      border: 1px solid var(--primary-border);
-      border-left: 4px solid var(--primary);
-      padding: 11px 12px;
-      border-radius: 12px;
+      border: 1px solid #e6e8ec;
+      border-left: 4px solid var(--antd-primary);
+      padding: 12px 14px;
+      border-radius: var(--antd-radius-lg);
       font-size: 13px;
       line-height: 1.55;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--antd-shadow-card);
     }
 
     .route-desc-box {
       margin-top: 8px;
       padding: 8px 10px;
-      background: var(--slate-50);
-      border: 1px solid var(--slate-200);
-      border-radius: 8px;
+      background: #fafafa;
+      border: 1px solid var(--antd-border-secondary);
+      border-radius: var(--antd-radius);
       font-size: 12.5px;
-      color: var(--slate-700);
+      color: var(--antd-text-secondary);
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
@@ -654,33 +854,34 @@
     }
     .btn-edit-info-mini {
       flex: none;
+      height: 24px;
       min-height: auto;
-      padding: 4px 9px;
+      padding: 0 8px;
       font-size: 11px;
-      background: #f3e8ff;
-      color: #6b21a8;
-      border: 1px solid #d8b4fe;
-      border-radius: 6px;
+      background: var(--antd-purple-bg);
+      color: var(--antd-purple);
+      border: 1px solid var(--antd-purple-border);
+      border-radius: 4px;
       white-space: nowrap;
     }
     .btn-edit-info-mini:hover {
-      background: #7e22ce;
+      background: var(--antd-purple);
       color: #ffffff;
-      border-color: #7e22ce;
+      border-color: var(--antd-purple);
     }
 
     .nearest-banner {
-      background: var(--success-soft);
-      border: 1px solid #bbf7d0;
-      border-left: 4px solid var(--success);
-      padding: 9px 11px;
-      border-radius: 10px;
+      background: var(--antd-success-bg);
+      border: 1px solid var(--antd-success-border);
+      border-left: 4px solid var(--antd-success);
+      padding: 9px 12px;
+      border-radius: var(--antd-radius);
       font-size: 12.5px;
       line-height: 1.45;
-      color: #14532d;
+      color: #135200;
     }
 
-    /* ================= DANH SÁCH LỘ TRÌNH ĐÃ TẠO & Ô TÌM KIẾM NHANH ================= */
+    /* ================= DANH SÁCH LỘ TRÌNH ĐÃ TẠO ================= */
     .saved-routes-box {
       display: flex;
       flex-direction: column;
@@ -689,17 +890,14 @@
     .compact-search-input {
       margin-top: 0 !important;
       margin-bottom: 0 !important;
-      padding: 8px 11px !important;
+      height: 36px !important;
+      padding: 6px 11px !important;
       font-size: 13px !important;
-      background: var(--slate-50);
-    }
-    .compact-search-input:focus {
-      background: #ffffff;
     }
     .saved-routes-list {
       list-style: none;
-      border: 1px solid var(--slate-200);
-      border-radius: 9px;
+      border: 1px solid #e6e8ec;
+      border-radius: var(--antd-radius);
       max-height: 185px;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -708,20 +906,20 @@
       background: #ffffff;
     }
     .saved-routes-list li {
-      padding: 9px 11px;
-      border-bottom: 1px solid var(--slate-100);
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--antd-border-secondary);
       display: flex;
       flex-direction: column;
       gap: 5px;
       font-size: 13px;
       cursor: pointer;
-      transition: background 0.14s ease;
+      transition: background 0.16s ease;
     }
     .saved-routes-list li:last-child { border-bottom: none; }
-    .saved-routes-list li:hover { background: var(--slate-50); }
+    .saved-routes-list li:hover { background: #fafafa; }
     .saved-routes-list li.selected {
-      background: var(--primary-soft);
-      border-left: 4px solid var(--primary);
+      background: var(--antd-primary-bg);
+      border-left: 3px solid var(--antd-primary);
     }
     .route-card-top {
       display: flex;
@@ -731,7 +929,7 @@
     }
     .route-card-title {
       font-weight: 700;
-      color: var(--slate-900);
+      color: #111827;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -741,20 +939,22 @@
     .route-dist-pill {
       font-size: 11px;
       font-weight: 600;
-      color: var(--slate-600);
-      background: var(--slate-100);
-      padding: 2px 8px;
-      border-radius: 999px;
+      color: var(--antd-text-secondary);
+      background: #f5f5f5;
+      border: 1px solid #e8e8e8;
+      padding: 1px 8px;
+      border-radius: 4px;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .saved-routes-list li.selected .route-dist-pill {
-      background: #dbeafe;
-      color: var(--primary-hover);
+      background: #ffffff;
+      border-color: var(--antd-primary-border);
+      color: var(--antd-primary);
     }
     .route-card-desc-preview {
       font-size: 11.5px;
-      color: var(--slate-600);
+      color: var(--antd-text-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -768,7 +968,7 @@
     }
     .route-client-meta {
       font-size: 11.5px;
-      color: var(--slate-500);
+      color: var(--antd-text-tertiary);
       min-width: 0;
       flex: 1;
     }
@@ -780,94 +980,117 @@
     }
     .btn-rename-route {
       flex: none;
+      height: 24px;
       min-height: auto;
-      padding: 4px 8px;
+      padding: 0 8px;
       font-size: 11px;
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #bae6fd;
-      border-radius: 6px;
+      background: #ffffff;
+      color: var(--antd-primary);
+      border: 1px solid var(--antd-primary-border);
+      border-radius: 4px;
       white-space: nowrap;
     }
-    .btn-rename-route:hover { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+    .btn-rename-route:hover { background: var(--antd-primary); color: #ffffff; border-color: var(--antd-primary); }
     .btn-delete-selective {
       flex: none;
+      height: 24px;
       min-height: auto;
-      padding: 4px 8px;
+      padding: 0 8px;
       font-size: 11px;
-      background: #ffedd5;
-      color: #c2410c;
-      border: 1px solid #fed7aa;
-      border-radius: 6px;
+      background: var(--antd-warning-bg);
+      color: var(--antd-warning-hover);
+      border: 1px solid var(--antd-warning-border);
+      border-radius: 4px;
       white-space: nowrap;
     }
-    .btn-delete-selective:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+    .btn-delete-selective:hover { background: var(--antd-warning); color: #ffffff; border-color: var(--antd-warning); }
     .btn-delete-route {
       flex: none;
+      height: 24px;
       min-height: auto;
-      padding: 4px 8px;
+      padding: 0 8px;
       font-size: 11px;
-      background: var(--danger-soft);
-      color: var(--danger);
-      border: 1px solid #fecaca;
-      border-radius: 6px;
+      background: var(--antd-error-bg);
+      color: var(--antd-error);
+      border: 1px solid var(--antd-error-border);
+      border-radius: 4px;
       white-space: nowrap;
     }
-    .btn-delete-route:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+    .btn-delete-route:hover { background: var(--antd-error); color: #ffffff; border-color: var(--antd-error); }
 
     /* ================= KHU VỰC THAO TÁC LỘ TRÌNH ĐANG MỞ ================= */
     .workspace-toolbar {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 12px;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--antd-border-secondary);
+    }
+    .toolbar-group:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .toolbar-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .toolbar-section-label {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--slate-500);
+      letter-spacing: 0.04em;
+      color: var(--antd-text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
     /* Thanh nhập tên nhanh cho Điểm đầu A và Điểm cuối B */
     .endpoint-quick-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 7px;
-      background: var(--slate-50);
-      border: 1px dashed var(--slate-300);
-      border-radius: 9px;
+      gap: 8px;
+      background: #fafafa;
+      border: 1px dashed var(--antd-border);
+      border-radius: var(--antd-radius);
       padding: 8px;
     }
     .btn-endpoint-quick {
-      padding: 7px 8px;
+      height: 32px;
+      padding: 0 8px;
       font-size: 11.5px;
-      border-radius: 7px;
+      border-radius: 4px;
       font-weight: 600;
       justify-content: center;
       text-align: center;
-      line-height: 1.25;
+      line-height: 1.2;
     }
     .btn-endpoint-quick.start-q {
-      background: #f0fdf4;
-      color: #15803d;
-      border: 1px solid #86efac;
+      background: var(--antd-success-bg);
+      color: var(--antd-success-hover);
+      border: 1px solid var(--antd-success-border);
     }
     .btn-endpoint-quick.start-q:hover {
-      background: #dcfce7;
+      background: #d9f7be;
     }
     .btn-endpoint-quick.end-q {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fca5a5;
+      background: var(--antd-error-bg);
+      color: var(--antd-error-hover);
+      border: 1px solid var(--antd-error-border);
     }
     .btn-endpoint-quick.end-q:hover {
-      background: #fee2e2;
+      background: #ffccc7;
     }
     .btn-endpoint-quick.done-q {
       background: #ffffff;
-      color: var(--slate-600);
-      border-color: var(--slate-200);
+      color: var(--antd-text-secondary);
+      border-color: var(--antd-border);
     }
 
     /* Danh sách điểm dừng */
@@ -878,8 +1101,8 @@
     }
     #stop-list {
       list-style: none;
-      border: 1px solid var(--slate-200);
-      border-radius: 9px;
+      border: 1px solid #e6e8ec;
+      border-radius: var(--antd-radius);
       overflow-y: auto;
       overscroll-behavior: contain;
       overflow-anchor: none;
@@ -888,17 +1111,17 @@
       background: #ffffff;
     }
     #stop-list:empty::after {
-      content: "Chưa có điểm dừng nào. Nhấn '+ Thêm điểm dừng', đặt tên điểm đầu/cuối A-B hoặc 'Nhập điểm dừng' từ Excel.";
+      content: "Chưa có điểm dừng nào. Nhấn '+ Thêm điểm dừng', đặt tên điểm đầu/cuối A-B hoặc 'Nhập điểm dừng'.";
       display: block;
-      padding: 16px 12px;
+      padding: 18px 12px;
       text-align: center;
-      color: var(--slate-500);
+      color: var(--antd-text-tertiary);
       font-size: 12.5px;
       line-height: 1.45;
     }
     #stop-list li {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--slate-100);
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--antd-border-secondary);
       cursor: pointer;
       display: flex;
       justify-content: space-between;
@@ -908,103 +1131,122 @@
       transition: background 0.14s ease;
     }
     #stop-list li:last-child { border-bottom: none; }
-    #stop-list li:hover { background: var(--primary-soft); }
+    #stop-list li:hover { background: var(--antd-primary-bg); }
     #stop-list li.endpoint-row-start {
-      background: #f0fdf4;
+      background: var(--antd-success-bg);
     }
     #stop-list li.endpoint-row-end {
-      background: #fef2f2;
+      background: var(--antd-error-bg);
     }
     .endpoint-tag {
       display: inline-block;
       font-size: 10.5px;
       font-weight: 700;
-      padding: 1.5px 6px;
-      border-radius: 999px;
+      padding: 1px 6px;
+      border-radius: 4px;
       margin-right: 4px;
       vertical-align: middle;
     }
     .endpoint-tag.start-tag {
-      background: #dcfce7;
-      color: #15803d;
-      border: 1px solid #86efac;
+      background: #ffffff;
+      color: var(--antd-success-hover);
+      border: 1px solid var(--antd-success-border);
     }
     .endpoint-tag.end-tag {
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fca5a5;
+      background: #ffffff;
+      color: var(--antd-error-hover);
+      border: 1px solid var(--antd-error-border);
     }
     .stop-right-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
     .badge {
-      background: var(--primary-soft);
-      color: var(--primary-hover);
-      border: 1px solid var(--primary-border);
-      padding: 2px 8px;
-      border-radius: 999px;
+      background: var(--antd-primary-bg);
+      color: var(--antd-primary);
+      border: 1px solid var(--antd-primary-border);
+      padding: 1px 7px;
+      border-radius: 4px;
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
     }
     .badge.na-badge {
-      background: var(--slate-100);
-      color: var(--slate-500);
-      border-color: var(--slate-200);
+      background: #f5f5f5;
+      color: var(--antd-text-tertiary);
+      border-color: #e8e8e8;
+    }
+    .btn-stop-nudge {
+      flex: none;
+      min-height: auto;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 4px;
+      background: var(--antd-purple-bg);
+      color: var(--antd-purple);
+      border: 1px solid var(--antd-purple-border);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .btn-stop-nudge:hover {
+      background: var(--antd-purple);
+      color: #ffffff;
+      border-color: var(--antd-purple);
     }
     .btn-rename-stop {
       flex: none;
       min-height: auto;
-      width: 25px;
-      height: 25px;
+      width: 24px;
+      height: 24px;
       padding: 0;
-      border-radius: 50%;
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #bae6fd;
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--antd-primary);
+      border: 1px solid var(--antd-primary-border);
       font-size: 11.5px;
       line-height: 1;
     }
     .btn-rename-stop:hover {
-      background: #0284c7;
+      background: var(--antd-primary);
       color: #ffffff;
-      border-color: #0284c7;
+      border-color: var(--antd-primary);
     }
     .btn-remove-stop {
       flex: none;
       min-height: auto;
-      width: 25px;
-      height: 25px;
+      width: 24px;
+      height: 24px;
       padding: 0;
-      border-radius: 50%;
-      background: var(--danger-soft);
-      color: var(--danger);
-      border: 1px solid #fecaca;
+      border-radius: 4px;
+      background: var(--antd-error-bg);
+      color: var(--antd-error);
+      border: 1px solid var(--antd-error-border);
       font-weight: 700;
       font-size: 13px;
       line-height: 1;
     }
     .btn-remove-stop:hover {
-      background: var(--danger);
+      background: var(--antd-error);
       color: #ffffff;
-      border-color: var(--danger);
+      border-color: var(--antd-error);
     }
 
     /* ================= KHUNG BIỂU ĐỒ ĐỘ CAO ================= */
     .elevation-card {
       background: #ffffff;
-      border: 1px solid var(--slate-200);
-      border-left: 4px solid var(--primary);
-      border-radius: 12px;
-      padding: 11px 12px;
+      border: 1px solid #e6e8ec;
+      border-left: 4px solid var(--antd-primary);
+      border-radius: var(--antd-radius-lg);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       flex: none;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--antd-shadow-card);
     }
     .elevation-card-header {
       display: flex;
@@ -1015,24 +1257,25 @@
     .elevation-card-title {
       font-size: 13.5px;
       font-weight: 700;
-      color: var(--slate-900);
+      color: #111827;
       display: flex;
       align-items: center;
       gap: 5px;
     }
     .btn-mini-inline {
       flex: none !important;
+      height: 26px !important;
       min-height: auto !important;
-      padding: 4px 9px;
+      padding: 0 9px;
       font-size: 11.5px;
-      border-radius: 7px;
-      background: var(--slate-100);
-      color: var(--slate-700);
-      border: 1px solid var(--slate-200);
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--antd-text-secondary);
+      border: 1px solid var(--antd-border);
     }
     .btn-mini-inline:hover {
-      background: var(--slate-200);
-      color: var(--slate-900);
+      border-color: var(--antd-primary);
+      color: var(--antd-primary);
     }
     .elevation-stats-row {
       display: grid;
@@ -1040,28 +1283,28 @@
       gap: 6px;
     }
     .ele-stat-box {
-      background: var(--slate-50);
-      border: 1px solid var(--slate-200);
-      border-radius: 8px;
-      padding: 5px 6px;
+      background: #fafafa;
+      border: 1px solid var(--antd-border-secondary);
+      border-radius: var(--antd-radius);
+      padding: 6px;
       text-align: center;
     }
     .ele-stat-label {
-      font-size: 10px;
-      color: var(--slate-500);
+      font-size: 10.5px;
+      color: var(--antd-text-tertiary);
       display: block;
     }
     .ele-stat-val {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: var(--slate-900);
+      color: #111827;
     }
     .elevation-chart-container {
       position: relative;
       width: 100%;
-      background: var(--slate-50);
-      border: 1px solid var(--slate-200);
-      border-radius: 8px;
+      background: #fafafa;
+      border: 1px solid var(--antd-border-secondary);
+      border-radius: var(--antd-radius);
       padding: 4px;
       user-select: none;
       touch-action: pan-y;
@@ -1074,7 +1317,7 @@
     }
     .elevation-hover-info {
       font-size: 11.5px;
-      color: var(--primary-hover);
+      color: var(--antd-primary);
       font-weight: 600;
       min-height: 17px;
       display: flex;
@@ -1099,11 +1342,11 @@
       cursor: pointer;
     }
     .marker-a { background: #16a34a; }
-    .marker-b { background: #dc2626; }
-    .marker-candidate { background: #f59e0b; cursor: pointer; }
-    .marker-selected { outline: 4px solid #2563eb; transform: scale(1.15); }
+    .marker-b { background: #ff4d4f; }
+    .marker-candidate { background: #faad14; cursor: pointer; }
+    .marker-selected { outline: 4px solid #13489b; transform: scale(1.15); }
     .marker-stop {
-      background: #7c3aed;
+      background: #722ed1;
       color: #fff;
       width: 24px;
       height: 24px;
@@ -1116,6 +1359,31 @@
       border: 2px solid #fff;
       box-shadow: 0 2px 5px rgba(0,0,0,0.35);
     }
+    .marker-stop-editable {
+      background: #722ed1;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      border: 2.5px solid #ffffff;
+      outline: 2.5px dashed #faad14;
+      box-shadow: 0 3px 10px rgba(114, 46, 209, 0.55);
+      cursor: grab;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .marker-stop-editable:hover {
+      transform: scale(1.18);
+      background: #531dab;
+      outline-color: #ffffff;
+    }
+    .marker-stop-editable:active {
+      cursor: grabbing;
+    }
 
     /* Các điểm neo khi sửa đường line trực tiếp trên map */
     .line-edit-vertex {
@@ -1123,14 +1391,14 @@
       height: 15px;
       border-radius: 50%;
       background: #ffffff;
-      border: 3px solid #2563eb;
+      border: 3px solid #13489b;
       box-shadow: 0 2px 6px rgba(0,0,0,0.45);
       cursor: grab;
       transition: transform 0.1s;
     }
     .line-edit-vertex:hover {
       transform: scale(1.22);
-      border-color: #f59e0b;
+      border-color: #faad14;
     }
     .line-edit-endpoint {
       width: 30px;
@@ -1143,7 +1411,7 @@
       align-items: center;
       justify-content: center;
       border: 2.5px solid #ffffff;
-      outline: 2.5px dashed #f59e0b;
+      outline: 2.5px dashed #faad14;
       box-shadow: 0 2px 8px rgba(0,0,0,0.45);
       cursor: grab;
     }
@@ -1151,7 +1419,7 @@
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: rgba(37, 99, 235, 0.85);
+      background: rgba(19, 72, 155, 0.88);
       color: #ffffff;
       border: 1.5px solid #ffffff;
       font-size: 11px;
@@ -1167,44 +1435,42 @@
     .line-edit-midpoint:hover {
       opacity: 1;
       transform: scale(1.25);
-      background: #f59e0b;
+      background: #faad14;
     }
 
-    /* ================= MODAL THÍCH NGHI ĐA MÀN HÌNH ================= */
+    /* ================= ANT DESIGN MODAL ================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.58);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 2000;
-      padding: 14px;
+      padding: 16px;
     }
     .modal {
-      background: #fff;
-      padding: 20px;
-      border-radius: 16px;
+      background: #ffffff;
+      padding: 20px 24px;
+      border-radius: 8px;
       width: 100%;
-      max-width: 465px;
+      max-width: 470px;
       max-height: 90dvh;
       overflow-y: auto;
-      box-shadow: 0 22px 44px rgba(2, 6, 23, 0.28);
+      box-shadow: var(--antd-shadow);
     }
     .modal h3 {
-      margin-bottom: 10px;
-      font-size: 16.5px;
-      font-weight: 800;
-      color: var(--slate-900);
-      padding-bottom: 9px;
-      border-bottom: 1px solid var(--slate-100);
+      margin-bottom: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--antd-border-secondary);
     }
     .modal-footer-btns {
       display: flex;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 12px;
       flex-wrap: wrap;
     }
     .modal-footer-btns button { flex: 1; min-width: 105px; }
@@ -1216,9 +1482,9 @@
     }
     .user-count-hint {
       font-size: 12px;
-      color: var(--primary);
+      color: var(--antd-primary);
       font-weight: 600;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     /* Danh sách chọn máy xóa có thanh tìm kiếm */
@@ -1227,9 +1493,9 @@
       justify-content: space-between;
       align-items: center;
       padding: 8px 10px;
-      background: var(--slate-100);
-      border: 1px solid var(--slate-200);
-      border-radius: 8px 8px 0 0;
+      background: #fafafa;
+      border: 1px solid var(--antd-border);
+      border-radius: var(--antd-radius) var(--antd-radius) 0 0;
       font-size: 12.5px;
     }
     .selective-toolbar label {
@@ -1238,12 +1504,12 @@
       gap: 6px;
       cursor: pointer;
       font-weight: 600;
-      color: var(--slate-700);
+      color: var(--antd-text);
     }
     .selective-client-list {
-      border: 1px solid var(--slate-200);
+      border: 1px solid var(--antd-border);
       border-top: none;
-      border-radius: 0 0 8px 8px;
+      border-radius: 0 0 var(--antd-radius) var(--antd-radius);
       max-height: 220px;
       overflow-y: auto;
       margin-bottom: 10px;
@@ -1254,33 +1520,34 @@
       align-items: center;
       justify-content: space-between;
       padding: 9px 10px;
-      border-bottom: 1px solid var(--slate-100);
+      border-bottom: 1px solid var(--antd-border-secondary);
       cursor: pointer;
       font-size: 13.5px;
       transition: background 0.12s;
     }
     .selective-client-item:last-child { border-bottom: none; }
-    .selective-client-item:hover { background: #fff7ed; }
-    .selective-client-item.checked-row { background: #ffedd5; }
+    .selective-client-item:hover { background: var(--antd-warning-bg); }
+    .selective-client-item.checked-row { background: #fff1b8; }
     .selective-client-left {
       display: flex;
       align-items: center;
       gap: 9px;
       font-weight: 600;
-      color: var(--slate-900);
+      color: #111827;
     }
     .selective-client-left input[type="checkbox"] {
       width: 16px;
       height: 16px;
-      accent-color: #ea580c;
+      accent-color: var(--antd-warning);
       cursor: pointer;
     }
     .client-status-pill {
       font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #dcfce7;
-      color: #15803d;
+      padding: 1px 8px;
+      border-radius: 4px;
+      background: var(--antd-success-bg);
+      border: 1px solid var(--antd-success-border);
+      color: var(--antd-success-hover);
       font-weight: 600;
     }
     .btn-close-box {
@@ -1289,23 +1556,23 @@
       width: 26px;
       height: 26px;
       padding: 0;
-      border-radius: 50%;
-      background: var(--slate-100);
-      color: var(--slate-600);
-      border: 1px solid var(--slate-200);
+      border-radius: 4px;
+      background: #fafafa;
+      color: var(--antd-text-secondary);
+      border: 1px solid var(--antd-border);
       font-size: 16px;
       font-weight: 700;
       line-height: 1;
     }
     .btn-close-box:hover {
-      background: var(--danger-soft);
-      color: var(--danger);
-      border-color: #fecaca;
+      background: var(--antd-error-bg);
+      color: var(--antd-error);
+      border-color: var(--antd-error-border);
     }
     .sync-existing-box {
-      background: var(--primary-soft);
-      border: 1px solid var(--primary-border);
-      border-radius: 10px;
+      background: var(--antd-primary-bg);
+      border: 1px solid var(--antd-primary-border);
+      border-radius: var(--antd-radius);
       padding: 10px;
       margin-bottom: 12px;
     }
@@ -1316,71 +1583,85 @@
       margin-bottom: 7px;
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--primary-hover);
+      color: var(--antd-primary);
     }
     .sync-existing-box .selective-toolbar {
-      background: #dbeafe;
-      border-color: #93c5fd;
+      background: #ffffff;
+      border-color: var(--antd-primary-border);
     }
     .sync-existing-box .selective-client-list {
       max-height: 165px;
       margin-bottom: 0;
-      border-color: #93c5fd;
+      border-color: var(--antd-primary-border);
     }
     .sync-existing-box .selective-client-item:hover {
-      background: #eff6ff;
+      background: #f5f9ff;
     }
     .sync-existing-box .selective-client-item.checked-row {
-      background: #dbeafe;
+      background: #e1ecfc;
     }
     .sync-existing-box .selective-client-left input[type="checkbox"],
     .sync-existing-box .selective-toolbar input[type="checkbox"] {
-      accent-color: var(--primary);
+      accent-color: var(--antd-primary);
     }
 
-    /* ================= BỘ CHỌN CHIỀU ĐI / CHIỀU VỀ ================= */
+    /* ================= BỘ CHỌN CHIỀU ĐI / CHIỀU VỀ & NÚT XÓA ĐỘC LẬP TỪNG CHIỀU ================= */
     .direction-switcher-card {
       background: #ffffff;
-      border: 1px solid var(--primary-border);
-      border-left: 4px solid var(--violet);
-      border-radius: 12px;
-      padding: 11px 12px;
+      border: 1px solid #e6e8ec;
+      border-left: 4px solid var(--antd-purple);
+      border-radius: var(--antd-radius-lg);
+      padding: 11px 13px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--antd-shadow-card);
     }
+    /* Ant Design Segmented Control cho bộ chọn Chiều đi / Chiều về */
     .direction-radio-group {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 4px;
+      background: #f5f5f5;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--antd-border-secondary);
     }
     .direction-radio-pill {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 9px 10px;
-      border: 1.5px solid var(--slate-200);
-      border-radius: 10px;
-      background: var(--slate-50);
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
       font-size: 12.5px;
       user-select: none;
     }
     .direction-radio-pill:hover {
-      border-color: #93c5fd;
-      background: var(--primary-soft);
+      color: var(--antd-primary);
+      background: rgba(255, 255, 255, 0.6);
     }
+
     .direction-radio-pill.active-dir {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+      border-color: var(--antd-border-secondary);
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .direction-pill-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
     }
     .direction-radio-pill input[type="radio"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      accent-color: var(--antd-primary);
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -1391,29 +1672,114 @@
     }
     .direction-pill-title {
       font-weight: 700;
-      color: var(--slate-900);
+      color: #111827;
       line-height: 1.25;
     }
     .direction-pill-meta {
       font-size: 11px;
-      color: var(--slate-500);
+      color: var(--antd-text-tertiary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .direction-radio-pill.active-dir .direction-pill-meta {
-      color: var(--primary-hover);
+      color: var(--antd-primary);
       font-weight: 600;
     }
+    .btn-delete-dir-mini {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      min-height: auto;
+      padding: 0;
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--antd-error);
+      border: 1px solid var(--antd-error-border);
+      font-size: 12px;
+      line-height: 1;
+      transition: all 0.16s;
+    }
+    .btn-delete-dir-mini:hover {
+      background: var(--antd-error);
+      color: #ffffff;
+      border-color: var(--antd-error);
+    }
     .missing-direction-box {
-      background: #f5f3ff;
-      border: 1.5px dashed #a78bfa;
-      border-radius: 12px;
-      padding: 11px 12px;
+      background: var(--antd-purple-bg);
+      border: 1px dashed var(--antd-purple-border);
+      border-radius: var(--antd-radius-lg);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       font-size: 12.5px;
+    }
+    /* Lưới thống kê chỉ số tuyến chuẩn Ant Design Descriptions */
+    .antd-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .antd-stat-cell {
+      background: #fafafa;
+      border: 1px solid var(--antd-border-secondary);
+      border-radius: var(--antd-radius);
+      padding: 7px 10px;
+    }
+
+    .antd-stat-cell-label {
+      display: block;
+      font-size: 11px;
+      color: var(--antd-text-tertiary);
+      margin-bottom: 2px;
+    }
+
+    .antd-stat-cell-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--antd-text);
+    }
+
+    .antd-endpoint-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #fafafa;
+      border: 1px solid var(--antd-border-secondary);
+      border-radius: var(--antd-radius);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .antd-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 18px;
+    }
+
+    .antd-tag-purple {
+      background: var(--antd-purple-bg);
+      color: var(--antd-purple);
+      border: 1px solid var(--antd-purple-border);
+    }
+
+    .antd-tag-green {
+      background: var(--antd-success-bg);
+      color: var(--antd-success-hover);
+      border: 1px solid var(--antd-success-border);
+    }
+
+    .antd-tag-red {
+      background: var(--antd-error-bg);
+      color: var(--antd-error-hover);
+      border: 1px solid var(--antd-error-border);
     }
   </style>
 </head>
@@ -1428,8 +1794,14 @@
         <button id="tab-admin-login" class="active">Đăng nhập</button>
         <button id="tab-admin-register">Đăng ký Admin</button>
       </div>
-      <input type="text" id="admin-username" placeholder="Tên tài khoản Admin..." />
-      <input type="password" id="admin-password" placeholder="Mật khẩu..." />
+      <div class="auth-field-group">
+        <label class="auth-field-label" for="admin-username">Tài khoản Admin <span class="req-star">*</span></label>
+        <input type="text" id="admin-username" placeholder="Nhập tên tài khoản Admin..." />
+      </div>
+      <div class="auth-field-group">
+        <label class="auth-field-label" for="admin-password">Mật khẩu <span class="req-star">*</span></label>
+        <input type="password" id="admin-password" placeholder="Nhập mật khẩu..." />
+      </div>
       <button id="btn-admin-auth-submit" class="auth-submit-btn">Đăng nhập</button>
     </div>
   </div>
@@ -1449,179 +1821,201 @@
       <div class="sidebar-top-sticky">
         <div class="sidebar-header">
           <div class="sidebar-title-group">
-            <h2>Điều Phối Lộ Trình</h2>
+            <h2>Điều phối tuyến đường</h2>
           </div>
           <div class="admin-user-bar">
-            <span class="admin-badge">👤 <strong id="display-admin-name"></strong></span>
-            <button id="btn-admin-logout" class="btn-logout-mini">Thoát</button>
+            <span class="admin-badge"><strong id="display-admin-name"></strong></span>
+            <button id="btn-admin-logout" class="btn-logout-mini">Đăng xuất</button>
           </div>
         </div>
-        <button id="btn-add-route" style="width: 100%;">+ Thêm lộ trình mới</button>
+        <button id="btn-add-route" style="width: 100%;">+ Tạo tuyến đường mới</button>
       </div>
 
       <!-- Vùng nội dung chính có thể cuộn -->
       <div class="sidebar-scroll-content" id="sidebar-scroll-content">
-        <!-- 1. Danh sách lộ trình đã tạo -->
+        <!-- 1. Danh mục tuyến đường (Có thể thu gọn để mở rộng không gian thao tác) -->
         <div class="ui-card saved-routes-box">
           <div class="ui-card-header" style="margin-bottom: 0;">
-            <span class="ui-card-title">🗂️ Lộ trình đã tạo (<span id="created-route-count">0</span>)</span>
-            <small style="color: var(--slate-500);">Chạm để xem / ẩn</small>
+            <span class="ui-card-title">Lộ trình đã tạo (<span id="created-route-count">0</span>)</span>
+            <button type="button" id="btn-toggle-saved-routes" class="btn-mini-inline">Thu gọn</button>
           </div>
-          <input
-            type="search"
-            id="saved-routes-search"
-            class="compact-search-input"
-            placeholder="🔍 Tìm lộ trình theo tên hoặc tài khoản Client..."
-            autocomplete="off"
-          />
-          <ul id="created-routes-list" class="saved-routes-list">
-            <li style="color:#64748b; cursor:default;">Đang tải lộ trình...</li>
-          </ul>
+          <div id="saved-routes-body" style="display:flex; flex-direction:column; gap:8px;">
+            <input
+              type="search"
+              id="saved-routes-search"
+              class="compact-search-input"
+              placeholder="Tìm kiếm theo tài khoản đã gửi hoặc tên lộ trình..."
+              autocomplete="off"
+            />
+            <ul id="created-routes-list" class="saved-routes-list">
+              <li style="color:#8c8c8c; cursor:default;">Đang tải danh sách tuyến...</li>
+            </ul>
+          </div>
         </div>
 
-        <!-- 2. Khu vực thiết lập lộ trình mới (KHÔNG nhập sẵn 2 điểm đầu cuối ở bước này) -->
-        <div id="route-setup-box" class="ui-card hidden" style="border-left: 4px solid var(--primary);">
+        <!-- 2. Khu vực thiết lập lộ trình mới -->
+        <div id="route-setup-box" class="ui-card hidden" style="border-left: 4px solid var(--antd-primary);">
           <div class="ui-card-header">
-            <span class="ui-card-title">✨ Thiết lập lộ trình mới</span>
+            <span class="ui-card-title">Thêm lộ trình mới</span>
             <button type="button" id="btn-close-route-setup" class="btn-close-box" title="Đóng thiết lập lộ trình mới">&times;</button>
           </div>
-          <label style="font-size: 12.5px; font-weight: 600; color: var(--slate-700);">Tên lộ trình (không trùng lặp):</label>
+          <label style="font-size: 12.5px; font-weight: 600; color: var(--antd-text);">Tên <span style="color:var(--antd-error);">*</span>:</label>
           <input type="text" id="route-name-input" placeholder="Nhập tên lộ trình (VD: Tuyến Hồ Tây)..." />
           <div id="new-route-name-error" class="inline-validation-error hidden"></div>
 
-          <label style="font-size: 12.5px; font-weight: 600; color: var(--slate-700);">Thông tin bổ sung / Ghi chú lộ trình (tùy chọn):</label>
+          <label style="font-size: 12.5px; font-weight: 600; color: var(--antd-text);">Thông tin bổ sung / Ghi chú lộ trình (tùy chọn):</label>
           <textarea id="route-description-input" rows="2" placeholder="Nhập thông tin chi tiết cho lộ trình (VD: Giờ hoạt động, giá vé, lưu ý tuyến...)"></textarea>
 
-          <label style="font-size: 12.5px; font-weight: 600; color: var(--slate-700); display:block; margin-bottom:5px;">
+          <label style="font-size: 12.5px; font-weight: 600; color: var(--antd-text); display:block; margin-bottom:6px;">
             Tick loại lộ trình muốn nhập trước:
           </label>
-          <div class="direction-radio-group" style="margin-bottom: 9px;">
+          <div class="direction-radio-group" style="margin-bottom: 10px;">
             <label class="direction-radio-pill active-dir" id="setup-pill-outbound">
-              <input type="radio" name="setup-route-direction" value="outbound" checked />
-              <div class="direction-pill-info">
-                <span class="direction-pill-title">➡️ Chiều đi</span>
-                <span class="direction-pill-meta">Nhập tuyến chiều đi</span>
+              <div class="direction-pill-left">
+                <input type="radio" name="setup-route-direction" value="outbound" checked />
+                <div class="direction-pill-info">
+                  <span class="direction-pill-title">➡️ Chiều đi</span>
+                  <span class="direction-pill-meta">Nhập tuyến chiều đi</span>
+                </div>
               </div>
             </label>
             <label class="direction-radio-pill" id="setup-pill-inbound">
-              <input type="radio" name="setup-route-direction" value="inbound" />
-              <div class="direction-pill-info">
-                <span class="direction-pill-title">⬅️ Chiều về</span>
-                <span class="direction-pill-meta">Nhập tuyến chiều về</span>
+              <div class="direction-pill-left">
+                <input type="radio" name="setup-route-direction" value="inbound" />
+                <div class="direction-pill-info">
+                  <span class="direction-pill-title">⬅️ Chiều về</span>
+                  <span class="direction-pill-meta">Nhập tuyến chiều về</span>
+                </div>
               </div>
             </label>
           </div>
 
-          <div class="row-btns">
+          <div class="grid-2-btns">
             <button id="btn-import-gpx" class="soft-primary">📂 Nhập GPX</button>
             <button id="btn-draw-route" class="soft-primary">✍️ Vẽ trên bản đồ</button>
           </div>
           <input type="file" id="gpx-file-input" accept=".gpx" class="hidden" />
 
-          <p id="setup-instruction" style="margin-top: 9px; font-size: 12.5px; color: var(--warning-hover); background: var(--warning-soft); border: 1px solid var(--warning-border); padding: 7px 9px; border-radius: 6px; line-height: 1.4;"></p>
+          <p id="setup-instruction" style="margin-top: 10px; font-size: 12.5px; color: #614700; background: var(--antd-warning-bg); border: 1px solid var(--antd-warning-border); padding: 8px 10px; border-radius: var(--antd-radius); line-height: 1.45;"></p>
 
           <div style="margin-top: 10px;">
-            <button id="btn-finish-route" class="success hidden" style="width: 100%;">✓ Hoàn tất lộ trình</button>
+            <button id="btn-finish-route" class="success hidden" style="width: 100%; height: 38px;">✓ Hoàn tất lộ trình</button>
           </div>
         </div>
 
         <!-- 3. Thông tin tổng quan lộ trình đang chọn -->
         <div id="route-summary" class="info-metric hidden"></div>
 
-        <!-- 3b. Thanh tick chọn Chiều đi / Chiều về của lộ trình đang mở -->
+        <!-- 3b. Thanh tick chọn Chiều đi / Chiều về & Xóa độc lập từng chiều của lộ trình đang mở -->
+        <!-- 3b. Bộ chọn chiều vận hành tuyến -->
         <div id="direction-switcher-card" class="direction-switcher-card hidden">
           <div class="ui-card-header" style="margin-bottom: 0;">
-            <span class="ui-card-title">⇄ Chọn loại lộ trình đang thao tác</span>
-            <small style="color: var(--slate-500);">Chọn 1 chiều sẽ ẩn chiều kia</small>
+            <span class="ui-card-title">Chiều vận hành tuyến</span>
+            <small style="color: var(--antd-text-tertiary);"></small>
           </div>
           <div class="direction-radio-group">
             <label class="direction-radio-pill active-dir" id="active-pill-outbound">
-              <input type="radio" name="active-route-direction" value="outbound" checked />
-              <div class="direction-pill-info">
-                <span class="direction-pill-title">➡️ Chiều đi</span>
-                <span class="direction-pill-meta" id="dir-meta-outbound">Chưa nhập</span>
+              <div class="direction-pill-left">
+                <input type="radio" name="active-route-direction" value="outbound" checked />
+                <div class="direction-pill-info">
+                  <span class="direction-pill-title">Chiều đi</span>
+                  <span class="direction-pill-meta" id="dir-meta-outbound">Chưa nhập</span>
+                </div>
               </div>
+              <button type="button" id="btn-delete-outbound-dir" class="btn-delete-dir-mini hidden" title="Xóa độc lập dữ liệu Chiều đi">🗑️</button>
             </label>
             <label class="direction-radio-pill" id="active-pill-inbound">
-              <input type="radio" name="active-route-direction" value="inbound" />
-              <div class="direction-pill-info">
-                <span class="direction-pill-title">⬅️ Chiều về</span>
-                <span class="direction-pill-meta" id="dir-meta-inbound">Chưa nhập</span>
+              <div class="direction-pill-left">
+                <input type="radio" name="active-route-direction" value="inbound" />
+                <div class="direction-pill-info">
+                  <span class="direction-pill-title">Chiều về</span>
+                  <span class="direction-pill-meta" id="dir-meta-inbound">Chưa nhập</span>
+                </div>
               </div>
+              <button type="button" id="btn-delete-inbound-dir" class="btn-delete-dir-mini hidden" title="Xóa độc lập dữ liệu Chiều về">🗑️</button>
             </label>
           </div>
         </div>
 
-        <!-- 3c. Khung nhập dữ liệu khi chiều đang tick chưa có tuyến đường -->
+        <!-- 3c. Khung khởi tạo dữ liệu khi chiều đang chọn chưa có tuyến -->
         <div id="missing-direction-box" class="missing-direction-box hidden">
-          <strong id="missing-direction-title" style="color: #5b21b6;">⬅️ Chiều về chưa có dữ liệu tuyến đường</strong>
-          <div class="row-btns">
-            <button type="button" id="btn-import-gpx-missing" class="soft-primary">📂 Nhập GPX</button>
-            <button type="button" id="btn-draw-route-missing" class="soft-primary">✍️ Vẽ trên bản đồ</button>
+          <strong id="missing-direction-title" style="color: var(--antd-purple);">Chiều về chưa có dữ liệu tuyến đường</strong>
+          <div class="grid-2-btns">
+            <button type="button" id="btn-import-gpx-missing" class="soft-primary">Nhập tệp GPX</button>
+            <button type="button" id="btn-draw-route-missing" class="soft-primary">Vẽ tuyến trên bản đồ</button>
           </div>
-          <p id="missing-direction-instruction" style="font-size: 12.5px; color: var(--warning-hover); background: var(--warning-soft); border: 1px solid var(--warning-border); padding: 7px 9px; border-radius: 6px; line-height: 1.4;">
-            Chọn Nhập GPX hoặc Vẽ trên bản đồ để tạo tuyến cho chiều này. Tên các điểm dừng (kể cả 2 điểm đầu cuối) sẽ được nhập sau khi hoàn tất tuyến.
+          <p id="missing-direction-instruction" style="font-size: 12.5px; color: #614700; background: var(--antd-warning-bg); border: 1px solid var(--antd-warning-border); padding: 8px 10px; border-radius: var(--antd-radius); line-height: 1.45;">
+            Chọn Nhập tệp GPX hoặc Vẽ tuyến trên bản đồ để khởi tạo chiều vận hành này.
           </p>
-          <button type="button" id="btn-save-missing-direction" class="success hidden" style="width: 100%;">✓ Hoàn tất chiều này</button>
+          <button type="button" id="btn-save-missing-direction" class="success hidden" style="width: 100%; height: 38px;">Xác nhận hoàn tất chiều</button>
         </div>
 
-        <!-- 4. Bộ công cụ thao tác lộ trình -->
+        <!-- 4. Bảng điều khiển tác vụ tuyến (Bố cục lưới gọn 2x2 + CTA phát hành) -->
         <div id="post-route-controls" class="ui-card workspace-toolbar hidden">
-          <div class="toolbar-section-label">Thao tác bản đồ & điểm dừng</div>
-          <div class="row-btns">
-            <button id="btn-add-stop" class="soft-primary">+ Thêm điểm dừng</button>
-            <button id="btn-edit-route-line" class="soft-warning">✏️ Sửa đường line</button>
-          </div>
-
-          <!-- Bảng công cụ sửa đường line trực tiếp trên map -->
-          <div id="edit-line-panel" class="edit-line-box hidden">
-            <strong style="color:#92400e;">✏️ Đang sửa đường line trực tiếp trên bản đồ</strong>
-            <ul class="edit-line-tips">
-              <li><strong>Kéo điểm trắng / A / B</strong> để thay đổi vị trí đỉnh.</li>
-              <li><strong>Kéo điểm <code>+</code> xanh</strong> hoặc <strong>chạm lên đường line</strong> để thêm đỉnh mới.</li>
-              <li><strong>Nhấn đúp</strong> (hoặc <strong>chuột phải</strong>) vào đỉnh để xóa đỉnh đó.</li>
-            </ul>
-            <div id="edit-line-zoom-hint" class="hidden" style="color:#b45309; font-size:11.5px; font-weight:600;">
-              💡 Phóng to bản đồ hơn nữa để hiện đầy đủ từng đỉnh chi tiết.
+          <div class="toolbar-group">
+            <div class="toolbar-section-header">
+              <span class="toolbar-section-label">Công cụ biên tập & Dữ liệu</span>
             </div>
-            <div class="row-btns">
-              <button type="button" id="btn-undo-line-edit" class="secondary" disabled>↩️ Hoàn tác</button>
-              <button type="button" id="btn-cancel-line-edit" class="danger">✖ Hủy</button>
-              <button type="button" id="btn-save-line-edit" class="success">💾 Lưu line</button>
+            <div class="grid-2-btns">
+              <button id="btn-add-stop" class="soft-primary">+ Thêm điểm dừng</button>
+              <button id="btn-edit-route-line" class="soft-warning">Chỉnh sửa lộ trình</button>
+              <button id="btn-import-stops" class="secondary">Nhập list điểm dừng...</button>
+              <button id="btn-export-stops" class="secondary" title="Xuất gói dữ liệu gồm Excel trạm dừng và GPX tuyến đường">Xuất dữ liệu (.ZIP)</button>
+            </div>
+            <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
+
+            <!-- Bảng công cụ hiệu chỉnh trực tiếp trên bản đồ -->
+            <div id="edit-line-panel" class="edit-line-box hidden">
+              <strong style="color:#614700;">Chỉnh sửa lộ trình:</strong>
+              <ul class="edit-line-tips">
+                <li><strong>Kéo điểm trắng / A / B</strong> để điều chỉnh đỉnh tuyến.</li>
+                <li><strong>Kéo điểm dừng tím</strong> để dời vị trí trạm dừng.</li>
+                <li><strong>Kéo nút <code>+</code> xanh</strong> để chèn đỉnh.</li>
+                <li><strong>Nhấn đúp</strong> đỉnh để xóa.</li>
+              </ul>
+
+              <div class="edit-line-subbar">
+                <label title="Tự động bám sát điểm dừng lên đường tuyến gần nhất">
+                  <input type="checkbox" id="chk-snap-stop-to-line" checked />
+                  <span>Tự động bám điểm dừng vào tuyến</span>
+                </label>
+              </div>
+
+              <div id="edit-line-zoom-hint" class="hidden" style="color:#b45309; font-size:11.5px; font-weight:600;">
+                Phóng to bản đồ để hiển thị chi tiết từng đỉnh tọa độ.
+              </div>
+              <div class="grid-3-btns">
+                <button type="button" id="btn-undo-line-edit" class="secondary" disabled>Hoàn tác</button>
+                <button type="button" id="btn-cancel-line-edit" class="danger">Hủy bỏ</button>
+                <button type="button" id="btn-save-line-edit" class="success">Lưu thay đổi</button>
+              </div>
             </div>
           </div>
 
-          <div class="toolbar-section-label" style="margin-top: 2px;">Dữ liệu & Điều phối Client</div>
-          <div class="row-btns">
-            <button id="btn-import-stops" class="secondary">📥 Nhập điểm dừng</button>
-            <button id="btn-export-stops" class="secondary" title="Xuất gói nén gồm file Excel điểm dừng và file GPX tuyến đường">📦 Xuất .ZIP</button>
+          <!-- Nhóm phát hành & đồng bộ -->
+          <div class="toolbar-group">
+            <div id="unsynced-changes-banner" class="unsynced-banner hidden">
+              <span><strong>Có thay đổi chưa phát hành:</strong> Nhấn <strong>Phát hành & Đồng bộ Client</strong> để cập nhật thiết bị nhận.</span>
+            </div>
+            <button id="btn-send-client" class="btn-primary-dispatch">Phát hành & Đồng bộ Client</button>
           </div>
-          <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
-
-          <div id="unsynced-changes-banner" class="unsynced-banner hidden">
-            <span>⚠️</span>
-            <span><strong>Có thay đổi chưa đồng bộ!</strong> Ấn nút <strong>Gửi</strong> bên dưới để cập nhật sang Client.</span>
-          </div>
-
-          <button id="btn-send-client" class="warning" style="width: 100%;">🚀 Gửi thông tin sang Client</button>
         </div>
 
-        <!-- 5. Khoảng cách từ vị trí hiện tại theo line đến điểm dừng gần nhất hướng A-B -->
+        <!-- 5. Cảnh báo khoảng cách tới điểm dừng kế tiếp -->
         <div id="nearest-stop-info" class="nearest-banner hidden"></div>
 
-        <!-- 6. Danh sách điểm dừng (2 điểm đầu cuối chỉ vào danh sách khi người dùng đặt tên sau hoặc nhập qua Excel) -->
+        <!-- 6. Lộ trình điểm dừng -->
         <div id="stop-list-wrapper" class="ui-card hidden">
           <div class="ui-card-header" style="margin-bottom: 0;">
-            <span class="ui-card-title">📍 Danh sách điểm dừng (<span id="stop-count">0</span>)</span>
-            <small style="color: var(--slate-500);">✏️ đổi tên • × xóa</small>
+            <span class="ui-card-title">Lộ trình điểm dừng (<span id="stop-count">0</span>)</span>
+            <small style="color: var(--antd-text-tertiary);"></small>
           </div>
 
-          <!-- Nút đặt tên nhanh cho Điểm đầu (A) và Điểm cuối (B) khi chưa đưa vào danh sách -->
           <div class="endpoint-quick-bar">
-            <button type="button" id="btn-set-start-endpoint" class="btn-endpoint-quick start-q" title="Đặt tên và đưa Điểm đầu (A) vào danh sách điểm dừng">
+            <button type="button" id="btn-set-start-endpoint" class="btn-endpoint-quick start-q">
               + Đặt tên Điểm đầu (A)
             </button>
-            <button type="button" id="btn-set-end-endpoint" class="btn-endpoint-quick end-q" title="Đặt tên và đưa Điểm cuối (B) vào danh sách điểm dừng">
+            <button type="button" id="btn-set-end-endpoint" class="btn-endpoint-quick end-q">
               + Đặt tên Điểm cuối (B)
             </button>
           </div>
@@ -1632,14 +2026,14 @@
         <!-- 7. Biểu đồ độ cao lộ trình -->
         <div id="elevation-chart-card" class="elevation-card hidden">
           <div class="elevation-card-header">
-            <span class="elevation-card-title">📈 Biểu đồ độ cao lộ trình</span>
-            <div style="display:flex; gap:5px; align-items:center;">
+            <span class="elevation-card-title">Biều đồ độ cao</span>
+            <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" id="btn-retry-elevation" class="btn-mini-inline hidden">↻ Tải lại</button>
               <button type="button" id="btn-toggle-elevation" class="btn-mini-inline">Thu gọn</button>
             </div>
           </div>
 
-          <div id="elevation-body" style="display:flex; flex-direction:column; gap:6px;">
+          <div id="elevation-body" style="display:flex; flex-direction:column; gap:8px;">
             <div class="elevation-stats-row">
               <div class="ele-stat-box">
                 <span class="ele-stat-label">Thấp nhất</span>
@@ -1651,16 +2045,16 @@
               </div>
               <div class="ele-stat-box">
                 <span class="ele-stat-label">Leo dốc</span>
-                <span id="ele-stat-gain" class="ele-stat-val" style="color:#16a34a;">--</span>
+                <span id="ele-stat-gain" class="ele-stat-val" style="color:var(--antd-success);">--</span>
               </div>
               <div class="ele-stat-box">
                 <span class="ele-stat-label">Xuống dốc</span>
-                <span id="ele-stat-loss" class="ele-stat-val" style="color:#dc2626;">--</span>
+                <span id="ele-stat-loss" class="ele-stat-val" style="color:var(--antd-error);">--</span>
               </div>
             </div>
 
             <div class="elevation-chart-container">
-              <div id="elevation-loading-text" style="font-size:12px; color:#64748b; text-align:center; padding:18px 8px;">
+              <div id="elevation-loading-text" style="font-size:12px; color:#8c8c8c; text-align:center; padding:18px 8px;">
                 ⏳ Đang tải dữ liệu độ cao tuyến đường...
               </div>
               <svg id="elevation-svg" class="hidden" viewBox="0 0 360 138" preserveAspectRatio="none"></svg>
@@ -1677,10 +2071,10 @@
     <!-- VÙNG BẢN ĐỒ -->
     <div id="map-container">
       <div id="map-edit-line-banner" class="hidden">
-        ✏️ <strong>Chế độ sửa đường line:</strong> Kéo đỉnh để dời • Kéo nút <strong>+</strong> (hoặc chạm line) để chèn đỉnh • Nhấn đúp đỉnh để xóa (Sau khi Lưu line, ấn <strong>Gửi</strong> để đồng bộ)
+        <strong>Chỉnh sửa:</strong> Kéo đỉnh (trắng/A/B) hoặc <strong>kéo điểm dừng (tím)</strong> để dời vị trí • Kéo nút <strong>+</strong> (hoặc chạm line) để chèn đỉnh • Nhấn đúp đỉnh để xóa
       </div>
       <button id="btn-admin-locate" class="btn-locate-map" title="Di chuyển bản đồ tới vị trí GPS hiện tại">
-        📍 Vị trí hiện tại
+        📍
       </button>
       <div id="map"></div>
     </div>
@@ -1690,8 +2084,8 @@
   <div id="modal-stop" class="modal-backdrop hidden">
     <div class="modal">
       <h3 id="modal-stop-title">Thêm điểm dừng mới</h3>
-      <p id="modal-stop-subtitle" class="hidden" style="font-size: 12px; color: var(--slate-500); margin-bottom: 10px;"></p>
-      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên điểm dừng:</label>
+      <p id="modal-stop-subtitle" class="hidden" style="font-size: 12px; color: var(--antd-text-secondary); margin-bottom: 10px;"></p>
+      <label style="font-size: 13px; font-weight: 600; color: var(--antd-text);">Tên điểm dừng <span style="color:var(--antd-error);">*</span>:</label>
       <input type="text" id="stop-name-input" placeholder="Nhập tên điểm dừng..." />
       <div class="modal-footer-btns">
         <button id="btn-stop-cancel" class="secondary">Hủy</button>
@@ -1704,8 +2098,8 @@
   <div id="modal-rename-stop" class="modal-backdrop hidden">
     <div class="modal">
       <h3 id="rename-stop-modal-title">Đổi tên điểm dừng</h3>
-      <p id="rename-stop-meta" style="font-size: 12px; color: var(--slate-500); margin-bottom: 10px;"></p>
-      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên mới:</label>
+      <p id="rename-stop-meta" style="font-size: 12px; color: var(--antd-text-secondary); margin-bottom: 10px;"></p>
+      <label style="font-size: 13px; font-weight: 600; color: var(--antd-text);">Tên mới <span style="color:var(--antd-error);">*</span>:</label>
       <input type="text" id="rename-stop-input" placeholder="Nhập tên mới..." />
       <div class="modal-footer-btns">
         <button id="btn-rename-stop-cancel" class="secondary">Hủy</button>
@@ -1718,7 +2112,7 @@
   <div id="modal-rename-route" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Đổi tên lộ trình</h3>
-      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Tên lộ trình mới (không được trùng lộ trình khác):</label>
+      <label style="font-size: 13px; font-weight: 600; color: var(--antd-text);">Tên lộ trình mới (không được trùng lộ trình khác) <span style="color:var(--antd-error);">*</span>:</label>
       <input type="text" id="rename-route-input" placeholder="Nhập tên lộ trình mới..." />
       <div id="rename-route-error" class="inline-validation-error hidden"></div>
       <div class="modal-footer-btns">
@@ -1732,8 +2126,8 @@
   <div id="modal-route-info" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Thông tin bổ sung cho lộ trình</h3>
-      <p id="route-info-modal-subtitle" style="font-size: 12.5px; color: var(--slate-600); margin-bottom: 8px;"></p>
-      <label style="font-size: 13px; font-weight: 600; color: var(--slate-700);">Nội dung thông tin / ghi chú lộ trình:</label>
+      <p id="route-info-modal-subtitle" style="font-size: 12.5px; color: var(--antd-text-secondary); margin-bottom: 8px;"></p>
+      <label style="font-size: 13px; font-weight: 600; color: var(--antd-text);">Nội dung thông tin / ghi chú lộ trình:</label>
       <textarea id="edit-route-description-input" rows="4" placeholder="Nhập thông tin chi tiết cho lộ trình (VD: Lịch trình chạy, giá vé, đặc điểm tuyến, ghi chú cho tài xế/người dùng...)"></textarea>
       <div class="modal-footer-btns">
         <button id="btn-route-info-cancel" class="secondary">Hủy</button>
@@ -1751,14 +2145,14 @@
       <div id="existing-clients-sync-box" class="sync-existing-box hidden">
         <div class="sync-existing-header">
           <span>📲 Máy con đã nhận dữ liệu (<span id="existing-sync-total">0</span> máy)</span>
-          <span id="existing-sync-ticked-count" style="font-size:11.5px; color:#1e40af;">Đã tick: 0/0</span>
+          <span id="existing-sync-ticked-count" style="font-size:11.5px; color:var(--antd-primary);">Đã tick: 0/0</span>
         </div>
 
         <input
           type="search"
           id="existing-sync-search"
           class="compact-search-input"
-          style="margin-bottom: 7px;"
+          style="margin-bottom: 8px;"
           placeholder="🔍 Lọc nhanh máy con đã nhận..."
           autocomplete="off"
         />
@@ -1768,21 +2162,21 @@
             <input type="checkbox" id="send-select-all-existing" />
             <span>Chọn tất cả (All tick)</span>
           </label>
-          <span style="font-size:11.5px; color:#475569;">Tick để đồng bộ lại</span>
+          <span style="font-size:11.5px; color:var(--antd-text-tertiary);">Tick để đồng bộ lại</span>
         </div>
 
         <div id="existing-clients-sync-list" class="selective-client-list"></div>
       </div>
 
-      <p id="new-clients-send-label" style="font-size:12.5px; color:#475569; margin-bottom:8px; line-height: 1.45;">
+      <p id="new-clients-send-label" style="font-size:12.5px; color:var(--antd-text-secondary); margin-bottom:8px; line-height: 1.45;">
         Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:
       </p>
 
       <div class="user-import-bar">
-        <button type="button" id="btn-import-users-excel" class="soft-primary" style="font-size:12px; padding:8px;">
+        <button type="button" id="btn-import-users-excel" class="soft-primary" style="font-size:12px;">
           📥 Nhập Excel danh sách user
         </button>
-        <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px; padding:8px;">
+        <button type="button" id="btn-download-user-template" class="secondary" style="font-size:12px;">
           📄 File Excel mẫu
         </button>
         <input type="file" id="user-excel-input" accept=".xlsx,.xls,.csv" class="hidden" />
@@ -1792,9 +2186,9 @@
       <div id="parsed-users-count" class="user-count-hint">Tổng gửi / đồng bộ: 0 tài khoản (Máy đã nhận: 0 • Mới thêm: 0)</div>
 
       <div class="modal-footer-btns">
-        <button id="btn-send-cancel" class="secondary">Hủy</button>
-        <button id="btn-send-confirm" class="warning">Gửi & Đồng bộ tất cả</button>
-        <button id="btn-send-all-system" class="indigo" title="Gửi lộ trình này tới toàn bộ tài khoản Client có trên hệ thống">🌐 GỬI TOÀN BỘ</button>
+        <button id="btn-send-cancel" class="secondary">Đóng</button>
+        <button id="btn-send-confirm" class="warning">Phát hành các máy đã chọn</button>
+        <button id="btn-send-all-system" class="indigo" title="Phát hành tuyến này tới toàn bộ tài khoản Client trên hệ thống">Phát hành toàn hệ thống</button>
       </div>
     </div>
   </div>
@@ -1802,9 +2196,9 @@
   <!-- Modal xóa lộ trình trên những máy Client được chọn -->
   <div id="modal-selective-delete" class="modal-backdrop hidden">
     <div class="modal">
-      <h3>Xóa lộ trình trên các máy chọn</h3>
-      <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">
-        Lộ trình: <strong id="selective-delete-route-name" style="color:#0f172a;"></strong>
+      <h3>Xóa chọn tài khoản</h3>
+      <p style="font-size:12.5px; color:var(--antd-text-secondary); margin-bottom:8px;">
+        Lộ trình: <strong id="selective-delete-route-name" style="color:#111827;"></strong>
       </p>
 
       <input
@@ -1819,18 +2213,18 @@
           <input type="checkbox" id="select-all-visible-clients" />
           <span>Chọn tất cả (đang hiển thị)</span>
         </label>
-        <span id="selective-visible-count" style="color:#64748b; font-size:12px;">0 máy</span>
+        <span id="selective-visible-count" style="color:var(--antd-text-tertiary); font-size:12px;">0 máy</span>
       </div>
 
       <div id="selective-delete-list" class="selective-client-list"></div>
 
-      <div id="selected-delete-count" class="user-count-hint" style="color:#c2410c;">
+      <div id="selected-delete-count" class="user-count-hint" style="color:var(--antd-warning-hover);">
         Đã chọn xóa: 0 máy
       </div>
 
       <div class="modal-footer-btns">
         <button id="btn-selective-delete-cancel" class="secondary">Đóng</button>
-        <button id="btn-selective-delete-confirm" class="danger">Xóa trên máy đã chọn</button>
+        <button id="btn-selective-delete-confirm" class="danger">Xóa</button>
       </div>
     </div>
   </div>
@@ -2061,7 +2455,7 @@
       };
     }
 
-    // Sắp xếp điểm dừng theo thứ tự từ A đến B (nếu điểm đầu/cuối đã được đặt tên đưa vào danh sách thì nằm đúng đầu/cuối)
+    // Sắp xếp điểm dừng theo thứ tự từ A đến B
     function sortStopsWithEndpoints() {
       stops.sort((a, b) => {
         if (a.endpointType === 'start') return -1;
@@ -2114,26 +2508,25 @@
 
       if (startStop) {
         btnStart.classList.add('done-q');
-        btnStart.textContent = `✓ Đầu A: ${startStop.name}`;
+        btnStart.textContent = `Đầu A: ${startStop.name}`;
         btnStart.title = 'Điểm đầu (A) đã có trong danh sách. Chạm để đổi tên';
       } else {
         btnStart.classList.remove('done-q');
-        btnStart.textContent = '+ Đặt tên Điểm đầu (A)';
+        btnStart.textContent = '+ Đặt tên Điểm (A)';
         btnStart.title = 'Đặt tên và đưa Điểm đầu (A) vào danh sách điểm dừng';
       }
 
       if (endStop) {
         btnEnd.classList.add('done-q');
-        btnEnd.textContent = `✓ Cuối B: ${endStop.name}`;
+        btnEnd.textContent = `Đầu B: ${endStop.name}`;
         btnEnd.title = 'Điểm cuối (B) đã có trong danh sách. Chạm để đổi tên';
       } else {
         btnEnd.classList.remove('done-q');
-        btnEnd.textContent = '+ Đặt tên Điểm cuối (B)';
+        btnEnd.textContent = '+ Đặt tên Điểm (B)';
         btnEnd.title = 'Đặt tên và đưa Điểm cuối (B) vào danh sách điểm dừng';
       }
     }
 
-    // Chỉ thêm hoặc cập nhật điểm đầu A / điểm cuối B khi người dùng chủ động nhập tên (không tự tạo mặc định)
     function upsertEndpointStop(endpointType, name) {
       const cleanName = String(name || '').trim();
       if (!cleanName || routePoints.length < 2) return;
@@ -2199,7 +2592,6 @@
       syncABMarkerTooltips();
     }
 
-    // Đồng bộ tọa độ nếu điểm đầu/cuối đã tồn tại trong danh sách (khi sửa đường line)
     function syncExistingEndpointCoordinates() {
       if (routePoints.length < 2) return;
       buildCumulativeDistances();
@@ -2303,13 +2695,19 @@
         const metaEl = document.getElementById(`dir-meta-${dirKey}`);
         const pillEl = document.getElementById(`active-pill-${dirKey}`);
         const radioEl = document.querySelector(`input[name="active-route-direction"][value="${dirKey}"]`);
+        const delBtnEl = document.getElementById(`btn-delete-${dirKey}-dir`);
+
+        const hasData = Boolean(d && d.points && d.points.length >= 2);
 
         if (metaEl) {
-          if (d && d.points && d.points.length >= 2) {
+          if (hasData) {
             metaEl.textContent = `${(d.totalDistance / 1000).toFixed(2)} km • ${d.stops.length} điểm`;
           } else {
             metaEl.textContent = 'Chưa nhập';
           }
+        }
+        if (delBtnEl) {
+          delBtnEl.classList.toggle('hidden', !hasData);
         }
         if (pillEl) {
           pillEl.classList.toggle('active-dir', activeDirection === dirKey);
@@ -2332,7 +2730,148 @@
       }
     }
 
-    // Chuyển đổi qua lại giữa Chiều đi và Chiều về trong cùng 1 lộ trình (ẩn hoàn toàn chiều còn lại)
+    // --- CHỨC NĂNG XÓA ĐỘC LẬP CHIỀU ĐI / CHIỀU VỀ TRONG TỪNG LỘ TRÌNH ---
+    async function deleteIndependentDirection(dirKey) {
+      if (!currentRouteGroupId || !allGroupedRoutesCache.has(currentRouteGroupId)) return;
+
+      if (mode === 'EDIT_LINE') {
+        alert('Vui lòng ấn Lưu thay đổi hoặc Hủy sửa đường line trước khi xóa chiều lộ trình!');
+        return;
+      }
+
+      if (activeDirection === dirKey && routePoints.length >= 2) {
+        syncWorkingStateIntoActiveDirection();
+      }
+
+      const dirData = currentRouteDirections[dirKey];
+      if (!dirData || !dirData.points || dirData.points.length < 2) {
+        alert(`${getDirectionLabel(dirKey)} hiện đang trống, không có dữ liệu để xóa.`);
+        return;
+      }
+
+      const otherDirKey = dirKey === 'outbound' ? 'inbound' : 'outbound';
+      const otherDirData = currentRouteDirections[otherDirKey];
+      const hasOtherDir = Boolean(otherDirData && otherDirData.points && otherDirData.points.length >= 2);
+
+      const routeName = routeNameInputEl.value.trim() || 'Lộ trình';
+      const clientNotice = currentRouteTargetClients.length > 0
+        ? `\n\nLưu ý: Sau khi xóa trên giao diện Admin, hãy nhấn nút "Gửi" để đồng bộ.`
+        : '';
+
+      const extraNote = !hasOtherDir
+        ? `\n⚠️ Cảnh báo: ${getDirectionLabel(otherDirKey)} cũng đang trống. Sau khi xóa, lộ trình này sẽ ở trạng thái chưa có tuyến đường nào.`
+        : `\n(${getDirectionLabel(otherDirKey)} vẫn được giữ nguyên độc lập)`;
+
+      const confirmed = confirm(
+        `Bạn có chắc chắn muốn XÓA ĐỘC LẬP dữ liệu [${getDirectionLabel(dirKey)}] của lộ trình "${routeName}"?\n` +
+        `• Cự ly: ${(dirData.totalDistance / 1000).toFixed(2)} km • Số điểm dừng: ${dirData.stops?.length || 0}` +
+        extraNote +
+        clientNotice
+      );
+      if (!confirmed) return;
+
+      // Xóa sạch dữ liệu của riêng chiều được chọn
+      currentRouteDirections[dirKey] = createEmptyDirectionObj();
+
+      // Nếu đang đứng tại chiều vừa xóa thì dọn dẹp bản đồ và chuyển sang giao diện trống của chiều đó
+      if (activeDirection === dirKey) {
+        clearMapData();
+        hideOppositeDirectionLayer();
+        mode = 'IDLE';
+
+        document.getElementById('post-route-controls').classList.add('hidden');
+        document.getElementById('stop-list-wrapper').classList.add('hidden');
+        document.getElementById('elevation-chart-card').classList.add('hidden');
+        document.getElementById('nearest-stop-info').classList.add('hidden');
+
+        const missingBox = document.getElementById('missing-direction-box');
+        missingBox.classList.remove('hidden');
+        document.getElementById('missing-direction-title').textContent =
+          `${dirKey === 'inbound' ? '⬅️' : '➡️'} ${getDirectionLabel(dirKey)} chưa có dữ liệu tuyến đường`;
+        document.getElementById('missing-direction-instruction').textContent =
+          `Đã xóa dữ liệu ${getDirectionLabel(dirKey)}. Chọn Nhập GPX hoặc Vẽ trên bản đồ nếu muốn tạo lại tuyến cho chiều này.`;
+        document.getElementById('btn-save-missing-direction').classList.add('hidden');
+      }
+
+      updateDirectionSwitcherUI();
+      updateActiveRouteSummaryUI(routeName);
+
+      // Nếu lộ trình chưa gửi tới Client nào -> cập nhật trực tiếp lên Firestore ngay lập tức
+      if (currentRouteTargetClients.length === 0 && currentGroupDocIds.length > 0) {
+        const grp = allGroupedRoutesCache.get(currentRouteGroupId);
+        const formattedDirs = {
+          outbound: {
+            points: (currentRouteDirections.outbound.points || []).map(p => ({ ...p })),
+            totalDistance: currentRouteDirections.outbound.totalDistance || 0,
+            stops: (currentRouteDirections.outbound.stops || []).map(s => ({ ...s }))
+          },
+          inbound: {
+            points: (currentRouteDirections.inbound.points || []).map(p => ({ ...p })),
+            totalDistance: currentRouteDirections.inbound.totalDistance || 0,
+            stops: (currentRouteDirections.inbound.stops || []).map(s => ({ ...s }))
+          }
+        };
+        const primaryDir = formattedDirs.outbound.points.length >= 2
+          ? formattedDirs.outbound
+          : formattedDirs.inbound;
+
+        try {
+          await Promise.all(
+            currentGroupDocIds.map(docId =>
+              updateDoc(doc(db, 'routes', docId), {
+                points: primaryDir.points,
+                totalDistance: primaryDir.totalDistance,
+                stops: primaryDir.stops,
+                directions: formattedDirs
+              })
+            )
+          );
+          if (grp) {
+            grp.directions = cloneDirectionsData(formattedDirs);
+            grp.serverDirections = cloneDirectionsData(formattedDirs);
+            grp.points = primaryDir.points.map(p => ({ ...p }));
+            grp.serverPoints = primaryDir.points.map(p => ({ ...p }));
+            grp.totalDistance = primaryDir.totalDistance;
+            grp.serverTotalDistance = primaryDir.totalDistance;
+            grp.stops = primaryDir.stops.map(s => ({ ...s }));
+            grp.serverStops = primaryDir.stops.map(s => ({ ...s }));
+          }
+          renderCreatedRoutesList();
+        } catch (err) {
+          alert('Lỗi khi cập nhật xóa chiều lên Firebase: ' + err.message);
+        }
+      } else {
+        // Nếu đã gửi tới Client -> bật trạng thái chờ đồng bộ để Admin chủ động nhấn nút Gửi
+        const grp = allGroupedRoutesCache.get(currentRouteGroupId);
+        if (grp) {
+          grp.directions = cloneDirectionsData(currentRouteDirections);
+          const primaryDir = grp.directions.outbound.points.length >= 2
+            ? grp.directions.outbound
+            : grp.directions.inbound;
+          grp.points = primaryDir.points;
+          grp.totalDistance = primaryDir.totalDistance;
+          grp.stops = primaryDir.stops;
+        }
+        hasUnsyncedChanges = true;
+        document.getElementById('unsynced-changes-banner').classList.remove('hidden');
+        document.getElementById('btn-send-client').textContent = "Gửi & Đồng bộ";
+        renderCreatedRoutesList();
+      }
+    }
+
+    document.getElementById('btn-delete-outbound-dir').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteIndependentDirection('outbound');
+    });
+
+    document.getElementById('btn-delete-inbound-dir').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteIndependentDirection('inbound');
+    });
+
+    // Chuyển đổi qua lại giữa Chiều đi và Chiều về trong cùng 1 lộ trình
     function switchActiveDirection(targetDir) {
       if (targetDir !== 'outbound' && targetDir !== 'inbound') return;
       if (targetDir === activeDirection) {
@@ -2341,7 +2880,7 @@
       }
 
       if (mode === 'EDIT_LINE') {
-        alert('Vui lòng ấn Lưu line hoặc Hủy sửa đường line trước khi chuyển chiều!');
+        alert('Vui lòng ấn Lưu thay đổi hoặc Hủy sửa đường line trước khi chuyển chiều!');
         updateDirectionSwitcherUI();
         return;
       }
@@ -2359,7 +2898,6 @@
       activeDirection = targetDir;
       updateDirectionSwitcherUI();
 
-      // Nếu đang ở khung tạo lộ trình mới chưa hoàn tất chiều đầu tiên
       if (!currentRouteGroupId) {
         clearMapData();
         mode = 'IDLE';
@@ -2369,7 +2907,6 @@
         return;
       }
 
-      // Đã có lộ trình -> ẩn hoàn toàn chiều cũ và chỉ hiển thị chiều vừa chọn
       clearMapData();
       hideOppositeDirectionLayer();
 
@@ -2398,7 +2935,6 @@
         updateDistanceToNearestStopFromAdmin();
         loadAndRenderRouteElevation(false);
       } else {
-        // Chiều này chưa nhập tuyến -> ẩn toàn bộ chiều kia, mở khung nhập GPX / Vẽ ngay trong lộ trình
         mode = 'IDLE';
         document.getElementById('post-route-controls').classList.add('hidden');
         document.getElementById('stop-list-wrapper').classList.add('hidden');
@@ -2433,14 +2969,25 @@
     let currentElevationFetchToken = 0;
     let elevationHoverMarker = null;
 
-    // Trạng thái sửa đường line trực tiếp trên map
+    // Trạng thái sửa đường line & di chuyển điểm dừng trực tiếp trên map
     const editLineLayerGroup = L.layerGroup().addTo(map);
     let lineEditBackupSnapshot = null;
     let lineEditUndoStack = [];
     let isDraggingLineHandle = false;
+    let isDraggingStopHandle = false;
 
     const ON_LINE_TOLERANCE_METERS = 30;
     const savedRoutesSearchInput = document.getElementById('saved-routes-search');
+    let isSavedRoutesCollapsed = false;
+    const btnToggleSavedRoutes = document.getElementById('btn-toggle-saved-routes');
+    const savedRoutesBodyEl = document.getElementById('saved-routes-body');
+    if (btnToggleSavedRoutes && savedRoutesBodyEl) {
+      btnToggleSavedRoutes.addEventListener('click', () => {
+        isSavedRoutesCollapsed = !isSavedRoutesCollapsed;
+        savedRoutesBodyEl.classList.toggle('hidden', isSavedRoutesCollapsed);
+        btnToggleSavedRoutes.textContent = isSavedRoutesCollapsed ? 'Mở rộng' : 'Thu gọn';
+      });
+    }
     const routeNameInputEl = document.getElementById('route-name-input');
     const routeDescriptionInputEl = document.getElementById('route-description-input');
     const newRouteNameErrorEl = document.getElementById('new-route-name-error');
@@ -2502,7 +3049,6 @@
       }
     });
 
-    // Khôi phục dữ liệu server gốc của lộ trình đang mở nếu người dùng hủy/rời đi mà chưa nhấn Gửi
     function discardUnsyncedChangesForCurrentRoute() {
       if (currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
         const prevGrp = allGroupedRoutesCache.get(currentRouteGroupId);
@@ -2526,10 +3072,10 @@
 
       if (hasUnsyncedChanges) {
         bannerEl.classList.remove('hidden');
-        btnSendEl.textContent = '🚀 Gửi & Đồng bộ thay đổi sang Client';
+        btnSendEl.textContent = 'Gửi & Đồng bộ';
       } else {
         bannerEl.classList.add('hidden');
-        btnSendEl.textContent = '🚀 Gửi thông tin sang Client';
+        btnSendEl.textContent = 'Gửi & Đồng bộ';
       }
 
       if (currentRouteGroupId && allGroupedRoutesCache.has(currentRouteGroupId)) {
@@ -2538,7 +3084,11 @@
           const currentName = routeNameInputEl.value.trim() || grp.serverRouteName || grp.routeName;
           grp.routeName = currentName;
           grp.routeDescription = currentRouteDescription;
-          grp.directions = cloneDirectionsData(serializeDirectionsForStorage());
+          if (routePoints.length >= 2) {
+            grp.directions = cloneDirectionsData(serializeDirectionsForStorage());
+          } else {
+            grp.directions = cloneDirectionsData(currentRouteDirections);
+          }
           const primaryDir = grp.directions.outbound.points.length >= 2
             ? grp.directions.outbound
             : grp.directions.inbound;
@@ -2548,6 +3098,8 @@
         } else {
           if (routePoints.length >= 2) {
             grp.directions = cloneDirectionsData(serializeDirectionsForStorage());
+          } else {
+            grp.directions = cloneDirectionsData(currentRouteDirections);
           }
           grp.serverRouteName = grp.routeName;
           grp.serverRouteDescription = currentRouteDescription;
@@ -2639,38 +3191,38 @@
 
       const startStop = getStartEndpointStop();
       const endStop = getEndEndpointStop();
-      const startLabel = startStop ? escapeHtml(startStop.name) : '<em style="color:#64748b;">Chưa nhập tên</em>';
-      const endLabel = endStop ? escapeHtml(endStop.name) : '<em style="color:#64748b;">Chưa nhập tên</em>';
+      const startLabel = startStop ? escapeHtml(startStop.name) : '<em style="color:#8c8c8c;">Chưa nhập tên</em>';
+      const endLabel = endStop ? escapeHtml(endStop.name) : '<em style="color:#8c8c8c;">Chưa nhập tên</em>';
 
-      const dirBadge = `<span style="background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700;">${getDirectionLabel(activeDirection)}</span>`;
+      const dirBadge = `<span style="background:var(--antd-purple-bg); color:var(--antd-purple); border:1px solid var(--antd-purple-border); padding:1px 7px; border-radius:4px; font-size:11px; font-weight:700;">${getDirectionLabel(activeDirection)}</span>`;
       const metricLine = routePoints.length >= 2
-        ? `<strong>Cự ly (${getDirectionLabel(activeDirection)}):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m) • <strong>Đỉnh:</strong> ${routePoints.length}<br/><span style="font-size:12px; color:#475569;"><strong>Đầu A:</strong> ${startLabel} → <strong>Cuối B:</strong> ${endLabel}</span>`
-        : `<span style="color:#b45309;"><strong>${getDirectionLabel(activeDirection)}:</strong> Chưa nhập tuyến đường (hãy nhập GPX hoặc vẽ bên dưới)</span>`;
+        ? `<strong>Cự ly (${getDirectionLabel(activeDirection)}):</strong> ${(totalRouteDistance / 1000).toFixed(3)} km (${Math.round(totalRouteDistance)} m)<br/><span style="font-size:12px; color:var(--antd-text-secondary);"><strong>Đầu A:</strong> ${startLabel} → <strong>Đầu B:</strong> ${endLabel}</span>`
+        : `<span style="color:var(--antd-warning-hover);"><strong>${getDirectionLabel(activeDirection)}:</strong> Chưa nhập tuyến đường (hãy nhập GPX hoặc vẽ bên dưới)</span>`;
 
       const descDisplayHtml = currentRouteDescription
         ? `<span><strong>📝 Thông tin:</strong> ${escapeHtml(currentRouteDescription)}</span>`
-        : `<span style="color:#64748b; font-style:italic;">📝 Chưa có thông tin bổ sung cho lộ trình</span>`;
+        : `<span style="color:#8c8c8c; font-style:italic;">📝 Chưa có thông tin bổ sung cho lộ trình</span>`;
 
       const clientLine = currentRouteTargetClients.length > 0
-        ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d9d9d9; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
              <span style="font-size:12.5px;"><strong>Đã gửi (${currentRouteTargetClients.length} Client):</strong> ${currentRouteTargetClients.join(', ')}</span>
              <button type="button" id="btn-summary-selective-delete" class="btn-delete-selective">
-               🗑️ Xóa chọn máy...
+               Xóa chọn
              </button>
            </div>`
-        : `<div style="margin-top:5px; font-size:12px; color:#64748b;"><em>Chưa gửi tới máy Client nào</em></div>`;
+        : `<div style="margin-top:6px; font-size:12px; color:#8c8c8c;"><em>Chưa gửi tới máy Client nào</em></div>`;
 
       summaryEl.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
           <div style="min-width:0; word-break:break-word; font-size:13.5px;"><strong>Lộ trình:</strong> ${escapeHtml(routeName)} ${dirBadge}</div>
-          <button type="button" id="btn-summary-rename-route" class="btn-rename-route" title="Đổi tên lộ trình">✏️ Đổi tên</button>
+          <button type="button" id="btn-summary-rename-route" class="btn-rename-route" title="Đổi tên lộ trình">Đổi tên</button>
         </div>
-        <div style="font-size:12.5px; color:#334155;">
+        <div style="font-size:12.5px; color:var(--antd-text);">
           ${metricLine}
         </div>
         <div class="route-desc-box">
           <div class="route-desc-text">${descDisplayHtml}</div>
-          <button type="button" id="btn-summary-edit-info" class="btn-edit-info-mini" title="Viết hoặc sửa thông tin bổ sung cho lộ trình">📝 Viết / Sửa</button>
+          <button type="button" id="btn-summary-edit-info" class="btn-edit-info-mini" title="Viết hoặc sửa thông tin bổ sung cho lộ trình">Chỉnh sửa</button>
         </div>
         ${clientLine}
       `;
@@ -2729,7 +3281,6 @@
         const grp = allGroupedRoutesCache.get(currentRouteGroupId);
         grp.routeDescription = updatedDesc;
 
-        // Nếu lộ trình chưa gửi cho Client nào, lưu trực tiếp vào bản ghi trên Firestore
         if (currentRouteTargetClients.length === 0 && currentGroupDocIds.length > 0) {
           try {
             await Promise.all(
@@ -2972,17 +3523,17 @@
       const gridLinesHtml = yLevels.map(val => {
         const y = toY(val).toFixed(1);
         return `
-          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="0.8" />
-          <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="9.5" fill="#475569" font-weight="600">${Math.round(val)}m</text>
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#d9d9d9" stroke-dasharray="3,3" stroke-width="0.8" />
+          <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="9.5" fill="#595959" font-weight="600">${Math.round(val)}m</text>
         `;
       }).join('');
 
       const midDistLabel = formatDistance(totalRouteDistance / 2);
       const endDistLabel = formatDistance(totalRouteDistance);
       const xAxisHtml = `
-        <text x="${padL}" y="${H - 5}" text-anchor="start" font-size="9.5" fill="#64748b">0 m (A)</text>
-        <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#64748b">${midDistLabel}</text>
-        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#64748b">${endDistLabel} (B)</text>
+        <text x="${padL}" y="${H - 5}" text-anchor="start" font-size="9.5" fill="#8c8c8c">0 m (A)</text>
+        <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#8c8c8c">${midDistLabel}</text>
+        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="#8c8c8c">${endDistLabel} (B)</text>
       `;
 
       const stopsHtml = stops.map((s, idx) => {
@@ -2990,7 +3541,7 @@
         const sEle = getElevationAtDistance(s.distFromA);
         if (sEle === null) return '';
         const sy = toY(sEle);
-        const dotColor = s.endpointType === 'start' ? '#16a34a' : (s.endpointType === 'end' ? '#dc2626' : '#7c3aed');
+        const dotColor = s.endpointType === 'start' ? '#16a34a' : (s.endpointType === 'end' ? '#ff4d4f' : '#722ed1');
         return `
           <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="${dotColor}" stroke-width="1" stroke-dasharray="2,2" opacity="0.7" />
           <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="${dotColor}" stroke="#ffffff" stroke-width="1.3" />
@@ -3017,18 +3568,18 @@
       svgEl.innerHTML = `
         <defs>
           <linearGradient id="adminEleAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2563eb" stop-opacity="0.42" />
-            <stop offset="100%" stop-color="#2563eb" stop-opacity="0.04" />
+            <stop offset="0%" stop-color="#13489b" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#13489b" stop-opacity="0.04" />
           </linearGradient>
         </defs>
         ${gridLinesHtml}
         ${xAxisHtml}
         <path d="${areaPath}" fill="url(#adminEleAreaGrad)" />
-        <path d="${linePath}" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        <path d="${linePath}" fill="none" stroke="#13489b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
         ${stopsHtml}
         ${adminMarkerHtml}
-        <line id="ele-crosshair-line" class="hidden" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.4" />
-        <circle id="ele-crosshair-dot" class="hidden" cx="0" cy="0" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+        <line id="ele-crosshair-line" class="hidden" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#faad14" stroke-width="1.4" />
+        <circle id="ele-crosshair-dot" class="hidden" cx="0" cy="0" r="4.5" fill="#faad14" stroke="#ffffff" stroke-width="1.5" />
       `;
 
       const inspectAtClientX = (clientX) => {
@@ -3080,7 +3631,7 @@
               radius: 7,
               color: '#ffffff',
               weight: 2,
-              fillColor: '#f59e0b',
+              fillColor: '#faad14',
               fillOpacity: 1
             }).addTo(map);
           } else {
@@ -3169,7 +3720,7 @@
       loadAndRenderRouteElevation(true);
     });
 
-    // --- TÍNH NĂNG SỬA ĐƯỜNG LINE TRỰC TIẾP TRÊN BẢN ĐỒ ---
+    // --- TÍNH NĂNG SỬA ĐƯỜNG LINE & DI CHUYỂN VỊ TRÍ ĐIỂM DỪNG TRỰC TIẾP TRÊN BẢN ĐỒ ---
     function updateUndoLineEditButtonState() {
       const btnUndo = document.getElementById('btn-undo-line-edit');
       btnUndo.disabled = lineEditUndoStack.length === 0;
@@ -3187,7 +3738,7 @@
           endpointType: s.endpointType || null
         }))
       });
-      if (lineEditUndoStack.length > 35) {
+      if (lineEditUndoStack.length > 40) {
         lineEditUndoStack.shift();
       }
       updateUndoLineEditButtonState();
@@ -3236,6 +3787,42 @@
       renderLineEditHandles();
     }
 
+    // Dịch chuyển một điểm dừng dọc theo đường line thêm deltaMeters (+/-)
+    function nudgeStopAlongRoute(stopId, deltaMeters) {
+      const stop = stops.find(s => s.id === stopId);
+      if (!stop || stop.endpointType || routePoints.length < 2) return;
+      buildCumulativeDistances();
+
+      if (mode === 'EDIT_LINE') {
+        pushLineEditUndoSnapshot();
+      }
+
+      const targetDist = Math.max(0, Math.min(totalRouteDistance, stop.distFromA + deltaMeters));
+      const newLatLng = getLatLngAtDistance(targetDist);
+      if (!newLatLng) return;
+
+      stop.lat = newLatLng.lat;
+      stop.lng = newLatLng.lng;
+      stop.distFromA = targetDist;
+      if (stop.marker) {
+        stop.marker.setLatLng([stop.lat, stop.lng]);
+      }
+
+      sortStopsWithEndpoints();
+      renderStopList(true);
+      updateDistanceToNearestStopFromAdmin();
+      const routeName = routeNameInputEl.value.trim() || 'Lộ trình';
+      updateActiveRouteSummaryUI(routeName);
+      if (activeRouteElevations.length >= 2) {
+        renderElevationChartSvg();
+      }
+      if (mode === 'EDIT_LINE') {
+        renderLineEditHandles();
+      } else {
+        setUnsyncedChanges(true);
+      }
+    }
+
     function clearLineEditHandles() {
       editLineLayerGroup.clearLayers();
       document.getElementById('edit-line-zoom-hint').classList.add('hidden');
@@ -3278,6 +3865,7 @@
         displayedIndices.push(lastIdx);
       }
 
+      // 1. Vẽ các đỉnh tuyến đường (A, B và các đỉnh trung gian)
       displayedIndices.forEach((ptIdx) => {
         const pt = routePoints[ptIdx];
         const isFirst = ptIdx === 0;
@@ -3359,6 +3947,7 @@
         vMarker.addTo(editLineLayerGroup);
       });
 
+      // 2. Vẽ các nút (+) ở trung điểm để chèn đỉnh mới
       if (step === 1) {
         for (let k = 0; k < displayedIndices.length - 1; k++) {
           const idxA = displayedIndices[k];
@@ -3419,6 +4008,72 @@
           midMarker.addTo(editLineLayerGroup);
         }
       }
+
+      // 3. Cho phép KÉO DI CHUYỂN TRỰC TIẾP các điểm dừng (ngoài A & B) ngay trong chế độ sửa line
+      stops.forEach((stop, stopIdx) => {
+        if (stop.endpointType) return;
+        if (stop.marker && map.hasLayer(stop.marker)) {
+          map.removeLayer(stop.marker);
+        }
+
+        const editableStopMarker = L.marker([stop.lat, stop.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="marker-stop-editable">${stopIdx + 1}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+          }),
+          draggable: true,
+          zIndexOffset: 1250
+        });
+
+        editableStopMarker.bindTooltip(
+          `📍 #${stopIdx + 1}: ${stop.name} (Kéo để dời vị trí • Từ A: ${(stop.distFromA / 1000).toFixed(2)} km)`,
+          { direction: 'top', offset: [0, -10] }
+        );
+
+        editableStopMarker.on('dragstart', () => {
+          isDraggingStopHandle = true;
+          isDraggingLineHandle = true;
+          pushLineEditUndoSnapshot();
+        });
+
+        editableStopMarker.on('drag', (e) => {
+          const ll = e.target.getLatLng();
+          const snapEnabled = document.getElementById('chk-snap-stop-to-line')?.checked !== false;
+          const proj = projectPointOntoRoute({ lat: ll.lat, lng: ll.lng });
+
+          if (snapEnabled && proj) {
+            e.target.setLatLng([proj.snap.lat, proj.snap.lng]);
+            stop.lat = proj.snap.lat;
+            stop.lng = proj.snap.lng;
+            stop.distFromA = proj.distFromA;
+          } else {
+            stop.lat = ll.lat;
+            stop.lng = ll.lng;
+            if (proj) stop.distFromA = proj.distFromA;
+          }
+
+          editableStopMarker.setTooltipContent(
+            `📍 #${stopIdx + 1}: ${stop.name} • Từ A: ${(stop.distFromA / 1000).toFixed(2)} km (${Math.round(stop.distFromA)} m)`
+          );
+        });
+
+        editableStopMarker.on('dragend', () => {
+          setTimeout(() => {
+            isDraggingStopHandle = false;
+            isDraggingLineHandle = false;
+          }, 60);
+          sortStopsWithEndpoints();
+          renderStopList(true);
+          updateDistanceToNearestStopFromAdmin();
+          const routeName = routeNameInputEl.value.trim() || 'Lộ trình';
+          updateActiveRouteSummaryUI(routeName);
+          renderLineEditHandles();
+        });
+
+        editableStopMarker.addTo(editLineLayerGroup);
+      });
     }
 
     function enterLineEditMode() {
@@ -3444,9 +4099,41 @@
       updateUndoLineEditButtonState();
 
       if (polylineLayer) {
-        polylineLayer.setStyle({ color: '#f59e0b', weight: 6 });
+        polylineLayer.setStyle({ color: '#faad14', weight: 6 });
       }
+      renderStopList(true);
       renderLineEditHandles();
+    }
+
+    function restoreStaticStopMarkersAfterEdit() {
+      stops.forEach((s, index) => {
+        if (s.endpointType) return;
+        if (s.marker && map.hasLayer(s.marker)) {
+          map.removeLayer(s.marker);
+        }
+        const distFromCurrent = getDistanceAlongLineFromAdmin(s.distFromA);
+        const marker = L.marker([s.lat, s.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="marker-stop">${index + 1}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          })
+        }).addTo(map).bindTooltip(`#${index + 1}: ${s.name} • Cách VTHT: ${distFromCurrent} (${Math.round(s.distFromA)}m từ A)`);
+
+        let lastRightClickTime = 0;
+        marker.on('contextmenu', (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
+          const now = Date.now();
+          if (now - lastRightClickTime < 450) {
+            removeStopById(s.id);
+          }
+          lastRightClickTime = now;
+        });
+
+        s.marker = marker;
+      });
     }
 
     function exitLineEditMode() {
@@ -3458,17 +4145,18 @@
       document.getElementById('edit-line-panel').classList.add('hidden');
       document.getElementById('map-edit-line-banner').classList.add('hidden');
       if (polylineLayer) {
-        polylineLayer.setStyle({ color: '#2563eb', weight: 5 });
+        polylineLayer.setStyle({ color: '#13489b', weight: 5 });
       }
       if (routePoints.length >= 2) {
         placeFinalABMarkers();
         syncExistingEndpointCoordinates();
+        restoreStaticStopMarkersAfterEdit();
         renderStopList(true);
       }
     }
 
     map.on('moveend zoomend', () => {
-      if (mode === 'EDIT_LINE' && !isDraggingLineHandle) {
+      if (mode === 'EDIT_LINE' && !isDraggingLineHandle && !isDraggingStopHandle) {
         renderLineEditHandles();
       }
     });
@@ -3483,7 +4171,7 @@
 
     function restoreStopsFromSnapshot(snapshotStops) {
       stops.forEach(s => {
-        if (!s.endpointType && s.marker) {
+        if (!s.endpointType && s.marker && map.hasLayer(s.marker)) {
           map.removeLayer(s.marker);
         }
       });
@@ -3523,7 +4211,7 @@
       exitLineEditMode();
     });
 
-    // Lưu thay đổi đường line cục bộ (chưa đồng bộ lên Firestore cho đến khi ấn Gửi)
+    // Lưu thay đổi đường line & điểm dừng cục bộ
     document.getElementById('btn-save-line-edit').addEventListener('click', async () => {
       if (mode !== 'EDIT_LINE') return;
       if (routePoints.length < 2) {
@@ -3549,11 +4237,11 @@
         alert('Lỗi khi cập nhật đường line: ' + err.message);
       } finally {
         btnSave.disabled = false;
-        btnSave.textContent = '💾 Lưu line';
+        btnSave.textContent = '💾 Lưu thay đổi';
       }
     });
 
-    // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH (CHỈ ĐỒNG BỘ KHI ẤN GỬI, CHẶN TRÙNG TÊN) ---
+    // --- LOGIC MODAL ĐỔI TÊN LỘ TRÌNH ---
     let renameTargetGroupId = null;
     const modalRenameRoute = document.getElementById('modal-rename-route');
     const renameRouteInput = document.getElementById('rename-route-input');
@@ -3719,7 +4407,11 @@
       if (activeRouteElevations.length >= 2) {
         renderElevationChartSvg();
       }
-      setUnsyncedChanges(true);
+      if (mode === 'EDIT_LINE') {
+        renderLineEditHandles();
+      } else {
+        setUnsyncedChanges(true);
+      }
       closeRenameStopModal();
     }
 
@@ -3743,7 +4435,7 @@
 
       if (allGroupedRoutesCache.size === 0) {
         countEl.textContent = '0';
-        listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Chưa có lộ trình nào được tạo.</li>';
+        listEl.innerHTML = '<li style="color:#8c8c8c; cursor:default;">Chưa có lộ trình nào được tạo.</li>';
         return;
       }
 
@@ -3771,7 +4463,7 @@
         : `${allGroupedList.length}`;
 
       if (filteredList.length === 0) {
-        listEl.innerHTML = '<li style="color:#64748b; cursor:default;">Không tìm thấy lộ trình hoặc Client khớp với từ khóa.</li>';
+        listEl.innerHTML = '<li style="color:#8c8c8c; cursor:default;">Không tìm thấy lộ trình hoặc Client khớp với từ khóa.</li>';
         return;
       }
 
@@ -3793,11 +4485,11 @@
         }
 
         const unsyncedBadgeHtml = isSelected && hasUnsyncedChanges
-          ? ` <span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:1px 6px; border-radius:999px; font-size:10.5px; font-weight:700;">Chưa gửi</span>`
+          ? ` <span style="background:var(--antd-warning-bg); color:var(--antd-warning-hover); border:1px solid var(--antd-warning-border); padding:0px 6px; border-radius:4px; font-size:10.5px; font-weight:700;">Chưa gửi</span>`
           : '';
 
         const selectiveBtnHtml = grp.targetClients.length > 0
-          ? `<button type="button" class="btn-delete-selective" title="Chọn từng máy Client để xóa lộ trình">Xóa chọn máy</button>`
+          ? `<button type="button" class="btn-delete-selective" title="Chọn từng máy Client để xóa lộ trình">Xóa chọn</button>`
           : '';
 
         const outDir = grp.directions?.outbound;
@@ -3958,7 +4650,11 @@
           if (hasUnsyncedChanges) {
             activeGrp.routeName = routeNameInputEl.value.trim() || activeGrp.serverRouteName;
             activeGrp.routeDescription = currentRouteDescription;
-            activeGrp.directions = cloneDirectionsData(serializeDirectionsForStorage());
+            if (routePoints.length >= 2) {
+              activeGrp.directions = cloneDirectionsData(serializeDirectionsForStorage());
+            } else {
+              activeGrp.directions = cloneDirectionsData(currentRouteDirections);
+            }
             const primaryDir = activeGrp.directions.outbound.points.length >= 2
               ? activeGrp.directions.outbound
               : activeGrp.directions.inbound;
@@ -4060,7 +4756,7 @@
 
       selectiveListEl.innerHTML = '';
       if (filteredClients.length === 0) {
-        selectiveListEl.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:13px;">Không tìm thấy máy Client nào khớp với từ khóa.</div>`;
+        selectiveListEl.innerHTML = `<div style="padding:14px; text-align:center; color:#8c8c8c; font-size:13px;">Không tìm thấy máy Client nào khớp với từ khóa.</div>`;
       } else {
         filteredClients.forEach(uname => {
           const isChecked = selectedClientsForDeletion.has(uname);
@@ -4109,7 +4805,7 @@
       if (!selectiveDeleteGroup) return;
       const chosenClients = Array.from(selectedClientsForDeletion);
       if (chosenClients.length === 0) {
-        alert('Vui lòng tích chọn ít nhất 1 máy Client cần xóa lộ trình!');
+        alert('Vui lòng chọn ít nhất 1 tài khoản!');
         return;
       }
 
@@ -4117,8 +4813,8 @@
       const routeDesc = selectiveDeleteGroup.serverRouteDescription || selectiveDeleteGroup.routeDescription || '';
       const removingAllAssigned = chosenClients.length >= selectiveDeleteGroup.targetClients.length;
       const confirmed = confirm(
-        `Xác nhận xóa lộ trình "${routeName}" trên ${chosenClients.length} máy đã chọn:\n` +
-        `${chosenClients.join(', ')}\n\n` +
+        `Xác nhận xóa lộ trình "${routeName}" trên tài khoản đã chọn?` + 
+        `\n` +
         `(Lộ trình vẫn được giữ lại trên trang Admin)`
       );
       if (!confirmed) return;
@@ -4157,7 +4853,7 @@
         alert('Lỗi khi xóa lộ trình trên các máy đã chọn: ' + err.message);
       } finally {
         btnConfirm.disabled = false;
-        btnConfirm.textContent = 'Xóa trên máy đã chọn';
+        btnConfirm.textContent = 'Xóa';
       }
     });
 
@@ -4201,7 +4897,6 @@
       currentRouteDescription = grp.serverRouteDescription || grp.routeDescription || '';
       currentRouteDirections = cloneDirectionsData(grp.serverDirections || grp.directions);
 
-      // Mặc định mở Chiều đi trước (nếu Chiều đi trống mà Chiều về có dữ liệu thì mở Chiều về)
       activeDirection = (currentRouteDirections.outbound.points.length >= 2 || currentRouteDirections.inbound.points.length < 2)
         ? 'outbound'
         : 'inbound';
@@ -4262,10 +4957,10 @@
       adminCurrentPos = { lat, lng };
       if (!adminPosMarker) {
         adminPosMarker = L.circleMarker([lat, lng], {
-          radius: 8, color: '#ffffff', weight: 2, fillColor: '#2563eb', fillOpacity: 1
+          radius: 8, color: '#ffffff', weight: 2, fillColor: '#13489b', fillOpacity: 1
         }).addTo(map).bindTooltip('Vị trí hiện tại của bạn');
         adminAccuracyCircle = L.circle([lat, lng], {
-          radius: accuracy, color: '#3b82f6', weight: 1, fillColor: '#60a5fa', fillOpacity: 0.18
+          radius: accuracy, color: '#13489b', weight: 1, fillColor: '#1877f2', fillOpacity: 0.16
         }).addTo(map);
       } else {
         adminPosMarker.setLatLng([lat, lng]);
@@ -4274,7 +4969,6 @@
       if (flyToLocation) {
         map.flyTo([lat, lng], 17);
       }
-      // Cập nhật tại chỗ khoảng cách VTHT để không làm nhảy thanh cuộn của danh sách điểm dừng
       updateStopListLiveDistances();
       updateDistanceToNearestStopFromAdmin();
       if (activeRouteElevations.length >= 2) {
@@ -4297,14 +4991,14 @@
         return;
       }
       const btn = document.getElementById('btn-admin-locate');
-      btn.textContent = '⏳ Đang định vị...';
+      btn.textContent = '⏳';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          btn.textContent = '📍 Vị trí hiện tại';
+          btn.textContent = '📍';
           renderAdminLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true);
         },
         (err) => {
-          btn.textContent = '📍 Vị trí hiện tại';
+          btn.textContent = '📍';
           alert('Không thể xác định vị trí hiện tại: ' + err.message);
         },
         { enableHighAccuracy: true, timeout: 10000 }
@@ -4458,12 +5152,12 @@
     function redrawPolyline() {
       if (polylineLayer) map.removeLayer(polylineLayer);
       const latlngs = routePoints.map(p => [p.lat, p.lng]);
-      const lineColor = mode === 'EDIT_LINE' ? '#f59e0b' : '#2563eb';
+      const lineColor = mode === 'EDIT_LINE' ? '#faad14' : '#13489b';
       const lineWeight = mode === 'EDIT_LINE' ? 6 : 5;
       polylineLayer = L.polyline(latlngs, { color: lineColor, weight: lineWeight }).addTo(map);
 
       polylineLayer.on('click', (e) => {
-        if (mode !== 'EDIT_LINE' || isDraggingLineHandle) return;
+        if (mode !== 'EDIT_LINE' || isDraggingLineHandle || isDraggingStopHandle) return;
         L.DomEvent.stopPropagation(e);
         const proj = projectPointOntoRoute({ lat: e.latlng.lat, lng: e.latlng.lng });
         if (!proj) return;
@@ -4575,7 +5269,7 @@
         const pt = { lat: e.latlng.lat, lng: e.latlng.lng };
         routePoints.push(pt);
         const dot = L.circleMarker([pt.lat, pt.lng], {
-          radius: 5, color: '#1d4ed8', fillColor: '#60a5fa', fillOpacity: 1
+          radius: 5, color: '#13489b', fillColor: '#1877f2', fillOpacity: 1
         }).addTo(map);
         tempDotMarkers.push(dot);
         redrawPolyline();
@@ -4779,10 +5473,10 @@
       renderStopList(true);
     });
 
-    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG (2 ĐIỂM ĐẦU CUỐI CHỈ ĐƯỢC ĐƯA VÀO SAU KHI NHẬP TÊN TRỰC TIẾP HOẶC QUA EXCEL) ---
+    // --- LUỒNG 2: QUẢN LÝ ĐIỂM DỪNG ---
     document.getElementById('btn-add-stop').addEventListener('click', () => {
       if (mode === 'EDIT_LINE') {
-        alert('Vui lòng Lưu hoặc Hủy sửa đường line trước khi thêm điểm dừng.');
+        alert('Vui lòng Lưu thay đổi hoặc Hủy sửa đường line trước khi thêm điểm dừng.');
         return;
       }
       if (mode === 'ADD_STOP') {
@@ -4796,7 +5490,6 @@
     });
 
     function addStopToRoute(name, lat, lng, distFromA, markUnsynced = false, endpointType = null) {
-      // Nếu là điểm đầu A hoặc điểm cuối B thì chỉ thêm khi có tên cụ thể
       if (endpointType === 'start' || endpointType === 'end') {
         upsertEndpointStop(endpointType, name);
         renderStopList(true);
@@ -4875,10 +5568,13 @@
       if (activeRouteElevations.length >= 2) {
         renderElevationChartSvg();
       }
-      setUnsyncedChanges(true);
+      if (mode === 'EDIT_LINE') {
+        renderLineEditHandles();
+      } else {
+        setUnsyncedChanges(true);
+      }
     }
 
-    // Cập nhật khoảng cách VTHT tại chỗ mà KHÔNG phá hủy DOM của #stop-list (tránh nhảy thanh cuộn về đầu)
     function updateStopListLiveDistances() {
       const listEl = document.getElementById('stop-list');
       if (!listEl) return;
@@ -4944,25 +5640,45 @@
         const endpointTagHtml = stop.endpointType === 'start'
           ? `<span class="endpoint-tag start-tag">Đầu A</span>`
           : stop.endpointType === 'end'
-            ? `<span class="endpoint-tag end-tag">Cuối B</span>`
+            ? `<span class="endpoint-tag end-tag">Đầu B</span>`
             : '';
+
+        const nudgeBtnsHtml = (mode === 'EDIT_LINE' && !stop.endpointType)
+          ? `<button type="button" class="btn-stop-nudge btn-nudge-back" title="Dời lùi về phía A (-10m)">◀</button>
+             <button type="button" class="btn-stop-nudge btn-nudge-fwd" title="Dời tiến về phía B (+10m)">▶</button>`
+          : '';
 
         li.innerHTML = `
           <div style="min-width:0; flex:1;">
-            <div style="font-weight: 600; color: var(--slate-900); word-break: break-word;"><strong>#${index + 1}</strong> ${endpointTagHtml}${escapeHtml(stop.name)}</div>
-            <small style="color:#64748b;">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km</small>
+            <div style="font-weight: 600; color: #111827; word-break: break-word;"><strong>#${index + 1}</strong> ${endpointTagHtml}${escapeHtml(stop.name)}</div>
+            <small style="color:var(--antd-text-tertiary);">Từ A: ${(stop.distFromA / 1000).toFixed(2)} km (${Math.round(stop.distFromA)} m)</small>
           </div>
           <div class="stop-right-actions">
+            ${nudgeBtnsHtml}
             <span class="badge stop-vtht-badge ${isNA ? 'na-badge' : ''}">Cách VTHT: ${distFromCurrent}</span>
             <button type="button" class="btn-rename-stop" title="Đổi tên">✏️</button>
             <button type="button" class="btn-remove-stop" title="Xóa điểm dừng này">×</button>
           </div>
         `;
         li.addEventListener('click', (e) => {
-          if (e.target.closest('.btn-remove-stop') || e.target.closest('.btn-rename-stop')) return;
+          if (e.target.closest('.btn-remove-stop') || e.target.closest('.btn-rename-stop') || e.target.closest('.btn-stop-nudge')) return;
           map.flyTo([stop.lat, stop.lng], 17);
           if (stop.marker) stop.marker.openTooltip();
         });
+        const btnBack = li.querySelector('.btn-nudge-back');
+        if (btnBack) {
+          btnBack.addEventListener('click', (e) => {
+            e.stopPropagation();
+            nudgeStopAlongRoute(stop.id, -10);
+          });
+        }
+        const btnFwd = li.querySelector('.btn-nudge-fwd');
+        if (btnFwd) {
+          btnFwd.addEventListener('click', (e) => {
+            e.stopPropagation();
+            nudgeStopAlongRoute(stop.id, 10);
+          });
+        }
         li.querySelector('.btn-rename-stop').addEventListener('click', (e) => {
           e.stopPropagation();
           openRenameStopModal(stop.id);
@@ -4999,7 +5715,7 @@
 
       const userProj = projectPointOntoRoute(adminCurrentPos);
       if (!userProj || userProj.perpDist > ON_LINE_TOLERANCE_METERS) {
-        infoBox.innerHTML = `<strong>Khoảng cách theo line:</strong> N/A <em>(Vị trí hiện tại không nằm trên line)</em>`;
+        infoBox.innerHTML = `<strong>Khoảng cách (từ vị trí hiện tại):</strong> N/A <em>(Vị trí hiện tại không nằm trên lộ trình)</em>`;
         return;
       }
 
@@ -5162,7 +5878,6 @@ ${trkptsXml}
 
           if (!name) return;
 
-          // Hỗ trợ nhập tên 2 điểm đầu cuối qua file Excel theo cột Loại điểm (ngay cả khi không điền tọa độ)
           if (pointTypeRaw.includes('đầu') || pointTypeRaw.includes('dau') || pointTypeRaw === 'a') {
             upsertEndpointStop('start', String(name).trim());
             addedCount++;
@@ -5177,7 +5892,7 @@ ${trkptsXml}
           if (isNaN(lat) || isNaN(lng)) return;
 
           const proj = projectPointOntoRoute({ lat, lng });
-          if (proj && proj.perpDist <= 20) {
+          if (proj && proj.perpDist <= 50) {
             if (proj.distFromA <= 1) {
               upsertEndpointStop('start', String(name).trim());
             } else if (Math.abs(proj.distFromA - totalRouteDistance) <= 1) {
@@ -5191,75 +5906,99 @@ ${trkptsXml}
           }
         });
 
+        renderStopList(true);
+        const routeName = routeNameInputEl.value.trim() || 'Lộ trình';
+        updateActiveRouteSummaryUI(routeName);
         if (addedCount > 0) {
-          renderStopList(true);
-          updateDistanceToNearestStopFromAdmin();
-          const routeName = routeNameInputEl.value.trim() || 'Lộ trình';
-          updateActiveRouteSummaryUI(routeName);
-          if (activeRouteElevations.length >= 2) {
-            renderElevationChartSvg();
-          }
           setUnsyncedChanges(true);
         }
-        alert(
-          `Đã nhập ${addedCount} điểm nằm trên lộ trình.` +
-          `${skippedCount > 0 ? ` Bỏ qua ${skippedCount} điểm nằm ngoài line.` : ''}` +
-          `${addedCount > 0 ? `\n\nNhấn nút Gửi để đồng bộ sang Client.` : ''}`
-        );
+        alert(`Đã nhập thành công ${addedCount} điểm dừng vào [${getDirectionLabel(activeDirection)}]. Bỏ qua ${skippedCount} điểm nằm ngoài line.\n\nNhớ nhấn nút Gửi để đồng bộ sang Client!`);
       };
       reader.readAsArrayBuffer(file);
     });
 
-    // --- LUỒNG 4: GỬI & ĐỒNG BỘ THÔNG TIN SANG NHIỀU CLIENT + NÚT GỬI TOÀN BỘ ---
+    // --- LUỒNG 4: GỬI SANG NHIỀU CLIENT (TICK MÁY CON ĐÃ NHẬN + NHẬP THÊM / GỬI TOÀN BỘ) ---
     const clientUsernamesTextarea = document.getElementById('client-usernames-input');
     const parsedUsersCountEl = document.getElementById('parsed-users-count');
-    const existingClientsSyncBox = document.getElementById('existing-clients-sync-box');
+    const existingSyncBoxEl = document.getElementById('existing-clients-sync-box');
+    const existingSyncListEl = document.getElementById('existing-clients-sync-list');
+    const existingSyncSearchEl = document.getElementById('existing-sync-search');
+    const sendSelectAllExistingCb = document.getElementById('send-select-all-existing');
     const existingSyncTotalEl = document.getElementById('existing-sync-total');
     const existingSyncTickedCountEl = document.getElementById('existing-sync-ticked-count');
-    const existingSyncSearchInput = document.getElementById('existing-sync-search');
-    const sendSelectAllExistingCheckbox = document.getElementById('send-select-all-existing');
-    const existingClientsSyncListEl = document.getElementById('existing-clients-sync-list');
     const newClientsSendLabelEl = document.getElementById('new-clients-send-label');
 
     let tickedExistingClientsForSync = new Set();
 
-    function parseUsernamesList(rawText) {
-      const tokens = String(rawText || '')
-        .split(/[\s,;]+/)
+    function parseClientUsernames(rawText) {
+      if (!rawText) return [];
+      const tokens = rawText
+        .split(/[\n,;]+/)
         .map(u => u.trim().toLowerCase())
-        .filter(Boolean);
+        .filter(u => u.length > 0);
       return Array.from(new Set(tokens));
     }
 
-    function getFilteredExistingClientsForSync() {
-      const rawKeyword = existingSyncSearchInput.value.trim().toLowerCase();
-      const normKeyword = normalizeSearchText(rawKeyword);
-      if (!rawKeyword) return [...currentRouteTargetClients];
+    function updateParsedUsersCounter() {
+      const typedUsers = parseClientUsernames(clientUsernamesTextarea.value);
+      const mergedSet = new Set([
+        ...Array.from(tickedExistingClientsForSync),
+        ...typedUsers
+      ]);
+      const newlyTypedCount = typedUsers.filter(u => !tickedExistingClientsForSync.has(u)).length;
+
+      if (currentRouteTargetClients.length > 0) {
+        parsedUsersCountEl.textContent =
+          `Tổng gửi / đồng bộ: ${mergedSet.size} tài khoản (Máy đã nhận được tick: ${tickedExistingClientsForSync.size} • Nhập mới thêm: ${newlyTypedCount})`;
+      } else {
+        parsedUsersCountEl.textContent = `Số tài khoản hợp lệ sẽ gửi: ${mergedSet.size}`;
+      }
+    }
+
+    function getFilteredExistingClientsForSend() {
+      const rawKw = existingSyncSearchEl.value.trim().toLowerCase();
+      const normKw = normalizeSearchText(rawKw);
+      if (!rawKw) return [...currentRouteTargetClients];
       return currentRouteTargetClients.filter(u =>
-        u.toLowerCase().includes(rawKeyword) || normalizeSearchText(u).includes(normKeyword)
+        u.toLowerCase().includes(rawKw) || normalizeSearchText(u).includes(normKw)
       );
     }
 
     function renderExistingClientsSyncList() {
-      const total = currentRouteTargetClients.length;
-      existingSyncTotalEl.textContent = total;
-      existingSyncTickedCountEl.textContent = `Đã tick: ${tickedExistingClientsForSync.size}/${total}`;
-
-      const filtered = getFilteredExistingClientsForSync();
-      if (filtered.length === 0) {
-        sendSelectAllExistingCheckbox.checked = false;
-        sendSelectAllExistingCheckbox.indeterminate = false;
-      } else {
-        const tickedVisibleCount = filtered.filter(u => tickedExistingClientsForSync.has(u)).length;
-        sendSelectAllExistingCheckbox.checked = tickedVisibleCount === filtered.length;
-        sendSelectAllExistingCheckbox.indeterminate = tickedVisibleCount > 0 && tickedVisibleCount < filtered.length;
+      if (currentRouteTargetClients.length === 0) {
+        existingSyncBoxEl.classList.add('hidden');
+        newClientsSendLabelEl.textContent =
+          'Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:';
+        updateParsedUsersCounter();
+        return;
       }
 
-      existingClientsSyncListEl.innerHTML = '';
-      if (filtered.length === 0) {
-        existingClientsSyncListEl.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b; font-size:12.5px;">Không tìm thấy máy con khớp từ khóa.</div>`;
+      existingSyncBoxEl.classList.remove('hidden');
+      newClientsSendLabelEl.textContent =
+        'Gửi thêm cho máy Client mới (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:';
+
+      existingSyncTotalEl.textContent = currentRouteTargetClients.length;
+      existingSyncTickedCountEl.textContent =
+        `Đã tick: ${tickedExistingClientsForSync.size}/${currentRouteTargetClients.length}`;
+
+      const filteredClients = getFilteredExistingClientsForSend();
+
+      if (filteredClients.length === 0) {
+        sendSelectAllExistingCb.checked = false;
+        sendSelectAllExistingCb.indeterminate = false;
       } else {
-        filtered.forEach(uname => {
+        const tickedVisibleCount = filteredClients.filter(u => tickedExistingClientsForSync.has(u)).length;
+        sendSelectAllExistingCb.checked = tickedVisibleCount === filteredClients.length;
+        sendSelectAllExistingCb.indeterminate =
+          tickedVisibleCount > 0 && tickedVisibleCount < filteredClients.length;
+      }
+
+      existingSyncListEl.innerHTML = '';
+      if (filteredClients.length === 0) {
+        existingSyncListEl.innerHTML =
+          `<div style="padding:12px; text-align:center; color:#8c8c8c; font-size:12.5px;">Không tìm thấy máy Client nào khớp với từ khóa.</div>`;
+      } else {
+        filteredClients.forEach(uname => {
           const isChecked = tickedExistingClientsForSync.has(uname);
           const rowLabel = document.createElement('label');
           rowLabel.className = 'selective-client-item' + (isChecked ? ' checked-row' : '');
@@ -5268,7 +6007,7 @@ ${trkptsXml}
               <input type="checkbox" ${isChecked ? 'checked' : ''} />
               <span>${uname}</span>
             </span>
-            <span class="client-status-pill">Đã nhận</span>
+            <span class="client-status-pill">${isChecked ? '✓ Sẽ gửi đồng bộ' : 'Bỏ qua lần này'}</span>
           `;
 
           const cb = rowLabel.querySelector('input[type="checkbox"]');
@@ -5279,77 +6018,39 @@ ${trkptsXml}
               tickedExistingClientsForSync.delete(uname);
             }
             renderExistingClientsSyncList();
-            updateParsedUsersCounter();
           });
 
-          existingClientsSyncListEl.appendChild(rowLabel);
+          existingSyncListEl.appendChild(rowLabel);
         });
       }
+
+      updateParsedUsersCounter();
     }
 
-    existingSyncSearchInput.addEventListener('input', renderExistingClientsSyncList);
+    existingSyncSearchEl.addEventListener('input', renderExistingClientsSyncList);
 
-    sendSelectAllExistingCheckbox.addEventListener('change', () => {
-      const filtered = getFilteredExistingClientsForSync();
-      if (sendSelectAllExistingCheckbox.checked) {
-        filtered.forEach(u => tickedExistingClientsForSync.add(u));
+    sendSelectAllExistingCb.addEventListener('change', () => {
+      const filteredClients = getFilteredExistingClientsForSend();
+      if (sendSelectAllExistingCb.checked) {
+        filteredClients.forEach(u => tickedExistingClientsForSync.add(u));
       } else {
-        filtered.forEach(u => tickedExistingClientsForSync.delete(u));
+        filteredClients.forEach(u => tickedExistingClientsForSync.delete(u));
       }
       renderExistingClientsSyncList();
-      updateParsedUsersCounter();
     });
-
-    function updateParsedUsersCounter() {
-      const newUsersList = parseUsernamesList(clientUsernamesTextarea.value);
-      const mergedList = Array.from(new Set([...tickedExistingClientsForSync, ...newUsersList]));
-
-      parsedUsersCountEl.textContent =
-        `Tổng gửi / đồng bộ: ${mergedList.length} tài khoản (Máy đã nhận: ${tickedExistingClientsForSync.size} • Mới thêm: ${newUsersList.length})`;
-    }
 
     clientUsernamesTextarea.addEventListener('input', updateParsedUsersCounter);
 
-    document.getElementById('btn-send-client').addEventListener('click', () => {
-      if (mode === 'EDIT_LINE') {
-        alert('Vui lòng ấn Lưu line hoặc Hủy sửa đường line trước khi gửi lộ trình sang Client.');
-        return;
-      }
-
-      tickedExistingClientsForSync.clear();
-      existingSyncSearchInput.value = '';
-      clientUsernamesTextarea.value = '';
-
-      if (currentRouteTargetClients.length > 0) {
-        existingClientsSyncBox.classList.remove('hidden');
-        newClientsSendLabelEl.textContent = '➕ Gửi thêm cho tài khoản Client mới (tùy chọn):';
-        renderExistingClientsSyncList();
-      } else {
-        existingClientsSyncBox.classList.add('hidden');
-        newClientsSendLabelEl.textContent = 'Nhập nhiều tên tài khoản Client (cách nhau bằng dấu phẩy hoặc xuống dòng) hoặc nhập từ file Excel:';
-      }
-
-      updateParsedUsersCounter();
-      document.getElementById('modal-send').classList.remove('hidden');
-      if (currentRouteTargetClients.length === 0) {
-        clientUsernamesTextarea.focus();
-      }
-    });
-
-    document.getElementById('btn-send-cancel').addEventListener('click', () => {
-      document.getElementById('modal-send').classList.add('hidden');
-    });
-
     document.getElementById('btn-download-user-template').addEventListener('click', () => {
-      const sampleRows = [
-        { 'Tên tài khoản': 'user1' },
-        { 'Tên tài khoản': 'user2' },
-        { 'Tên tài khoản': 'user3' }
+      const templateRows = [
+        { 'Username': 'client01', 'Ghi chú': 'Tài khoản nhận tuyến 1' },
+        { 'Username': 'client02', 'Ghi chú': 'Tài khoản nhận tuyến 2' },
+        { 'Username': 'client03', 'Ghi chú': 'Tài khoản nhận tuyến 3' }
       ];
-      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const ws = XLSX.utils.json_to_sheet(templateRows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'DanhSachUser');
-      XLSX.writeFile(wb, 'Mau_DanhSachUser.xlsx');
+      XLSX.writeFile(wb, 'Mau_DanhSach_User_Client.xlsx');
     });
 
     document.getElementById('btn-import-users-excel').addEventListener('click', () => {
@@ -5365,43 +6066,26 @@ ${trkptsXml}
         try {
           const wb = XLSX.read(ev.target.result, { type: 'array' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
-          const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-          const headerKeywords = ['tên tài khoản', 'ten tai khoan', 'username', 'user', 'tài khoản', 'tai khoan', 'stt'];
-          let targetColIdx = 0;
-          let startRow = 0;
-
-          if (matrix.length > 0 && Array.isArray(matrix[0])) {
-            const firstRowLower = matrix[0].map(cell => String(cell ?? '').trim().toLowerCase());
-            const matchedCol = firstRowLower.findIndex(val =>
-              ['tên tài khoản', 'ten tai khoan', 'username', 'user', 'tài khoản', 'tai khoan'].includes(val)
-            );
-            if (matchedCol !== -1) {
-              targetColIdx = matchedCol;
-              startRow = 1;
-            } else if (firstRowLower.some(v => headerKeywords.includes(v))) {
-              startRow = 1;
-            }
-          }
-
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+          const headerWords = new Set(['username', 'user', 'tài khoản', 'tai khoan', 'tên đăng nhập', 'ten dang nhap', 'client']);
           const importedUsers = [];
-          for (let r = startRow; r < matrix.length; r++) {
-            const row = matrix[r];
-            if (!Array.isArray(row)) continue;
-            const rawVal = row[targetColIdx];
-            if (rawVal !== undefined && rawVal !== null) {
-              const cleaned = String(rawVal).trim().toLowerCase();
-              if (cleaned && !headerKeywords.includes(cleaned)) {
-                importedUsers.push(cleaned);
-              }
+
+          rows.forEach((row, rIdx) => {
+            if (!Array.isArray(row) || row.length === 0) return;
+            const firstCell = String(row[0] ?? '').trim().toLowerCase();
+            if (rIdx === 0 && headerWords.has(firstCell)) return;
+            if (firstCell) {
+              firstCell.split(/[\n,;]+/).forEach(part => {
+                const clean = part.trim();
+                if (clean && !headerWords.has(clean)) importedUsers.push(clean);
+              });
             }
-          }
+          });
 
-          const existingUsers = parseUsernamesList(clientUsernamesTextarea.value);
-          const mergedUsers = Array.from(new Set([...existingUsers, ...importedUsers]));
-          clientUsernamesTextarea.value = mergedUsers.join(', ');
+          const existing = parseClientUsernames(clientUsernamesTextarea.value);
+          const merged = Array.from(new Set([...existing, ...importedUsers]));
+          clientUsernamesTextarea.value = merged.join(', ');
           updateParsedUsersCounter();
-
           alert(`Đã đọc ${importedUsers.length} tài khoản từ file Excel!`);
         } catch (err) {
           alert('Lỗi đọc file Excel danh sách user: ' + err.message);
@@ -5410,173 +6094,194 @@ ${trkptsXml}
       reader.readAsArrayBuffer(file);
     });
 
-    async function dispatchRouteToClients(validUsers, successBannerPrefix = 'Đã gửi & đồng bộ lộ trình') {
-      const routeName = routeNameInputEl.value.trim();
+    document.getElementById('btn-send-client').addEventListener('click', () => {
+      if (mode === 'EDIT_LINE') {
+        alert('Vui lòng ấn Lưu thay đổi hoặc Hủy sửa đường line trước khi gửi sang Client!');
+        return;
+      }
+      const directionsData = serializeDirectionsForStorage();
+      const hasAnyDir = directionsData.outbound.points.length >= 2 || directionsData.inbound.points.length >= 2;
+      if (!hasAnyDir) {
+        alert('Chưa có dữ liệu lộ trình hợp lệ!');
+        return;
+      }
+
+      tickedExistingClientsForSync = new Set(currentRouteTargetClients);
+      existingSyncSearchEl.value = '';
+      clientUsernamesTextarea.value = '';
+      renderExistingClientsSyncList();
+
+      document.getElementById('modal-send').classList.remove('hidden');
+      if (currentRouteTargetClients.length === 0) {
+        clientUsernamesTextarea.focus();
+      }
+    });
+
+    document.getElementById('btn-send-cancel').addEventListener('click', () => {
+      document.getElementById('modal-send').classList.add('hidden');
+    });
+
+    async function dispatchRouteToUserList(targetUsers, triggerBtn, originalBtnText) {
+      const routeName = routeNameInputEl.value.trim() || 'Lộ trình không tên';
+      const routeDesc = currentRouteDescription || '';
+
+      if (findDuplicateRouteGroup(routeName, currentRouteGroupId)) {
+        alert(`Tên lộ trình "${routeName}" bị trùng với lộ trình khác! Vui lòng đổi tên trước khi gửi.`);
+        return;
+      }
+
+      if (targetUsers.length === 0) {
+        alert('Vui lòng tick ít nhất 1 máy con đã nhận hoặc nhập tên tài khoản Client mới để gửi!');
+        return;
+      }
+
       const directionsPayload = serializeDirectionsForStorage();
       const primaryDir = directionsPayload.outbound.points.length >= 2
         ? directionsPayload.outbound
         : directionsPayload.inbound;
 
-      const groupId = currentRouteGroupId || ('grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
-      currentRouteGroupId = groupId;
-
-      const activeGrp = allGroupedRoutesCache.get(groupId);
-      const docsToDelete = [];
-
-      if (activeGrp) {
-        activeGrp.docIds.forEach(docId => {
-          const isAssignedToClient = Object.values(activeGrp.clientDocMap).some(ids => ids.includes(docId));
-          if (!isAssignedToClient) {
-            docsToDelete.push(docId);
-          }
-        });
-
-        validUsers.forEach(uname => {
-          const oldIds = activeGrp.clientDocMap[uname] || [];
-          docsToDelete.push(...oldIds);
-        });
-      } else if (currentGroupDocIds.length > 0) {
-        docsToDelete.push(...currentGroupDocIds);
-      }
-
-      if (docsToDelete.length > 0) {
-        await Promise.all(Array.from(new Set(docsToDelete)).map(id => deleteDoc(doc(db, 'routes', id))));
-      }
-
-      const createdDocs = await Promise.all(
-        validUsers.map(uname =>
-          addDoc(collection(db, 'routes'), {
-            routeGroupId: groupId,
-            targetUsername: uname,
-            createdByAdmin: currentAdmin,
-            routeName,
-            routeDescription: currentRouteDescription || '',
-            points: primaryDir.points,
-            totalDistance: primaryDir.totalDistance,
-            stops: primaryDir.stops,
-            directions: directionsPayload,
-            createdAt: serverTimestamp()
-          })
-        )
-      );
-
-      currentGroupDocIds = Array.from(new Set([
-        ...currentGroupDocIds.filter(id => !docsToDelete.includes(id)),
-        ...createdDocs.map(d => d.id)
-      ]));
-      currentRouteTargetClients = Array.from(new Set([...currentRouteTargetClients, ...validUsers]));
-      setUnsyncedChanges(false);
-      updateActiveRouteSummaryUI(routeName);
-
-      document.getElementById('modal-send').classList.add('hidden');
-      alert(`${successBannerPrefix} "${routeName}" thành công cho ${validUsers.length} tài khoản: ${validUsers.join(', ')}!`);
-    }
-
-    document.getElementById('btn-send-confirm').addEventListener('click', async () => {
-      const targetUsernames = Array.from(new Set([
-        ...tickedExistingClientsForSync,
-        ...parseUsernamesList(clientUsernamesTextarea.value)
-      ]));
-
-      if (targetUsernames.length === 0) {
-        alert('Vui lòng tick ít nhất 1 máy con đã nhận hoặc nhập tài khoản Client mới!');
-        return;
-      }
-
-      const routeName = routeNameInputEl.value.trim();
-      if (!routeName) {
-        alert('Vui lòng nhập tên lộ trình!');
-        return;
-      }
-
-      if (findDuplicateRouteGroup(routeName, currentRouteGroupId)) {
-        alert(`Tên lộ trình "${routeName}" đã tồn tại ở lộ trình khác! Vui lòng đổi sang tên khác trước khi gửi.`);
-        return;
-      }
-
-      const btnConfirm = document.getElementById('btn-send-confirm');
-      btnConfirm.disabled = true;
-      btnConfirm.textContent = 'Đang kiểm tra & đồng bộ...';
-
-      try {
-        const checks = await Promise.all(
-          targetUsernames.map(async (uname) => {
-            const snap = await getDoc(doc(db, 'users', uname));
-            return { uname, exists: snap.exists() };
-          })
-        );
-
-        const validUsers = checks.filter(c => c.exists).map(c => c.uname);
-        const invalidUsers = checks.filter(c => !c.exists).map(c => c.uname);
-
-        if (validUsers.length === 0) {
-          alert(`Không tìm thấy tài khoản Client nào hợp lệ trên hệ thống:\n${invalidUsers.join(', ')}`);
-          return;
-        }
-
-        if (invalidUsers.length > 0) {
-          const proceed = confirm(
-            `Không tìm thấy các tài khoản sau: ${invalidUsers.join(', ')}.\n\n` +
-            `Bạn có muốn tiếp tục gửi & đồng bộ lộ trình cho ${validUsers.length} tài khoản hợp lệ (${validUsers.join(', ')}) không?`
-          );
-          if (!proceed) return;
-        }
-
-        await dispatchRouteToClients(validUsers, 'Đã gửi & đồng bộ lộ trình');
-      } catch (err) {
-        alert('Lỗi gửi dữ liệu lên Firebase: ' + err.message);
-      } finally {
-        btnConfirm.disabled = false;
-        btnConfirm.textContent = 'Gửi & Đồng bộ tất cả';
-      }
-    });
-
-    // Nút GỬI TOÀN BỘ tới tất cả tài khoản Client có trên hệ thống
-    document.getElementById('btn-send-all-system').addEventListener('click', async () => {
-      const routeName = routeNameInputEl.value.trim();
-      if (!routeName) {
-        alert('Vui lòng nhập tên lộ trình!');
-        return;
-      }
-
-      if (findDuplicateRouteGroup(routeName, currentRouteGroupId)) {
-        alert(`Tên lộ trình "${routeName}" đã tồn tại ở lộ trình khác! Vui lòng đổi sang tên khác trước khi gửi.`);
-        return;
-      }
-
-      const btnSendAll = document.getElementById('btn-send-all-system');
-      btnSendAll.disabled = true;
-      btnSendAll.textContent = '⏳ Đang tải toàn bộ Client...';
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = `Đang gửi (${targetUsers.length})...`;
 
       try {
         const usersSnap = await getDocs(collection(db, 'users'));
-        const allUsersSet = new Set();
-        usersSnap.forEach(userDoc => {
-          const data = userDoc.data() || {};
-          const uname = String(data.username || userDoc.id || '').trim().toLowerCase();
-          if (uname) allUsersSet.add(uname);
-        });
+        const existingUsersSet = new Set();
+        usersSnap.forEach(d => existingUsersSet.add(d.id.toLowerCase()));
 
-        const allUsers = Array.from(allUsersSet);
-        if (allUsers.length === 0) {
-          alert('Hiện chưa có tài khoản Client nào đăng ký trên hệ thống!');
+        const validUsers = targetUsers.filter(u => existingUsersSet.has(u));
+        const invalidUsers = targetUsers.filter(u => !existingUsersSet.has(u));
+
+        if (validUsers.length === 0) {
+          alert(`Không có tài khoản Client nào tồn tại trên hệ thống trong danh sách vừa nhập:\n${invalidUsers.join(', ')}`);
           return;
         }
 
-        const previewUsers = allUsers.slice(0, 12).join(', ') + (allUsers.length > 12 ? ` ... (+${allUsers.length - 12} tài khoản khác)` : '');
-        const confirmed = confirm(
-          `Xác nhận GỬI TOÀN BỘ lộ trình "${routeName}" tới TẤT CẢ ${allUsers.length} tài khoản Client trên hệ thống?\n\n` +
-          `Danh sách nhận: ${previewUsers}`
-        );
-        if (!confirmed) return;
+        const groupIdToUse = currentRouteGroupId || ('grp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+        currentRouteGroupId = groupIdToUse;
 
-        btnSendAll.textContent = '⏳ Đang gửi toàn bộ...';
-        await dispatchRouteToClients(allUsers, 'Đã GỬI TOÀN BỘ lộ trình');
+        const existingQuery = query(collection(db, 'routes'), where('routeGroupId', '==', groupIdToUse));
+        const existingSnap = await getDocs(existingQuery);
+
+        const existingTargetToDocIds = new Map();
+        const unassignedDocIds = [];
+
+        existingSnap.forEach(docSnap => {
+          const uname = (docSnap.data().targetUsername || '').trim().toLowerCase();
+          if (!uname) {
+            unassignedDocIds.push(docSnap.id);
+          } else {
+            if (!existingTargetToDocIds.has(uname)) {
+              existingTargetToDocIds.set(uname, []);
+            }
+            existingTargetToDocIds.get(uname).push(docSnap.id);
+          }
+        });
+
+        const operations = [];
+
+        validUsers.forEach(uname => {
+          const matchedIds = existingTargetToDocIds.get(uname) || [];
+          if (matchedIds.length > 0) {
+            operations.push(
+              updateDoc(doc(db, 'routes', matchedIds[0]), {
+                routeName,
+                routeDescription: routeDesc,
+                points: primaryDir.points,
+                totalDistance: primaryDir.totalDistance,
+                stops: primaryDir.stops,
+                directions: directionsPayload
+              })
+            );
+            for (let k = 1; k < matchedIds.length; k++) {
+              operations.push(deleteDoc(doc(db, 'routes', matchedIds[k])));
+            }
+          } else {
+            operations.push(
+              addDoc(collection(db, 'routes'), {
+                routeGroupId: groupIdToUse,
+                targetUsername: uname,
+                createdByAdmin: currentAdmin,
+                routeName,
+                routeDescription: routeDesc,
+                points: primaryDir.points,
+                totalDistance: primaryDir.totalDistance,
+                stops: primaryDir.stops,
+                directions: directionsPayload,
+                createdAt: serverTimestamp()
+              })
+            );
+          }
+        });
+
+        unassignedDocIds.forEach(id => {
+          operations.push(deleteDoc(doc(db, 'routes', id)));
+        });
+
+        await Promise.all(operations);
+
+        setUnsyncedChanges(false);
+
+        document.getElementById('modal-send').classList.add('hidden');
+        let summaryMsg = `✅ Đã gửi & đồng bộ lộ trình "${routeName}" thành công cho ${validUsers.length} tài khoản Client:\n${validUsers.join(', ')}`;
+        if (invalidUsers.length > 0) {
+          summaryMsg += `\n\n⚠️ Bỏ qua ${invalidUsers.length} tài khoản chưa đăng ký:\n${invalidUsers.join(', ')}`;
+        }
+        alert(summaryMsg);
       } catch (err) {
-        alert('Lỗi khi gửi toàn bộ lộ trình: ' + err.message);
+        alert('Lỗi gửi dữ liệu lên Firebase: ' + err.message);
       } finally {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = originalBtnText;
+      }
+    }
+
+    document.getElementById('btn-send-confirm').addEventListener('click', async () => {
+      const typedUsers = parseClientUsernames(clientUsernamesTextarea.value);
+      const mergedTargetUsers = Array.from(new Set([
+        ...Array.from(tickedExistingClientsForSync),
+        ...typedUsers
+      ]));
+      const btnConfirm = document.getElementById('btn-send-confirm');
+      await dispatchRouteToUserList(mergedTargetUsers, btnConfirm, 'Gửi & Đồng bộ tất cả');
+    });
+
+    document.getElementById('btn-send-all-system').addEventListener('click', async () => {
+      const btnSendAll = document.getElementById('btn-send-all-system');
+      btnSendAll.disabled = true;
+      btnSendAll.textContent = 'Đang tải DS Client...';
+
+      try {
+        const usersSnap = await getDocs(collection(db, 'users'));
+        const allClientUsernames = [];
+        usersSnap.forEach(d => {
+          const uname = (d.data().username || d.id || '').trim().toLowerCase();
+          if (uname) allClientUsernames.push(uname);
+        });
+
+        const uniqueAllClients = Array.from(new Set(allClientUsernames));
+        if (uniqueAllClients.length === 0) {
+          alert('Hiện chưa có tài khoản Client nào đăng ký trên hệ thống!');
+          btnSendAll.disabled = false;
+          btnSendAll.textContent = 'GỬI TOÀN BỘ';
+          return;
+        }
+
+        const routeName = routeNameInputEl.value.trim() || 'Lộ trình không tên';
+        const confirmed = confirm(
+          `Xác nhận GỬI TOÀN BỘ lộ trình "${routeName}" tới tất cả ${uniqueAllClients.length} tài khoản Client hiện có trên hệ thống?\n\n` +
+          `Danh sách: ${uniqueAllClients.slice(0, 10).join(', ')}${uniqueAllClients.length > 10 ? '...' : ''}`
+        );
+        if (!confirmed) {
+          btnSendAll.disabled = false;
+          btnSendAll.textContent = 'GỬI TOÀN BỘ';
+          return;
+        }
+
+        await dispatchRouteToUserList(uniqueAllClients, btnSendAll, 'GỬI TOÀN BỘ');
+      } catch (err) {
+        alert('Lỗi lấy danh sách toàn bộ Client: ' + err.message);
         btnSendAll.disabled = false;
-        btnSendAll.textContent = '🌐 GỬI TOÀN BỘ';
+        btnSendAll.textContent = 'GỬI TOÀN BỘ';
       }
     });
   </script>
