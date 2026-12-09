@@ -526,6 +526,9 @@
       border-left-color: var(--ant-color-error);
       background: rgba(130, 18, 20, 0.95);
     }
+    #map-turn-hud.hud-offroute .hud-icon-badge {
+      display: none;
+    }
     #map-turn-hud.hud-arrived {
       border-left-color: var(--ant-color-primary-hover);
     }
@@ -589,6 +592,9 @@
     #panel-mode-turn-strip.hud-offroute {
       background: #821214;
       border-left-color: var(--ant-color-error);
+    }
+    #panel-mode-turn-strip.hud-offroute #panel-turn-icon {
+      display: none;
     }
     .mobile-panel-only #panel-mode-turn-strip.is-active {
       display: flex;
@@ -3675,8 +3681,9 @@
         document.getElementById('panel-turn-main').textContent = mainText;
         document.getElementById('panel-turn-sub').textContent = subText;
 
+        const notifHeadline = icon ? `${icon} ${mainText}` : mainText;
         pushGuidanceToSystemNotificationBar(
-          `${icon} ${mainText}`,
+          notifHeadline,
           subText,
           {
             isOffRoute: stateClass === 'hud-offroute',
@@ -3715,7 +3722,7 @@
           ? `Bạn đã đến điểm cuối B: ${activeEndName}`
           : `Bạn đã đến điểm cuối B (${dirLabel})`;
         setHudAndSystemNotification(
-          '',
+          '🏁',
           `Hoàn thành ${dirLabel}`,
           arrivedHeadline,
           `Hoàn thành tuyến ${routeTitle}`,
